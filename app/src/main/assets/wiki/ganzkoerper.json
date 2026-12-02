@@ -3,6 +3,7 @@
     "muscles": ["Gesäß, Beinbeuger, Rücken, Ausdauer", "Glutes, hamstrings, back, conditioning"],
     "primary": ["glutes", "hamstrings"],
     "secondary": ["lowerback", "delts", "abs", "forearms"],
+    "regions": { "delts.front": 0.3, "glutes.med": 0.6, "glutes.max": 1, "lats.upper": 0.3, "lats.lower": 0.3, "quads.outer": 0.3, "quads.middle": 0.3, "quads.inner": 0.3 },
     "how": [
       ["Füße etwas breiter als hüftbreit, Kettlebell vor dir am Boden.", "Feet a bit wider than hips, kettlebell on the floor in front of you."],
       ["Mit geradem Rücken greifen, die Kettlebell zwischen den Beinen nach hinten schwingen.", "Grab it with a flat back and hike it back between your legs."],
@@ -19,6 +20,7 @@
     "muscles": ["Ganzer Körper, Schulterstabilität, Rumpf", "Full body, shoulder stability, core"],
     "primary": ["delts", "abs"],
     "secondary": ["obliques", "glutes", "quads", "triceps"],
+    "regions": { "delts.front": 1, "delts.side": 1, "delts.rear": 0.6 },
     "how": [
       ["Auf dem Rücken liegen, Kettlebell mit gestrecktem Arm senkrecht nach oben.", "Lie on your back holding the kettlebell straight up with one arm."],
       ["Über Ellbogen und Hand aufrichten, Hüfte anheben, Bein nach hinten durchfädeln und knien.", "Rise onto your elbow and hand, lift your hips, sweep your leg back into a kneel."],
@@ -35,6 +37,7 @@
     "muscles": ["Ganzer Körper, Schultern, Beine", "Full body, shoulders, legs"],
     "primary": ["delts", "glutes"],
     "secondary": ["quads", "triceps", "traps", "hamstrings"],
+    "regions": { "delts.front": 1, "delts.side": 0.6, "delts.rear": 0.3, "glutes.med": 0.6, "glutes.max": 1, "calves.outer": 0.3, "calves.inner": 0.3, "abs.upper": 0.3, "abs.lower": 0.3 },
     "how": [
       ["Kettlebell zwischen den Beinen, mit Hüftstoß nach oben in die Halteposition an der Schulter bringen (Clean).", "From between your legs, use a hip drive to bring the bell into the rack at your shoulder (clean)."],
       ["Aus der Halteposition über den Kopf drücken.", "Press it overhead from the rack."],
@@ -49,6 +52,7 @@
     "muscles": ["Beine, Gesäß, Schultern, Ausdauer", "Legs, glutes, shoulders, conditioning"],
     "primary": ["quads", "delts"],
     "secondary": ["glutes", "triceps", "abs"],
+    "regions": { "delts.front": 1, "delts.side": 0.6, "glutes.med": 0.3, "glutes.max": 0.6 },
     "how": [
       ["Gewicht vorne auf Schulterhöhe, Füße schulterbreit.", "Weight in front at shoulder height, feet shoulder-width."],
       ["In eine tiefe Kniebeuge gehen.", "Drop into a deep squat."],
@@ -64,6 +68,7 @@
     "muscles": ["Ganzer Körper, Explosivkraft", "Full body, explosive power"],
     "primary": ["glutes", "hamstrings", "traps"],
     "secondary": ["quads", "lowerback", "delts", "forearms"],
+    "regions": { "delts.front": 0.6, "delts.side": 0.6, "delts.rear": 0.3, "traps.upper": 1, "traps.middle": 1, "traps.lower": 0.6, "glutes.med": 0.6, "glutes.max": 1, "calves.outer": 0.6, "calves.inner": 0.6 },
     "how": [
       ["Start wie beim Kreuzheben, Stange nah am Schienbein.", "Start like a deadlift, bar close to your shins."],
       ["Stange vom Boden heben und über den Knien explosiv Hüfte und Knie strecken (Sprung-Bewegung).", "Lift off the floor, then above the knees explode by extending hips and knees (jump motion)."],
@@ -80,6 +85,7 @@
     "muscles": ["Ganzer Körper, Explosivkraft, Beweglichkeit", "Full body, explosive power, mobility"],
     "primary": ["glutes", "hamstrings", "delts", "traps"],
     "secondary": ["quads", "lowerback", "triceps"],
+    "regions": { "delts.front": 1, "delts.side": 1, "delts.rear": 0.6, "traps.upper": 1, "traps.middle": 1, "traps.lower": 0.6, "glutes.med": 0.6, "glutes.max": 1, "calves.outer": 0.3, "calves.inner": 0.3 },
     "how": [
       ["Langhantel: breiter Griff, Start wie beim Kreuzheben.", "Barbell: wide grip, start like a deadlift."],
       ["Explosiv strecken und das Gewicht in einer Bewegung über den Kopf bringen.", "Extend explosively and bring the weight overhead in one motion."],
@@ -97,7 +103,8 @@
       "Kettlebell": {
         "muscles": ["Gesäß, Beinbeuger, Schultern, Ausdauer", "Glutes, hamstrings, shoulders, conditioning"],
         "primary": ["glutes", "hamstrings", "delts"],
-        "secondary": ["traps", "lowerback", "abs", "forearms"]
+        "secondary": ["traps", "lowerback", "abs", "forearms"],
+        "regions": { "delts.front": 1, "delts.side": 1, "delts.rear": 0.6, "glutes.med": 0.6, "glutes.max": 1 }
       }
     }
   },
@@ -105,6 +112,7 @@
     "muscles": ["Griffkraft, Trapez, Rumpf, ganzer Körper", "Grip, traps, core, full body"],
     "primary": ["forearms", "traps"],
     "secondary": ["abs", "obliques", "glutes", "calves"],
+    "regions": { "traps.upper": 1, "traps.middle": 0.6, "traps.lower": 0.3, "quads.outer": 0.3, "quads.middle": 0.3, "quads.inner": 0.3 },
     "how": [
       ["Schwere Gewichte in beide Hände nehmen (mit geradem Rücken aufheben).", "Pick up heavy weights in both hands (lift with a flat back)."],
       ["Aufrecht stehen, Schultern hinten und unten.", "Stand tall, shoulders back and down."],
@@ -166,6 +174,7 @@
     "muscles": ["Ganzer Körper, Rumpf, Schultern, Explosivkraft", "Full body, core, shoulders, explosive power"],
     "primary": ["lats", "abs", "delts"],
     "secondary": ["glutes", "quads", "triceps", "obliques", "hamstrings"],
+    "regions": { "delts.front": 1, "delts.side": 0.6, "delts.rear": 0.3 },
     "how": [
       ["Schulterbreit stehen, den Slam-Ball mit beiden Händen vor dem Körper halten.", "Stand shoulder-width apart holding the slam ball in both hands."],
       ["Ball über den Kopf heben, dabei auf die Zehen gehen und den ganzen Körper strecken.", "Lift the ball overhead, rising onto your toes and extending your whole body."],
@@ -199,6 +208,7 @@
     "muscles": ["Beinbeuger (Dehnung), Rumpf, Schultern", "Hamstrings (stretch), core, shoulders"],
     "primary": ["hamstrings", "abs", "delts"],
     "secondary": ["chest", "triceps", "lowerback", "calves"],
+    "regions": { "delts.front": 1, "delts.side": 0.6, "delts.rear": 0.3 },
     "how": [
       ["Aufrecht stehen, mit möglichst gestreckten Beinen vorbeugen und die Hände vor die Füße auf den Boden setzen.", "Stand tall, hinge forward with legs as straight as you can and place your hands on the floor in front of your feet."],
       ["Mit den Händen nach vorne laufen, bis du im hohen Liegestütz bist (optional ein Liegestütz).", "Walk your hands forward until you are in a high plank (optionally do a push-up)."],
@@ -282,6 +292,7 @@
     "muscles": ["Ausdauer, Waden, Schultern", "Conditioning, calves, shoulders"],
     "primary": ["calves"],
     "secondary": ["delts", "quads", "glutes"],
+    "regions": { "delts.front": 0.3, "delts.side": 0.6, "delts.rear": 0.3, "glutes.med": 0.6, "glutes.max": 0.3, "adductors": 0.6 },
     "how": [
       ["Aufrecht stehen, Arme seitlich am Körper.", "Stand tall, arms at your sides."],
       ["Springen und dabei Beine grätschen und Arme über den Kopf führen.", "Jump while spreading your legs and raising your arms overhead."],

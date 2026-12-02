@@ -3,7 +3,7 @@
     "muscles": ["Unterer Rücken, Gesäß, Beinbeuger, Oberschenkel, Griffkraft", "Lower back, glutes, hamstrings, quads, grip"],
     "primary": ["lowerback", "glutes", "hamstrings"],
     "secondary": ["quads", "traps", "lats", "forearms"],
-    "regions": { "glutes.max": 1, "glutes.med": 0.3, "hamstrings.outer": 1, "hamstrings.inner": 1, "traps.upper": 0.6, "traps.middle": 0.6, "lats.upper": 0.3, "lats.lower": 0.3 },
+    "regions": { "glutes.max": 1, "glutes.med": 0.3, "hamstrings.outer": 1, "hamstrings.inner": 1, "traps.upper": 0.6, "traps.middle": 0.6, "lats.upper": 0.6, "lats.lower": 0.6, "abs.upper": 0.3, "abs.lower": 0.3, "adductors": 0.6 },
     "how": [
       ["Füße hüftbreit, die Stange über dem Mittelfuß, nah am Schienbein.", "Feet hip-width, bar over mid-foot, close to your shins."],
       ["Hüfte nach hinten schieben, Stange schulterbreit greifen, Rücken gerade, Brust raus.", "Push your hips back, grip the bar shoulder-width, back flat, chest up."],
@@ -24,7 +24,7 @@
     "muscles": ["Oberer Rücken, Latissimus, hintere Schulter, Bizeps", "Upper back, lats, rear delts, biceps"],
     "primary": ["lats", "traps"],
     "secondary": ["delts", "biceps", "lowerback"],
-    "regions": { "lats.upper": 1, "lats.lower": 0.6, "traps.middle": 1, "traps.lower": 0.6, "delts.rear": 0.6 },
+    "regions": { "lats.upper": 1, "lats.lower": 0.6, "traps.middle": 1, "traps.lower": 0.6, "delts.rear": 0.6, "hamstrings.outer": 0.3, "hamstrings.inner": 0.3, "glutes.max": 0.3, "forearms": 0.3 },
     "how": [
       ["Knie leicht gebeugt, Oberkörper mit geradem Rücken etwa 45° nach vorne beugen.", "Knees slightly bent, hinge forward to about 45° with a flat back."],
       ["Gewicht an gestreckten Armen hängen lassen.", "Let the weight hang at arm's length."],
@@ -42,7 +42,7 @@
     "variantMuscles": {
       "Langhantel, Untergriff": {
         "muscles": ["Unterer Latissimus, Bizeps, mittlerer Rücken", "Lower lats, biceps, mid back"],
-        "regions": { "lats.lower": 1, "lats.upper": 0.6, "traps.middle": 0.6, "traps.lower": 0.6, "delts.rear": 0.3, "biceps.short": 1, "biceps.long": 0.6, "biceps.brachialis": 0.6 }
+        "regions": { "lats.lower": 1, "lats.upper": 0.6, "traps.middle": 0.6, "traps.lower": 0.6, "delts.rear": 0.3, "biceps.short": 1, "biceps.long": 0.6, "biceps.brachialis": 0.6, "hamstrings.outer": 0.3, "hamstrings.inner": 0.3, "glutes.max": 0.3, "forearms": 0.3 }
       }
     }
   },
@@ -50,7 +50,7 @@
     "muscles": ["Latissimus, oberer Rücken, Bizeps", "Lats, upper back, biceps"],
     "primary": ["lats"],
     "secondary": ["traps", "biceps", "delts"],
-    "regions": { "lats.lower": 1, "lats.upper": 0.6, "traps.middle": 0.6, "delts.rear": 0.6 },
+    "regions": { "lats.lower": 1, "lats.upper": 0.6, "traps.middle": 0.6, "delts.rear": 0.6, "forearms": 0.3 },
     "how": [
       ["Eine Hand und ein Knie auf der Bank abstützen, Rücken waagerecht und gerade.", "Support yourself with one hand and knee on the bench, back flat and level."],
       ["Gewicht hängt am gestreckten Arm.", "The weight hangs at arm's length."],
@@ -90,7 +90,7 @@
     "muscles": ["Mittlerer Rücken, Latissimus, hintere Schulter", "Mid back, lats, rear delts"],
     "primary": ["lats", "traps"],
     "secondary": ["delts", "biceps", "lowerback"],
-    "regions": { "lats.upper": 1, "lats.lower": 0.6, "traps.middle": 1, "traps.lower": 0.3, "delts.rear": 0.6 },
+    "regions": { "lats.upper": 1, "lats.lower": 0.6, "traps.middle": 1, "traps.lower": 0.3, "delts.rear": 0.6, "hamstrings.outer": 0.3, "hamstrings.inner": 0.3, "glutes.max": 0.3, "forearms": 0.3 },
     "how": [
       ["Über der Stange stehen, Griff fassen, mit geradem Rücken vorbeugen.", "Straddle the bar, grab the handle and hinge forward with a flat back."],
       ["Gewicht Richtung Brust/Bauch ziehen, Schulterblätter zusammen.", "Row toward your chest/stomach, squeezing your shoulder blades."],
@@ -123,7 +123,7 @@
     "muscles": ["Mittlerer Rücken, Latissimus, Bizeps", "Mid back, lats, biceps"],
     "primary": ["lats", "traps"],
     "secondary": ["biceps", "delts"],
-    "regions": { "lats.upper": 1, "lats.lower": 1, "traps.middle": 1, "traps.lower": 0.3, "delts.rear": 0.6 },
+    "regions": { "lats.upper": 1, "lats.lower": 1, "traps.middle": 1, "traps.lower": 0.3, "delts.rear": 0.6, "lowerback": 0.3, "forearms": 0.3 },
     "how": [
       ["Aufrecht sitzen, Füße an der Plattform, Knie leicht gebeugt.", "Sit tall, feet on the platform, knees slightly bent."],
       ["Griff zum Bauch ziehen, Brust raus, Schulterblätter zusammen.", "Pull the handle to your stomach, chest up, shoulder blades together."],
@@ -141,23 +141,24 @@
     },
     "variantMuscles": {
       "Kabelzug": {
-        "muscles": ["Latissimus, mittlerer Rücken, Bizeps", "Lats, mid back, biceps"]
+        "muscles": ["Latissimus, mittlerer Rücken, Bizeps", "Lats, mid back, biceps"],
+        "regions": { "lats.upper": 1, "lats.lower": 1, "traps.middle": 1, "traps.lower": 0.3, "delts.rear": 0.6, "lowerback": 0.3, "forearms": 0.3 }
       },
       "Kabelzug, breiter Griff": {
         "muscles": ["Mittlerer Rücken, hintere Schulter, Trapez", "Mid back, rear delts, traps"],
         "primary": ["traps", "delts"],
         "secondary": ["lats", "biceps"],
-        "regions": { "traps.middle": 1, "traps.lower": 0.6, "traps.upper": 0.3, "delts.rear": 1, "lats.upper": 0.6, "lats.lower": 0.3 }
+        "regions": { "traps.middle": 1, "traps.lower": 0.6, "traps.upper": 0.3, "delts.rear": 1, "lats.upper": 0.6, "lats.lower": 0.3, "lowerback": 0.3, "forearms": 0.3 }
       },
       "Kabelzug, Untergriff": {
         "muscles": ["Unterer Latissimus, Bizeps, mittlerer Rücken", "Lower lats, biceps, mid back"],
-        "regions": { "lats.lower": 1, "lats.upper": 0.6, "traps.middle": 0.6, "traps.lower": 0.3, "delts.rear": 0.3, "biceps.short": 1, "biceps.long": 0.6, "biceps.brachialis": 0.6 }
+        "regions": { "lats.lower": 1, "lats.upper": 0.6, "traps.middle": 0.6, "traps.lower": 0.3, "delts.rear": 0.3, "biceps.short": 1, "biceps.long": 0.6, "biceps.brachialis": 0.6, "lowerback": 0.3, "forearms": 0.3 }
       },
       "Kabelzug, Seil": {
         "muscles": ["Hintere Schulter, oberer und mittlerer Rücken", "Rear delts, upper and mid back"],
         "primary": ["delts", "traps"],
         "secondary": ["lats", "biceps"],
-        "regions": { "delts.rear": 1, "traps.middle": 1, "traps.upper": 0.6, "traps.lower": 0.3, "lats.upper": 0.3 }
+        "regions": { "delts.rear": 1, "traps.middle": 1, "traps.upper": 0.6, "traps.lower": 0.3, "lats.upper": 0.3, "lowerback": 0.3, "forearms": 0.3 }
       }
     }
   },
@@ -180,7 +181,7 @@
     "muscles": ["Beinbeuger, Gesäß, unterer Rücken", "Hamstrings, glutes, lower back"],
     "primary": ["hamstrings", "lowerback"],
     "secondary": ["glutes"],
-    "regions": { "hamstrings.outer": 1, "hamstrings.inner": 1, "glutes.max": 0.6 },
+    "regions": { "hamstrings.outer": 1, "hamstrings.inner": 1, "glutes.max": 0.6, "adductors": 0.3 },
     "how": [
       ["Stange wie bei Kniebeugen auf dem oberen Rücken, Knie leicht gebeugt.", "Bar on your upper back like a squat, knees slightly bent."],
       ["Hüfte nach hinten schieben und den geraden Oberkörper nach vorne neigen.", "Push your hips back and tilt your straight torso forward."],
@@ -195,7 +196,7 @@
     "muscles": ["Latissimus, oberer Rücken, Bizeps", "Lats, upper back, biceps"],
     "primary": ["lats"],
     "secondary": ["biceps", "traps", "delts"],
-    "regions": { "lats.upper": 1, "lats.lower": 1, "traps.lower": 0.6, "traps.middle": 0.3, "delts.rear": 0.3 },
+    "regions": { "lats.upper": 1, "lats.lower": 1, "traps.lower": 0.6, "traps.middle": 0.3, "delts.rear": 0.3, "abs.upper": 0.3, "abs.lower": 0.3, "forearms": 0.3 },
     "how": [
       ["Oberschenkel unter dem Polster fixieren, Stange etwas breiter als schulterbreit greifen.", "Lock your thighs under the pad and grip the bar a bit wider than shoulders."],
       ["Leicht zurücklehnen, Brust raus.", "Lean back slightly, chest up."],
@@ -217,21 +218,21 @@
     "variantMuscles": {
       "Kabelzug, breiter Griff": {
         "muscles": ["Oberer Latissimus (Rückenbreite), oberer Rücken, hintere Schulter", "Upper lats (back width), upper back, rear delts"],
-        "regions": { "lats.upper": 1, "lats.lower": 0.6, "traps.lower": 0.6, "traps.middle": 0.6, "delts.rear": 0.6, "biceps.long": 0.3, "biceps.short": 0.3, "biceps.brachialis": 0.3 }
+        "regions": { "lats.upper": 1, "lats.lower": 0.6, "traps.lower": 0.6, "traps.middle": 0.6, "delts.rear": 0.6, "biceps.long": 0.3, "biceps.short": 0.3, "biceps.brachialis": 0.3, "abs.upper": 0.3, "abs.lower": 0.3, "forearms": 0.3 }
       },
       "Kabelzug, enger Griff": {
         "muscles": ["Latissimus, Oberarmmuskel (Brachialis), Unterarm", "Lats, brachialis, forearms"],
         "secondary": ["biceps", "traps", "delts", "forearms"],
-        "regions": { "lats.lower": 1, "lats.upper": 0.6, "traps.lower": 0.6, "traps.middle": 0.3, "delts.rear": 0.3, "biceps.brachialis": 0.6, "biceps.long": 0.3, "biceps.short": 0.3 }
+        "regions": { "lats.lower": 1, "lats.upper": 0.6, "traps.lower": 0.6, "traps.middle": 0.3, "delts.rear": 0.3, "biceps.brachialis": 0.6, "biceps.long": 0.3, "biceps.short": 0.3, "abs.upper": 0.3, "abs.lower": 0.3 }
       },
       "Kabelzug, V-Griff": {
         "muscles": ["Unterer Latissimus, mittlerer Rücken, Bizeps", "Lower lats, mid back, biceps"],
         "secondary": ["biceps", "traps", "delts", "forearms"],
-        "regions": { "lats.lower": 1, "lats.upper": 0.6, "traps.middle": 0.6, "traps.lower": 0.6, "delts.rear": 0.3, "biceps.brachialis": 0.6, "biceps.long": 0.6, "biceps.short": 0.3 }
+        "regions": { "lats.lower": 1, "lats.upper": 0.6, "traps.middle": 0.6, "traps.lower": 0.6, "delts.rear": 0.3, "biceps.brachialis": 0.6, "biceps.long": 0.6, "biceps.short": 0.3, "abs.upper": 0.3, "abs.lower": 0.3 }
       },
       "Kabelzug, Untergriff": {
         "muscles": ["Unterer Latissimus, Bizeps", "Lower lats, biceps"],
-        "regions": { "lats.lower": 1, "lats.upper": 0.6, "traps.lower": 0.6, "traps.middle": 0.3, "biceps.short": 1, "biceps.long": 0.6, "biceps.brachialis": 0.6 }
+        "regions": { "lats.lower": 1, "lats.upper": 0.6, "traps.lower": 0.6, "traps.middle": 0.3, "biceps.short": 1, "biceps.long": 0.6, "biceps.brachialis": 0.6, "delts.rear": 0.3, "abs.upper": 0.3, "abs.lower": 0.3, "forearms": 0.3 }
       }
     }
   },
@@ -254,7 +255,7 @@
     "muscles": ["Latissimus, oberer Rücken, Bizeps, Griffkraft", "Lats, upper back, biceps, grip"],
     "primary": ["lats"],
     "secondary": ["biceps", "traps", "delts", "forearms"],
-    "regions": { "lats.lower": 1, "lats.upper": 0.6, "traps.lower": 0.6, "delts.rear": 0.3, "biceps.long": 0.6, "biceps.short": 0.6, "biceps.brachialis": 0.6 },
+    "regions": { "lats.lower": 1, "lats.upper": 0.6, "traps.lower": 0.6, "delts.rear": 0.3, "biceps.long": 0.6, "biceps.short": 0.6, "biceps.brachialis": 0.6, "abs.upper": 0.3, "abs.lower": 0.3 },
     "how": [
       ["An der Stange hängen, Obergriff etwas breiter als schulterbreit.", "Hang from the bar with an overhand grip a bit wider than your shoulders."],
       ["Schulterblätter nach unten ziehen und Körper anspannen.", "Pull your shoulder blades down and brace your body."],
@@ -277,21 +278,21 @@
     "variantMuscles": {
       "Körpergewicht, enger Griff": {
         "muscles": ["Unterer Latissimus, Oberarmmuskel (Brachialis), Bizeps, Unterarm", "Lower lats, brachialis, biceps, forearms"],
-        "regions": { "lats.lower": 1, "lats.upper": 0.6, "traps.lower": 0.6, "delts.rear": 0.3, "biceps.brachialis": 1, "biceps.long": 0.6, "biceps.short": 0.3 }
+        "regions": { "lats.lower": 1, "lats.upper": 0.6, "traps.lower": 0.6, "delts.rear": 0.3, "biceps.brachialis": 1, "biceps.long": 0.6, "biceps.short": 0.3, "abs.upper": 0.3, "abs.lower": 0.3 }
       },
       "Körpergewicht, breiter Griff": {
         "muscles": ["Oberer Latissimus (Rückenbreite), oberer Rücken, Griffkraft", "Upper lats (back width), upper back, grip"],
-        "regions": { "lats.upper": 1, "lats.lower": 0.6, "traps.lower": 0.6, "traps.middle": 0.3, "delts.rear": 0.6, "biceps.long": 0.3, "biceps.short": 0.3, "biceps.brachialis": 0.3 }
+        "regions": { "lats.upper": 1, "lats.lower": 0.6, "traps.lower": 0.6, "traps.middle": 0.3, "delts.rear": 0.6, "biceps.long": 0.3, "biceps.short": 0.3, "biceps.brachialis": 0.3, "abs.upper": 0.3, "abs.lower": 0.3 }
       },
       "Körpergewicht, Parallelgriff": {
         "muscles": ["Latissimus, Oberarmmuskel (Brachialis), Bizeps, Unterarm", "Lats, brachialis, biceps, forearms"],
-        "regions": { "lats.lower": 1, "lats.upper": 0.6, "traps.lower": 0.6, "delts.rear": 0.3, "biceps.brachialis": 1, "biceps.long": 0.6, "biceps.short": 0.3 }
+        "regions": { "lats.lower": 1, "lats.upper": 0.6, "traps.lower": 0.6, "delts.rear": 0.3, "biceps.brachialis": 1, "biceps.long": 0.6, "biceps.short": 0.3, "abs.upper": 0.3, "abs.lower": 0.3 }
       },
       "Körpergewicht, Untergriff": {
         "muscles": ["Unterer Latissimus, Bizeps, Griffkraft", "Lower lats, biceps, grip"],
         "primary": ["lats", "biceps"],
         "secondary": ["traps", "delts", "forearms"],
-        "regions": { "lats.lower": 1, "lats.upper": 0.6, "traps.lower": 0.3, "biceps.long": 1, "biceps.short": 1, "biceps.brachialis": 0.6 }
+        "regions": { "lats.lower": 1, "lats.upper": 0.6, "traps.lower": 0.3, "biceps.long": 1, "biceps.short": 1, "biceps.brachialis": 0.6, "delts.rear": 0.3, "abs.upper": 0.3, "abs.lower": 0.3 }
       }
     }
   },
@@ -299,7 +300,7 @@
     "muscles": ["Oberer Rücken, Latissimus, Bizeps, Rumpf", "Upper back, lats, biceps, core"],
     "primary": ["lats", "traps"],
     "secondary": ["biceps", "delts", "abs"],
-    "regions": { "lats.upper": 1, "lats.lower": 0.6, "traps.middle": 1, "delts.rear": 0.6 },
+    "regions": { "lats.upper": 1, "lats.lower": 0.6, "traps.middle": 1, "delts.rear": 0.6, "abs.upper": 0.3, "abs.lower": 0.3, "glutes.max": 0.3, "forearms": 0.3 },
     "how": [
       ["Unter eine hüfthohe Stange (z. B. in der Multipresse) legen und greifen.", "Lie under a hip-high bar (e.g. in a Smith machine) and grab it."],
       ["Körper gerade wie ein Brett, Fersen am Boden.", "Body straight like a plank, heels on the floor."],

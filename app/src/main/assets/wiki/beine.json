@@ -25,7 +25,7 @@
     "muscles": ["Oberschenkel vorne, Gesäß, Rumpf", "Quads, glutes, core"],
     "primary": ["quads", "glutes"],
     "secondary": ["adductors", "abs"],
-    "regions": { "quads.outer": 1, "quads.middle": 1, "quads.inner": 1, "glutes.max": 1, "glutes.med": 0.3 },
+    "regions": { "quads.outer": 1, "quads.middle": 1, "quads.inner": 1, "glutes.max": 1, "glutes.med": 0.3, "lowerback": 0.3 },
     "how": [
       ["Gewicht senkrecht vor der Brust halten, Ellbogen nach unten.", "Hold the weight vertically at your chest, elbows pointing down."],
       ["Füße schulterbreit, Oberkörper aufrecht.", "Feet shoulder-width, torso upright."],
@@ -41,7 +41,7 @@
     "muscles": ["Oberschenkel vorne, Gesäß, oberer Rücken, Rumpf", "Quads, glutes, upper back, core"],
     "primary": ["quads"],
     "secondary": ["glutes", "abs", "traps"],
-    "regions": { "quads.outer": 1, "quads.middle": 1, "quads.inner": 1, "glutes.max": 0.6, "traps.upper": 0.3 },
+    "regions": { "quads.outer": 1, "quads.middle": 1, "quads.inner": 1, "glutes.max": 0.6, "traps.upper": 0.3, "adductors": 0.6, "lowerback": 0.3 },
     "how": [
       ["Stange vorne auf den Schultern ablegen, Ellbogen hoch.", "Rest the bar on the front of your shoulders, elbows high."],
       ["Oberkörper bleibt sehr aufrecht.", "Keep your torso very upright."],
@@ -56,7 +56,7 @@
     "muscles": ["Oberschenkel vorne, Gesäß", "Quads, glutes"],
     "primary": ["quads"],
     "secondary": ["glutes"],
-    "regions": { "quads.outer": 1, "quads.inner": 1, "quads.middle": 0.6, "glutes.max": 0.6 },
+    "regions": { "quads.outer": 1, "quads.inner": 1, "quads.middle": 0.6, "glutes.max": 0.6, "adductors": 0.3 },
     "how": [
       ["Rücken ans Polster, Schultern unter die Auflagen, Füße mittig auf die Plattform.", "Back against the pad, shoulders under the pads, feet in the middle of the platform."],
       ["Sicherung lösen und tief absenken.", "Release the safety and lower deep."],
@@ -87,7 +87,7 @@
     "muscles": ["Beinbeuger, Gesäß, unterer Rücken", "Hamstrings, glutes, lower back"],
     "primary": ["hamstrings", "glutes"],
     "secondary": ["lowerback"],
-    "regions": { "hamstrings.outer": 1, "hamstrings.inner": 1, "glutes.max": 1 },
+    "regions": { "hamstrings.outer": 1, "hamstrings.inner": 1, "glutes.max": 1, "adductors": 0.6, "forearms": 0.3, "traps.upper": 0.3 },
     "how": [
       ["Aufrecht mit dem Gewicht vor den Oberschenkeln starten, Knie leicht gebeugt.", "Start standing with the weight in front of your thighs, knees soft."],
       ["Hüfte weit nach hinten schieben, das Gewicht gleitet nah an den Beinen nach unten.", "Push your hips far back; the weight slides down close to your legs."],
@@ -123,7 +123,7 @@
     "muscles": ["Gesäß, Beinbeuger", "Glutes, hamstrings"],
     "primary": ["glutes"],
     "secondary": ["hamstrings"],
-    "regions": { "glutes.max": 1, "glutes.med": 0.6 },
+    "regions": { "glutes.max": 1, "glutes.med": 0.6, "quads.outer": 0.3, "quads.middle": 0.3, "quads.inner": 0.3, "adductors": 0.3 },
     "how": [
       ["Oberer Rücken an der Bank, Gewicht (mit Polster) auf der Hüfte, Füße hüftbreit.", "Upper back against a bench, padded weight across your hips, feet hip-width."],
       ["Hüfte nach oben drücken, bis Oberkörper und Oberschenkel eine Linie bilden.", "Drive your hips up until your torso and thighs form a line."],
@@ -513,7 +513,7 @@
     "muscles": ["Beinbeuger, Gesäß, unterer Rücken", "Hamstrings, glutes, lower back"],
     "primary": ["hamstrings", "glutes"],
     "secondary": ["lowerback", "forearms"],
-    "regions": { "hamstrings.inner": 1, "hamstrings.outer": 1, "glutes.max": 1, "lowerback": 0.6, "forearms": 0.3, "traps.upper": 0.3 },
+    "regions": { "hamstrings.inner": 1, "hamstrings.outer": 1, "glutes.max": 1, "lowerback": 0.6, "forearms": 0.3, "traps.upper": 0.3, "adductors": 0.6 },
     "how": [
       ["Hüftbreit stehen, Gewicht vor den Oberschenkeln, Knie fast gestreckt.", "Stand hip-width, weight in front of your thighs, knees almost straight."],
       ["Mit geradem Rücken aus der Hüfte nach vorne beugen und das Gewicht nah an den Beinen absenken.", "Hinge forward from your hips with a flat back and lower the weight close to your legs."],

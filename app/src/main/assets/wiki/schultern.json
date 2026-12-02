@@ -3,7 +3,7 @@
     "muscles": ["Vordere und seitliche Schulter, Trizeps, oberer Rücken", "Front and side delts, triceps, upper back"],
     "primary": ["delts"],
     "secondary": ["triceps", "traps"],
-    "regions": { "delts.front": 1, "delts.side": 0.6, "traps.upper": 0.3, "triceps.lateral": 0.6, "triceps.medial": 0.6, "triceps.long": 0.3 },
+    "regions": { "delts.front": 1, "delts.side": 0.6, "traps.upper": 0.6, "triceps.lateral": 0.6, "triceps.medial": 0.6, "triceps.long": 0.3 },
     "how": [
       ["Gewicht auf Schulterhöhe, Unterarme senkrecht, Bauch und Gesäß angespannt.", "Weight at shoulder height, forearms vertical, abs and glutes braced."],
       ["Senkrecht über den Kopf drücken, bis die Arme fast gestreckt sind.", "Press straight overhead until your arms are nearly straight."],
@@ -22,7 +22,7 @@
     "muscles": ["Vordere und seitliche Schulter, Trizeps", "Front and side delts, triceps"],
     "primary": ["delts"],
     "secondary": ["triceps"],
-    "regions": { "delts.front": 1, "delts.side": 1, "triceps.lateral": 0.6, "triceps.medial": 0.6, "triceps.long": 0.3 },
+    "regions": { "delts.front": 1, "delts.side": 1, "triceps.lateral": 0.6, "triceps.medial": 0.6, "triceps.long": 0.3, "traps.upper": 0.3 },
     "how": [
       ["Hanteln vor dem Gesicht, Handflächen zeigen zu dir.", "Dumbbells in front of your face, palms facing you."],
       ["Beim Hochdrücken die Arme öffnen und die Hände nach außen drehen.", "As you press up, open your arms and rotate your palms to face forward."],
@@ -190,7 +190,7 @@
     "muscles": ["Vordere und seitliche Schulter, Trizeps, oberer Trapez", "Front and side delts, triceps, upper traps"],
     "primary": ["delts"],
     "secondary": ["triceps", "traps", "abs"],
-    "regions": { "delts.front": 1, "delts.side": 0.6, "traps.upper": 0.3, "triceps.lateral": 0.6, "triceps.medial": 0.6, "triceps.long": 0.3, "abs.upper": 0.3 },
+    "regions": { "delts.front": 1, "delts.side": 0.6, "traps.upper": 0.6, "triceps.lateral": 0.6, "triceps.medial": 0.6, "triceps.long": 0.3, "abs.upper": 0.3, "abs.lower": 0.3, "glutes.max": 0.3 },
     "how": [
       ["Stange etwas mehr als schulterbreit greifen, vor dem Hals auf den Schultern ablegen.", "Grip the bar slightly wider than shoulder width and rest it on your front shoulders."],
       ["Bauch und Gesäß anspannen, Füße hüftbreit.", "Brace your abs and glutes, feet hip-width apart."],

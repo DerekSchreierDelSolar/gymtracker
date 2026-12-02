@@ -32,6 +32,7 @@
     "muscles": ["Herz-Kreislauf, Beine, Arme", "Cardio, legs, arms"],
     "primary": ["quads", "glutes"],
     "secondary": ["hamstrings", "calves", "delts"],
+    "regions": { "delts.front": 0.3, "delts.rear": 0.3, "chest.mid": 0.3, "lats.upper": 0.3, "lats.lower": 0.3, "triceps.lateral": 0.3, "triceps.long": 0.3, "triceps.medial": 0.3 },
     "how": [
       ["Aufrecht auf die Pedale stellen, Griffe locker halten.", "Stand upright on the pedals and hold the handles loosely."],
       ["Gleichmäßig treten und mit den Armen mitschieben und -ziehen.", "Stride evenly, pushing and pulling with your arms."],
@@ -74,6 +75,7 @@
     "muscles": ["Herz-Kreislauf, ganzer Körper", "Cardio, full body"],
     "primary": ["quads"],
     "secondary": ["delts", "glutes", "chest", "lats"],
+    "regions": { "delts.front": 0.6, "delts.side": 0.3, "delts.rear": 0.6, "hamstrings.outer": 0.6, "hamstrings.inner": 0.6, "calves.outer": 0.3, "calves.inner": 0.3, "triceps.lateral": 0.3, "triceps.long": 0.3, "triceps.medial": 0.3, "biceps.long": 0.3, "biceps.short": 0.3, "biceps.brachialis": 0.3 },
     "how": [
       ["Sattel einstellen wie beim Fahrrad.", "Adjust the saddle like a regular bike."],
       ["Gleichzeitig mit Beinen treten und mit den Armen drücken/ziehen.", "Pedal with your legs while pushing and pulling with your arms."],
@@ -88,6 +90,7 @@
     "muscles": ["Herz-Kreislauf, Beine, Rücken, Arme", "Cardio, legs, back, arms"],
     "primary": ["lats", "quads"],
     "secondary": ["glutes", "hamstrings", "biceps", "lowerback"],
+    "regions": { "delts.rear": 0.6, "traps.middle": 0.6, "abs.upper": 0.3, "abs.lower": 0.3, "forearms": 0.3, "calves.outer": 0.3, "calves.inner": 0.3 },
     "how": [
       ["Füße festschnallen, Griff mit gestreckten Armen, Knie angewinkelt.", "Strap in your feet, hold the handle with straight arms, knees bent."],
       ["Reihenfolge beim Zug: Beine strecken – Oberkörper leicht zurück – Arme zum Bauch.", "Drive order: legs – lean back slightly – arms to your stomach."],
@@ -184,6 +187,7 @@
     "muscles": ["Herz-Kreislauf, ganzer Körper", "Cardio, full body"],
     "primary": ["lats", "delts"],
     "secondary": ["chest", "triceps", "quads"],
+    "regions": { "abs.upper": 0.3, "abs.lower": 0.3, "glutes.max": 0.3 },
     "how": [
       ["Mit ein paar lockeren Bahnen einschwimmen.", "Warm up with a few easy lengths."],
       ["Gleichmäßig atmen, lange Züge.", "Breathe steadily and take long strokes."],
@@ -198,6 +202,7 @@
     "muscles": ["Herz-Kreislauf, Waden, Koordination", "Cardio, calves, coordination"],
     "primary": ["calves"],
     "secondary": ["quads", "delts", "forearms"],
+    "regions": { "delts.front": 0.3, "delts.side": 0.3, "delts.rear": 0.3 },
     "how": [
       ["Seillänge: mit einem Fuß auf der Mitte reichen die Griffe etwa bis zu den Achseln.", "Rope length: standing on the middle, the handles reach about your armpits."],
       ["Aus den Handgelenken drehen, Ellbogen nah am Körper.", "Turn the rope with your wrists, elbows close to your body."],
@@ -256,6 +261,7 @@
     "muscles": ["Herz-Kreislauf, Schultern, Rumpf", "Cardio, shoulders, core"],
     "primary": ["delts"],
     "secondary": ["triceps", "obliques", "chest", "calves"],
+    "regions": { "delts.front": 1, "delts.side": 0.6, "delts.rear": 0.6 },
     "how": [
       ["Boxbandagen und Handschuhe anziehen.", "Wrap your hands and put on gloves."],
       ["In Grundstellung leicht auf den Fußballen, Deckung oben.", "Stand in your stance, light on the balls of your feet, guard up."],
