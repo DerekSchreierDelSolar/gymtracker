@@ -299,13 +299,13 @@ fun GymApp(store: GymStore) {
                 // Ernährung: Vorlage bearbeiten liegt über „Hinzufügen“ (von dort geöffnet)
                 mealEdit != null -> {
                     BackHandler { mealEdit = null }
-                    MealEditorScreen(store, mealEdit ?: 0L, onBack = { mealEdit = null })
+                    // neue Vorlage aus „Hinzufügen“ heraus → gleich unter dieser Mahlzeit
+                    MealEditorScreen(store, mealEdit ?: 0L, MealSlot.parse(foodSlot), onBack = { mealEdit = null })
                 }
                 foodSlot != null -> {
                     BackHandler { foodSlot = null }
                     FoodPickerScreen(
                         store, nutritionDay, MealSlot.parse(foodSlot) ?: MealSlot.SNACK,
-                        onSlot = { foodSlot = it.name },
                         onEditMeal = { mealEdit = it },
                         onBack = { foodSlot = null }
                     )

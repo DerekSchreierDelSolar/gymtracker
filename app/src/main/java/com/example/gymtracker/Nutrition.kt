@@ -82,11 +82,14 @@ data class Food(
 
 data class MealItem(val food: Long, val grams: Double)
 
-/** Mahlzeit-Vorlage: Name + Zutaten. Nährwerte immer aus den aktuellen Lebensmitteln berechnet (mealTotals). */
-data class Meal(val id: Long, val name: String, val items: List<MealItem>) {
+/**
+ * Mahlzeit-Vorlage: Name + Zutaten + Mahlzeit, unter der sie erscheint (null = bei allen, ältere Vorlagen).
+ * Nährwerte immer aus den aktuellen Lebensmitteln berechnet (mealTotals).
+ */
+data class Meal(val id: Long, val name: String, val items: List<MealItem>, val slot: MealSlot? = null) {
     fun toJson(): JSONObject = JSONObject().put("id", id).put("name", name).put("items", JSONArray().also { arr ->
         items.forEach { arr.put(JSONObject().put("food", it.food).put("grams", it.grams)) }
-    })
+    }).apply { slot?.let { put("slot", it.name) } }
 
     companion object {
         fun fromJson(o: JSONObject): Meal? {
@@ -98,7 +101,7 @@ data class Meal(val id: Long, val name: String, val items: List<MealItem>) {
                 val g = it.optDouble("grams", Double.NaN)
                 if (!it.has("food") || !(g > 0 && g <= NutritionLimits.MAX_GRAMS)) null else MealItem(it.getLong("food"), g)
             }
-            return Meal(o.getLong("id"), name, items)
+            return Meal(o.getLong("id"), name, items, MealSlot.parse(o.optString("slot")))
         }
     }
 }
@@ -189,25 +192,6 @@ fun shiftDay(day: Int, n: Int): Int = dayKey(Calendar.getInstance().apply {
     timeInMillis = timeForDay(day)
     add(Calendar.DAY_OF_MONTH, n)
 }.timeInMillis)
-
-/**
- * Zuletzt gegessen: neueste Einträge je Lebensmittel bzw. Vorlage (ohne Schnelleinträge), höchstens `limit`.
- * Nur, was es noch gibt – für „noch mal dasselbe“ mit der letzten Menge.
- */
-fun recentEntries(store: GymStore, limit: Int = 8): List<FoodEntry> {
-    val seen = HashSet<String>()
-    val out = ArrayList<FoodEntry>()
-    for (e in store.foodLog.asReversed()) {
-        val key = when {
-            e.food != null -> if (store.food(e.food) != null) "f${e.food}" else continue
-            e.meal != null -> if (store.meal(e.meal) != null) "m${e.meal}" else continue
-            else -> continue
-        }
-        if (seen.add(key)) out += e
-        if (out.size >= limit) break
-    }
-    return out
-}
 
 /**
  * Vorschlag für die Tagesziele aus dem aktuellen Gewicht:

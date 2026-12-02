@@ -835,3 +835,4 @@ button.card:active, .card[onclick]:active { filter: brightness(.97); }
 .bottom-actions.safe { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
 .scroll-chips { scrollbar-width: none; }
 .scroll-chips::-webkit-scrollbar { display: none; }
+.fab.round { width: 56px; height: 56px; padding: 0; border-radius: 50%; justify-content: center; }

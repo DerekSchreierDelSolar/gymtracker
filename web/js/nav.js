@@ -50,6 +50,7 @@ export const nav = {
   nutritionDay: null,    // Ernährung (nutrition.js): angezeigter Tag (dayKey, null = heute)
   foodSlot: null,        // Bildschirm „Hinzufügen“ offen: Mahlzeit (BREAKFAST …), null = zu
   mealEdit: null,        // Vorlage bearbeiten: id (0 = neu), null = zu
+  ingredientPick: false, // im Vorlagen-Editor: Seite „Zutat wählen“ offen
 };
 
 // ----- Laufendes Training überlebt einen Neustart der App (iOS beendet Web-Apps im Hintergrund) -----

@@ -1,6 +1,8 @@
 package com.example.gymtracker
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -296,33 +298,6 @@ private fun quickValues(kcal: String, protein: String): Nutrients? {
     return Nutrients(k, p)
 }
 
-/** Schnelleintrag ohne Lebensmittel (z. B. Restaurant): Name optional, kcal + Eiweiß */
-@Composable
-private fun QuickEntryDialog(onConfirm: (String, Nutrients) -> Unit, onDismiss: () -> Unit) {
-    var name by remember { mutableStateOf("") }
-    var kcal by remember { mutableStateOf("") }
-    var protein by remember { mutableStateOf("") }
-    val v = quickValues(kcal, protein)
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(tr("Schnelleintrag", "Quick entry")) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(name, { name = it }, singleLine = true, label = { Text(tr("Bezeichnung (optional)", "Name (optional)")) },
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences), modifier = Modifier.fillMaxWidth())
-                DecimalField(kcal, { kcal = it }, tr("Kalorien (kcal)", "Calories (kcal)"), error = v == null && kcal.isNotEmpty())
-                DecimalField(protein, { protein = it }, tr("Eiweiß (g)", "Protein (g)"), error = v == null && protein.isNotEmpty())
-            }
-        },
-        confirmButton = {
-            TextButton(enabled = v != null, onClick = { v?.let { onConfirm(name.trim().ifEmpty { tr("Schnelleintrag", "Quick entry") }, it) }; onDismiss() }) {
-                Text(tr("Hinzufügen", "Add"))
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Abbrechen", "Cancel")) } }
-    )
-}
-
 /** Tagebuch-Eintrag ändern: Menge (bzw. kcal/Eiweiß beim Schnelleintrag), Mahlzeit, Löschen mit Undo */
 @Composable
 fun EntryEditDialog(store: GymStore, e: FoodEntry, onDismiss: () -> Unit) {
@@ -371,8 +346,8 @@ fun EntryEditDialog(store: GymStore, e: FoodEntry, onDismiss: () -> Unit) {
 
 /** Lebensmittel anlegen/ändern (food = null → neu). Löschen entfernt es auch aus den Vorlagen (mit Undo). */
 @Composable
-fun FoodDialog(store: GymStore, food: Food?, onSaved: (Food) -> Unit, onDismiss: () -> Unit) {
-    var name by remember { mutableStateOf(food?.name ?: "") }
+fun FoodDialog(store: GymStore, food: Food?, initialName: String = "", onSaved: (Food) -> Unit, onDismiss: () -> Unit) {
+    var name by remember { mutableStateOf(food?.name ?: initialName) }
     var kcal by remember { mutableStateOf(food?.let { fmtW(it.kcal) } ?: "") }
     var protein by remember { mutableStateOf(food?.let { fmtW(it.protein) } ?: "") }
     var portion by remember { mutableStateOf(food?.portion?.let { fmtW(it) } ?: "") }
@@ -422,19 +397,20 @@ fun FoodDialog(store: GymStore, food: Food?, onSaved: (Food) -> Unit, onDismiss:
     )
 }
 
-// ---------- Bildschirm „Hinzufügen“ ----------
+
+// ---------- Bildschirm „Hinzufügen“ (eine Mahlzeit) ----------
 
 /** Suche: Groß/Klein und Akzente egal */
 private fun matchesQuery(name: String, q: String): Boolean = q.isBlank() || Bot.norm(name).contains(Bot.norm(q.trim()))
 
 @Composable
-private fun PickRow(title: String, subtitle: String, onClick: () -> Unit, onEdit: (() -> Unit)? = null, badge: String? = null) {
+private fun PickRow(title: String, subtitle: String, onClick: () -> Unit, onEdit: (() -> Unit)? = null) {
     Row(
         Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(onClick = onClick).padding(start = 4.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
-            Text((badge?.let { "$it " } ?: "") + title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (onEdit != null) IconAction(Ico.EDIT, onClick = onEdit, tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -443,65 +419,75 @@ private fun PickRow(title: String, subtitle: String, onClick: () -> Unit, onEdit
 }
 
 @Composable
+private fun SearchField(query: String, onQuery: (String) -> Unit, modifier: Modifier = Modifier) {
+    OutlinedTextField(
+        query, onQuery, singleLine = true, placeholder = { Text(tr("Suchen", "Search")) },
+        leadingIcon = { AppIcon(Ico.SEARCH, Modifier.size(20.dp)) },
+        trailingIcon = { if (query.isNotEmpty()) IconAction(Ico.CLOSE, onClick = { onQuery("") }) },
+        modifier = modifier.fillMaxWidth()
+    )
+}
+
+/** Runder ＋-Knopf unten rechts */
+@Composable
+private fun RoundAddButton(onClick: () -> Unit) {
+    FloatingActionButton(onClick = onClick, shape = CircleShape) { AppIcon(Ico.ADD) }
+}
+
+@Composable
 private fun SectionTitle(text: String) {
     Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 12.dp, bottom = 2.dp))
 }
 
+/**
+ * Vorlagen einer Mahlzeit eintragen (vom „+“ der Mahlzeit in der Karte): nur die Vorlagen dieser Mahlzeit
+ * (ohne Mahlzeit = überall); mit Suche alle passenden Vorlagen. Runder ＋ = neue Vorlage für diese Mahlzeit.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FoodPickerScreen(
     store: GymStore,
     day: Int,
     slot: MealSlot,
-    onSlot: (MealSlot) -> Unit,
     onEditMeal: (Long) -> Unit,   // 0 = neue Vorlage
     onBack: () -> Unit
 ) {
     var query by rememberSaveable { mutableStateOf("") }
-    var amountFor by remember { mutableStateOf<Pair<Food, Double?>?>(null) }
     var factorFor by remember { mutableStateOf<Pair<Meal, Double>?>(null) }
-    var foodEdit by remember { mutableStateOf<Food?>(null) }
-    var newFood by remember { mutableStateOf(false) }
-    var quick by remember { mutableStateOf(false) }
     var editEntry by remember { mutableStateOf<FoodEntry?>(null) }
     val added = dayEntries(store, day).filter { it.slot == slot }
 
-    fun logged(e: FoodEntry) {
-        val saved = store.addFoodEntry(e)
-        Undo.show(tr("„${e.name}“ hinzugefügt", "“${e.name}” added")) { store.deleteFoodEntry(saved) }
-    }
-    fun logFood(f: Food, g: Double) = logged(FoodEntry(0, timeForDay(day), slot, f.name, f.kcalFor(g), f.proteinFor(g), food = f.id, grams = g))
     fun logMeal(m: Meal, factor: Double) {
         val t = mealTotals(store, m.items) * factor
-        logged(FoodEntry(0, timeForDay(day), slot, m.name, t.kcal, t.protein, meal = m.id, factor = factor))
+        val saved = store.addFoodEntry(FoodEntry(0, timeForDay(day), slot, m.name, t.kcal, t.protein, meal = m.id, factor = factor))
+        Undo.show(tr("„${m.name}“ hinzugefügt", "“${m.name}” added")) { store.deleteFoodEntry(saved) }
     }
-    /** Letzte Menge dieses Lebensmittels, sonst Portion, sonst 100 g */
-    fun lastGrams(f: Food) = store.foodLog.lastOrNull { it.food == f.id }?.grams ?: f.portion ?: 100.0
 
-    Scaffold(topBar = {
-        TopAppBar(
-            title = {
-                Column {
-                    Text(tr("Hinzufügen", "Add"))
-                    Text(dayLabel(day), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            },
-            navigationIcon = { IconAction(Ico.BACK, onClick = onBack) }
-        )
-    }) { padding ->
-        val meals = store.meals.filter { matchesQuery(it.name, query) }.sortedBy { it.name.lowercase(appLocale()) }
-        val foods = store.foods.filter { matchesQuery(it.name, query) }.sortedBy { it.name.lowercase(appLocale()) }
-        val recent = if (query.isBlank()) recentEntries(store) else emptyList()
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Column {
+                        Text("${slot.emoji} ${slot.label}")
+                        Text(dayLabel(day), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                },
+                navigationIcon = { IconAction(Ico.BACK, onClick = onBack) }
+            )
+        },
+        floatingActionButton = { RoundAddButton { onEditMeal(0L) } }
+    ) { padding ->
+        // ohne Suche: Vorlagen dieser Mahlzeit; mit Suche: alle passenden (andere Mahlzeit steht dann dahinter)
+        val meals = store.meals
+            .filter { if (query.isBlank()) it.slot == null || it.slot == slot else matchesQuery(it.name, query) }
+            .sortedBy { it.name.lowercase(appLocale()) }
         LazyColumn(
             Modifier.padding(padding).fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 8.dp, bottom = 24.dp)
+            contentPadding = PaddingValues(start = 16.dp, end = 8.dp, bottom = 88.dp)
         ) {
-            item {
-                ChipRow(MealSlot.entries.map { s -> "${s.emoji} ${s.label}" to { onSlot(s) } }, slot.ordinal)
-            }
             // Schon eingetragen (antippen = ändern)
             if (added.isNotEmpty()) item {
-                Card(Modifier.fillMaxWidth().padding(top = 8.dp, end = 8.dp)) {
+                Card(Modifier.fillMaxWidth().padding(end = 8.dp)) {
                     Column(Modifier.padding(vertical = 8.dp)) {
                         Text(slot.label + ": " + totalsOf(added).let { fmtNutrients(it.kcal, it.protein) },
                             style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 12.dp, bottom = 4.dp))
@@ -509,53 +495,20 @@ fun FoodPickerScreen(
                     }
                 }
             }
-            item {
-                OutlinedTextField(
-                    query, { query = it }, singleLine = true, placeholder = { Text(tr("Suchen", "Search")) },
-                    leadingIcon = { AppIcon(Ico.SEARCH, Modifier.size(20.dp)) },
-                    trailingIcon = { if (query.isNotEmpty()) IconAction(Ico.CLOSE, onClick = { query = "" }) },
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp, end = 8.dp)
+            item { SearchField(query, { query = it }, Modifier.padding(top = 8.dp, end = 8.dp, bottom = 4.dp)) }
+            items(meals, key = { it.id }) { m ->
+                val t = mealTotals(store, m.items)
+                val other = m.slot?.takeIf { it != slot }?.let { " · ${it.label}" } ?: ""
+                PickRow(
+                    m.name, plural(m.items.size, tr("Zutat", "ingredient"), tr("Zutaten", "ingredients")) + " · " + fmtNutrients(t.kcal, t.protein) + other,
+                    onClick = { factorFor = m to 1.0 }, onEdit = { onEditMeal(m.id) }
                 )
             }
-            item {
-                Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { newFood = true }) { Text(tr("＋ Lebensmittel", "＋ Food")) }
-                    OutlinedButton(onClick = { onEditMeal(0L) }) { Text(tr("＋ Vorlage", "＋ Template")) }
-                    OutlinedButton(onClick = { quick = true }) { Text(tr("⚡ Nur kcal", "⚡ Calories only")) }
-                }
-            }
-            if (recent.isNotEmpty()) {
-                item { SectionTitle(tr("Zuletzt gegessen", "Recently eaten")) }
-                items(recent, key = { "r${it.id}" }) { e ->
-                    val f = e.food?.let { store.food(it) }
-                    val m = e.meal?.let { store.meal(it) }
-                    PickRow(
-                        e.name, entryAmount(e) + " · " + fmtNutrients(e.kcal, e.protein),
-                        onClick = { if (f != null) amountFor = f to e.grams else if (m != null) factorFor = m to (e.factor ?: 1.0) },
-                        badge = if (m != null) "🍱" else null
-                    )
-                }
-            }
-            if (meals.isNotEmpty()) {
-                item { SectionTitle(tr("Meine Vorlagen", "My templates")) }
-                items(meals, key = { "m${it.id}" }) { m ->
-                    val t = mealTotals(store, m.items)
-                    PickRow(m.name, plural(m.items.size, tr("Zutat", "ingredient"), tr("Zutaten", "ingredients")) + " · " + fmtNutrients(t.kcal, t.protein),
-                        onClick = { factorFor = m to 1.0 }, onEdit = { onEditMeal(m.id) }, badge = "🍱")
-                }
-            }
-            if (foods.isNotEmpty()) {
-                item { SectionTitle(tr("Lebensmittel", "Foods")) }
-                items(foods, key = { "f${it.id}" }) { f ->
-                    PickRow(f.name, tr("pro 100 g: ", "per 100 g: ") + fmtNutrients(f.kcal, f.protein),
-                        onClick = { amountFor = f to lastGrams(f) }, onEdit = { foodEdit = f })
-                }
-            }
-            if (meals.isEmpty() && foods.isEmpty()) item {
+            if (meals.isEmpty()) item {
                 Text(
-                    if (query.isNotBlank()) tr("Nichts gefunden. Leg das Lebensmittel mit „＋ Lebensmittel“ an.", "Nothing found. Create the food with “＋ Food”.")
-                    else tr("Noch keine Lebensmittel. Leg zuerst an, was du oft isst (Nährwerte pro 100 g stehen auf der Packung), und fasse es zu Vorlagen zusammen, z. B. „Haferflocken mit Quark“.",
-                        "No foods yet. First create what you eat often (nutrition per 100 g is on the package) and combine it into templates, e.g. “Oats with quark”."),
+                    if (query.isNotBlank()) tr("Keine Vorlage gefunden.", "No template found.")
+                    else tr("Noch keine Vorlagen für ${slot.label}. Tippe unten rechts auf ＋, um eine anzulegen – z. B. „Haferflocken mit Quark“.",
+                        "No templates for ${slot.label} yet. Tap ＋ at the bottom right to create one – e.g. “Oats with quark”."),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 16.dp, end = 8.dp)
                 )
@@ -563,31 +516,32 @@ fun FoodPickerScreen(
         }
     }
 
-    amountFor?.let { (f, g) -> FoodAmountDialog(f, g, tr("Hinzufügen", "Add"), onConfirm = { logFood(f, it) }, onDismiss = { amountFor = null }) }
     factorFor?.let { (m, factor) ->
         MealFactorDialog(m.name, mealTotals(store, m.items), factor, onConfirm = { logMeal(m, it) }, onDismiss = { factorFor = null })
     }
-    if (newFood) FoodDialog(store, null, onSaved = { amountFor = it to (it.portion ?: 100.0) }, onDismiss = { newFood = false })
-    foodEdit?.let { f -> FoodDialog(store, f, onSaved = {}, onDismiss = { foodEdit = null }) }
-    if (quick) QuickEntryDialog(onConfirm = { name, n -> logged(FoodEntry(0, timeForDay(day), slot, name, n.kcal, n.protein)) }, onDismiss = { quick = false })
     editEntry?.let { e -> EntryEditDialog(store, e) { editEntry = null } }
 }
 
 // ---------- Vorlage bearbeiten ----------
 
+/** Vorlage anlegen/bearbeiten (mealId 0 = neu, dann mit Mahlzeit `defaultSlot`). „Zutat hinzufügen“ öffnet eine eigene Seite. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MealEditorScreen(store: GymStore, mealId: Long, onBack: () -> Unit) {
+fun MealEditorScreen(store: GymStore, mealId: Long, defaultSlot: MealSlot?, onBack: () -> Unit) {
     val original = store.meal(mealId)
     var name by rememberSaveable { mutableStateOf(original?.name ?: "") }
+    var slotName by rememberSaveable { mutableStateOf((if (original != null) original.slot else defaultSlot)?.name) }
     val items = remember { mutableStateListOf<MealItem>().apply { original?.let { addAll(it.items) } } }
-    var pickIngredient by remember { mutableStateOf(false) }
-    var newFood by remember { mutableStateOf(false) }
+    var picking by rememberSaveable { mutableStateOf(false) }
     var amountFor by remember { mutableStateOf<Pair<Food, Int>?>(null) } // Lebensmittel + Index (-1 = neue Zutat)
     val total = mealTotals(store, items)
     val canSave = name.isNotBlank() && items.isNotEmpty()
 
-    Scaffold(
+    // Seite „Zutat wählen“ liegt über dem Editor; Zurück schließt nur sie (dieser BackHandler hat Vorrang vor dem in GymApp)
+    BackHandler(enabled = picking) { picking = false }
+    if (picking) {
+        IngredientPage(store, onPick = { picking = false; amountFor = it to -1 }, onBack = { picking = false })
+    } else Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(if (original == null) tr("Neue Vorlage", "New template") else tr("Vorlage bearbeiten", "Edit template")) },
@@ -605,7 +559,7 @@ fun MealEditorScreen(store: GymStore, mealId: Long, onBack: () -> Unit) {
                 Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = onBack, modifier = Modifier.weight(1f)) { Text(tr("Abbrechen", "Cancel")) }
                     Button(enabled = canSave, onClick = {
-                        store.saveMeal(Meal(original?.id ?: 0L, name.trim(), items.toList()))
+                        store.saveMeal(Meal(original?.id ?: 0L, name.trim(), items.toList(), MealSlot.parse(slotName)))
                         onBack()
                     }, modifier = Modifier.weight(1f)) { Text(tr("Speichern", "Save")) }
                 }
@@ -622,11 +576,16 @@ fun MealEditorScreen(store: GymStore, mealId: Long, onBack: () -> Unit) {
                     placeholder = { Text(tr("z. B. Haferflocken mit Quark", "e.g. Oats with quark")) },
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences), modifier = Modifier.fillMaxWidth())
             }
+            // Unter welcher Mahlzeit die Vorlage erscheint
+            item {
+                ChipRow(MealSlot.entries.map { s -> "${s.emoji} ${s.label}" to { slotName = s.name } }, MealSlot.parse(slotName)?.ordinal ?: -1)
+            }
             item {
                 Text(fmtNutrients(total.kcal, total.protein), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
             }
             item { SectionTitle(tr("Zutaten", "Ingredients")) }
-            itemsIndexedCompat(items) { i, it ->
+            items(items.size) { i ->
+                val it = items[i]
                 val f = store.food(it.food)
                 Row(
                     Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(enabled = f != null) { f?.let { amountFor = it to i } }.padding(start = 4.dp),
@@ -641,20 +600,13 @@ fun MealEditorScreen(store: GymStore, mealId: Long, onBack: () -> Unit) {
                 }
             }
             item {
-                OutlinedButton(onClick = { pickIngredient = true }, modifier = Modifier.padding(top = 8.dp)) {
+                OutlinedButton(onClick = { picking = true }, modifier = Modifier.padding(top = 8.dp)) {
                     AppIcon(Ico.ADD, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("Zutat hinzufügen", "Add ingredient"))
                 }
             }
         }
     }
 
-    if (pickIngredient) IngredientPickerDialog(
-        store,
-        onPick = { amountFor = it to -1 },
-        onNew = { newFood = true },
-        onDismiss = { pickIngredient = false }
-    )
-    if (newFood) FoodDialog(store, null, onSaved = { amountFor = it to -1 }, onDismiss = { newFood = false })
     amountFor?.let { (f, i) ->
         FoodAmountDialog(
             f, if (i >= 0) items.getOrNull(i)?.grams else (f.portion ?: 100.0),
@@ -665,35 +617,47 @@ fun MealEditorScreen(store: GymStore, mealId: Long, onBack: () -> Unit) {
     }
 }
 
-/** items mit Index für LazyColumn (eine Zeile je Zutat) */
-private inline fun <T> androidx.compose.foundation.lazy.LazyListScope.itemsIndexedCompat(
-    list: List<T>, crossinline content: @Composable (Int, T) -> Unit
-) = items(list.size) { i -> content(i, list[i]) }
-
-/** Zutat wählen: Suche + Liste der Lebensmittel, „Neues Lebensmittel“ */
+/**
+ * Seite „Zutat wählen“: alle bisher angelegten Lebensmittel (Suche, ✎ = Nährwerte ändern), runder ＋ = neues Lebensmittel.
+ * onPick → im Editor folgt die Menge.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun IngredientPickerDialog(store: GymStore, onPick: (Food) -> Unit, onNew: () -> Unit, onDismiss: () -> Unit) {
-    var query by remember { mutableStateOf("") }
+private fun IngredientPage(store: GymStore, onPick: (Food) -> Unit, onBack: () -> Unit) {
+    var query by rememberSaveable { mutableStateOf("") }
+    var newFood by remember { mutableStateOf(false) }
+    var foodEdit by remember { mutableStateOf<Food?>(null) }
     val foods = store.foods.filter { matchesQuery(it.name, query) }.sortedBy { it.name.lowercase(appLocale()) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(tr("Zutat wählen", "Choose ingredient")) },
-        text = {
-            Column {
-                OutlinedTextField(query, { query = it }, singleLine = true, placeholder = { Text(tr("Suchen", "Search")) },
-                    leadingIcon = { AppIcon(Ico.SEARCH, Modifier.size(20.dp)) }, modifier = Modifier.fillMaxWidth())
-                LazyColumn(Modifier.heightIn(max = 360.dp).padding(top = 8.dp)) {
-                    items(foods, key = { it.id }) { f ->
-                        PickRow(f.name, tr("pro 100 g: ", "per 100 g: ") + fmtNutrients(f.kcal, f.protein), onClick = { onPick(f); onDismiss() })
-                    }
-                    if (foods.isEmpty()) item {
-                        Text(tr("Keine Lebensmittel gefunden.", "No foods found."), style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 8.dp))
-                    }
-                }
-            }
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(tr("Zutat wählen", "Choose ingredient")) },
+                navigationIcon = { IconAction(Ico.BACK, onClick = onBack) }
+            )
         },
-        confirmButton = { TextButton(onClick = { onNew(); onDismiss() }) { Text(tr("＋ Neues Lebensmittel", "＋ New food")) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Abbrechen", "Cancel")) } }
-    )
+        floatingActionButton = { RoundAddButton { newFood = true } }
+    ) { padding ->
+        LazyColumn(
+            Modifier.padding(padding).fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 8.dp, bottom = 88.dp)
+        ) {
+            item { SearchField(query, { query = it }, Modifier.padding(end = 8.dp, bottom = 4.dp)) }
+            items(foods, key = { it.id }) { f ->
+                PickRow(f.name, tr("pro 100 g: ", "per 100 g: ") + fmtNutrients(f.kcal, f.protein),
+                    onClick = { onPick(f) }, onEdit = { foodEdit = f })
+            }
+            if (foods.isEmpty()) item {
+                Text(
+                    if (query.isNotBlank()) tr("Keine Lebensmittel gefunden.", "No foods found.")
+                    else tr("Noch keine Zutaten. Tippe unten rechts auf ＋ und leg ein Lebensmittel mit den Nährwerten pro 100 g von der Packung an.",
+                        "No ingredients yet. Tap ＋ at the bottom right and create a food with the nutrition per 100 g from the package."),
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 16.dp, end = 8.dp)
+                )
+            }
+        }
+    }
+    // Neues Lebensmittel: Name aus der Suche vorbelegen, danach direkt als Zutat übernehmen
+    if (newFood) FoodDialog(store, null, initialName = query.trim(), onSaved = { onPick(it) }, onDismiss = { newFood = false })
+    foodEdit?.let { f -> FoodDialog(store, f, onSaved = {}, onDismiss = { foodEdit = null }) }
 }

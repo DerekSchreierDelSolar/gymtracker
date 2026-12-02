@@ -13,7 +13,7 @@ import { settingsScreen } from './screens/settings.js';
 import { trainingScreen, summaryScreen, trainingBar, restWatch, keepScreenOn, unlockAudio } from './screens/training.js';
 import { isDeload, deloadTarget } from './cycle.js';
 import { FREE_WORKOUT_ID, freeWorkout, addFree, resetFreePage } from './free.js';
-import { foodPickerScreen, mealEditorScreen, resetFoodPicker, resetMealDraft } from './nutrition.js';
+import { foodPickerScreen, mealEditorScreen, ingredientScreen, ingredientsClosed, resetFoodPicker, resetMealDraft } from './nutrition.js';
 
 const root = document.getElementById('app');
 
@@ -78,6 +78,7 @@ function currentScreen() {
   if (workout && nav.pick) return workoutPickerScreen(workout);
   if (workout) return workoutScreen(workout, () => startTraining(workout.id), nav.trainingStart != null && nav.trainingWorkoutId === workout.id);
   // Ernährung: Vorlage bearbeiten liegt über „Hinzufügen“ (wie GymApp)
+  if (nav.mealEdit != null && nav.ingredientPick) return ingredientScreen();
   if (nav.mealEdit != null) return mealEditorScreen();
   if (nav.foodSlot != null) return foodPickerScreen();
   if (nav.catalog) return catalogScreen();
@@ -123,6 +124,7 @@ setBackHandler(() => {
   if (closeCategory('pick')) return true;
   if (nav.pick) { update({ pick: false, pickDetail: null, pickGroup: null }); return true; }
   if (nav.workoutId != null) { update({ workoutId: null }); return true; }
+  if (nav.ingredientPick) { update({ ingredientPick: false }); ingredientsClosed(); return true; }
   if (nav.mealEdit != null) { resetMealDraft(); update({ mealEdit: null }); return true; }
   if (nav.foodSlot != null) { resetFoodPicker(); update({ foodSlot: null }); return true; }
   if (closeCategory('catalog')) return true;
