@@ -74,7 +74,8 @@ export async function offByBarcode(ean) {
   const code = String(ean).replace(/\D/g, '');
   if (!code) return null;
   const j = await getJson(`${BASE}/api/v2/product/${code}?fields=code,product_name,product_name_${appLanguage},product_name_en,brands,nutriments,serving_quantity`);
-  if (j.status !== 1 || !j.product) return null;
+  // UPC-A (12 Ziffern) steht in der Datenbank oft als EAN-13 mit führender 0
+  if (j.status !== 1 || !j.product) return code.length === 12 ? offByBarcode('0' + code) : null;
   const p = j.product, n = p.nutriments ?? {};
   const name = nameOf(p);
   // kcal fehlt manchmal, nur kJ angegeben → umrechnen

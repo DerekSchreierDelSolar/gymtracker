@@ -65,7 +65,7 @@ Mahlzeit-Vorlagen aus Zutaten, Barcode-Scan nur in Android (Bibliothek dafür au
 24. ✅ (02.12.2026, Suche über search.openfoodfacts.org mit Land der App-Sprache, Werte per EAN nachgeladen; OpenFoodFacts.kt / off.js) **Open Food Facts:** Suche nach Name und eingetipptem EAN (`world.openfoodfacts.org/api/v2/product/<ean>` bzw. Suche),
     Treffer als `Food` lokal speichern (danach offline, Werte änderbar). Erste Netzwerk-Funktion → `INTERNET`-Berechtigung,
     eigener User-Agent „GymTracker/<version>“, nur Suchbegriff/EAN wird gesendet; Android `HttpURLConnection` + `org.json`, Web `fetch` (CORS erlaubt).
-25. **Barcode-Scanner (nur Android):** Kamera → EAN → Schritt 24. Vermutlich Google Code Scanner (`play-services-code-scanner`,
+25. ✅ (02.12.2026, BarcodeScan.kt, R8-Keep-Regeln in app/proguard-rules.pro) **Barcode-Scanner (nur Android):** Kamera → EAN → Schritt 24. Vermutlich Google Code Scanner (`play-services-code-scanner`,
     keine Kamera-Berechtigung nötig) als bewusste Ausnahme von „keine Dependencies“.
 26. Ideen danach: Wochen-Bilanz im Rückblick (gegessen vs. Grundumsatz + Training), Ernährung nach Health Connect schreiben
     (`NutritionRecord`), persönliche Bot-Antworten („wie viel Eiweiß heute?“), echter Verbrauch aus Gewichtsverlauf + Essen.

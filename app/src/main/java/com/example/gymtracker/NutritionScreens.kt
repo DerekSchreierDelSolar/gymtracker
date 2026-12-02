@@ -379,7 +379,7 @@ fun FoodDialog(store: GymStore, food: Food?, initialName: String = "", prefill: 
                 DecimalField(portion, { portion = it }, tr("Portion in g (optional)", "Portion in g (optional)"), error = !portionOk)
                 Text(tr("z. B. 1 Ei = 60 g – dann kannst du in Portionen eintragen", "e.g. 1 egg = 60 g – then you can log in portions"),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (prefill != null) Text(
+                if (prefill != null && prefill.name.isNotBlank()) Text(
                     tr("🌍 Aus Open Food Facts (Werte von der Community) – bitte kurz mit der Packung vergleichen.",
                         "🌍 From Open Food Facts (community data) – please check against the package."),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary
@@ -630,7 +630,7 @@ fun MealEditorScreen(store: GymStore, mealId: Long, defaultSlot: MealSlot?, onBa
 
 /**
  * Seite „Zutat wählen“: alle bisher angelegten Lebensmittel (Suche, ✎ = Nährwerte ändern), runder ＋ = neues Lebensmittel.
- * Mit Suchbegriff zusätzlich „In Open Food Facts suchen“ (erst auf Knopfdruck), oben „Barcode eingeben“.
+ * Mit Suchbegriff zusätzlich „In Open Food Facts suchen“ (erst auf Knopfdruck), oben „📷 Scannen“ (BarcodeScan.kt) und „🔢 EAN eingeben“.
  * Treffer → FoodDialog vorausgefüllt → speichern → onPick (im Editor folgt die Menge).
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -641,6 +641,10 @@ private fun IngredientPage(store: GymStore, onPick: (Food) -> Unit, onBack: () -
     var foodEdit by remember { mutableStateOf<Food?>(null) }
     var prefill by remember { mutableStateOf<OffProduct?>(null) }
     var eanDialog by remember { mutableStateOf(false) }
+    // Barcode nicht in Open Food Facts (Wert = EAN) bzw. Fehlermeldung (keine Verbindung, Scanner fehlt)
+    var notFound by remember { mutableStateOf<String?>(null) }
+    var barcodeError by remember { mutableStateOf<String?>(null) }
+    val context = androidx.compose.ui.platform.LocalContext.current
     // Online-Suche: Ergebnis gehört zu offQuery; ändert sich der Suchbegriff, wird es ausgeblendet
     var offQuery by remember { mutableStateOf<String?>(null) }
     var offResults by remember { mutableStateOf<List<OffProduct>>(emptyList()) }
@@ -671,6 +675,26 @@ private fun IngredientPage(store: GymStore, onPick: (Food) -> Unit, onBack: () -
             }
             detailLoading = false
             useProduct(full ?: p)
+        }
+    }
+
+    /**
+     * Barcode (gescannt oder eingetippt) nachschlagen: erst eigene Lebensmittel (geht offline), dann Open Food Facts;
+     * unbekannt → anbieten, es mit diesem Barcode selbst anzulegen (dann findet der nächste Scan es sofort).
+     */
+    fun lookupCode(code: String) {
+        store.foods.firstOrNull { it.barcode == code || it.barcode == "0$code" }?.let { onPick(it); return }
+        detailLoading = true
+        scope.launch {
+            try {
+                val p = withContext(Dispatchers.IO) { OpenFoodFacts.byBarcode(code) }
+                if (p != null) useProduct(p) else notFound = code
+            } catch (e: Exception) {
+                android.util.Log.w("OpenFoodFacts", "Barcode-Abfrage fehlgeschlagen", e)
+                barcodeError = tr("Keine Verbindung zu Open Food Facts. Bist du online?", "No connection to Open Food Facts. Are you online?")
+            } finally {
+                detailLoading = false
+            }
         }
     }
 
@@ -706,7 +730,13 @@ private fun IngredientPage(store: GymStore, onPick: (Food) -> Unit, onBack: () -
         ) {
             item { SearchField(query, { query = it }, Modifier.padding(end = 8.dp, bottom = 4.dp)) }
             item {
-                TextButton(onClick = { eanDialog = true }) { Text(tr("🔢 Barcode (EAN) eingeben", "🔢 Enter barcode (EAN)")) }
+                Row {
+                    TextButton(onClick = {
+                        focus.clearFocus()
+                        BarcodeScan.start(context, onResult = { lookupCode(it) }, onError = { barcodeError = it })
+                    }) { Text(tr("📷 Barcode scannen", "📷 Scan barcode")) }
+                    TextButton(onClick = { eanDialog = true }) { Text(tr("🔢 EAN eingeben", "🔢 Enter EAN")) }
+                }
             }
             items(foods, key = { it.id }) { f ->
                 PickRow(f.name, tr("pro 100 g: ", "per 100 g: ") + fmtNutrients(f.kcal, f.protein),
@@ -770,7 +800,28 @@ private fun IngredientPage(store: GymStore, onPick: (Food) -> Unit, onBack: () -
     if (newFood) FoodDialog(store, null, initialName = query.trim(), onSaved = { onPick(it) }, onDismiss = { newFood = false })
     prefill?.let { p -> FoodDialog(store, null, prefill = p, onSaved = { onPick(it) }, onDismiss = { prefill = null }) }
     foodEdit?.let { f -> FoodDialog(store, f, onSaved = {}, onDismiss = { foodEdit = null }) }
-    if (eanDialog) BarcodeDialog(onFound = { eanDialog = false; useProduct(it) }, onDismiss = { eanDialog = false })
+    if (eanDialog) BarcodeDialog(onCode = { eanDialog = false; lookupCode(it) }, onDismiss = { eanDialog = false })
+    notFound?.let { code ->
+        AlertDialog(
+            onDismissRequest = { notFound = null },
+            title = { Text(tr("Barcode unbekannt", "Unknown barcode")) },
+            text = {
+                Text(tr("$code ist nicht in Open Food Facts (oder ohne Nährwerte). Leg das Lebensmittel selbst an – mit diesem Barcode findet der nächste Scan es sofort.",
+                    "$code is not in Open Food Facts (or has no nutrition data). Create the food yourself – with this barcode the next scan finds it right away."))
+            },
+            confirmButton = {
+                TextButton(onClick = { notFound = null; prefill = OffProduct(code, "", null, null, null, null) }) { Text(tr("Selbst anlegen", "Create it")) }
+            },
+            dismissButton = { TextButton(onClick = { notFound = null }) { Text(tr("Abbrechen", "Cancel")) } }
+        )
+    }
+    barcodeError?.let { msg ->
+        AlertDialog(
+            onDismissRequest = { barcodeError = null },
+            text = { Text(msg) },
+            confirmButton = { TextButton(onClick = { barcodeError = null }) { Text("OK") } }
+        )
+    }
     // Nährwerte eines Treffers werden geladen
     if (detailLoading) AlertDialog(
         onDismissRequest = {}, confirmButton = {},
@@ -784,50 +835,22 @@ private fun IngredientPage(store: GymStore, onPick: (Food) -> Unit, onBack: () -
     )
 }
 
-/** EAN eintippen (8–14 Ziffern, steht unter dem Strichcode) und in Open Food Facts nachschlagen */
+/** EAN eintippen (8–14 Ziffern, steht unter dem Strichcode); nachschlagen übernimmt die Zutaten-Seite (lookupCode) */
 @Composable
-private fun BarcodeDialog(onFound: (OffProduct) -> Unit, onDismiss: () -> Unit) {
+private fun BarcodeDialog(onCode: (String) -> Unit, onDismiss: () -> Unit) {
     var code by remember { mutableStateOf("") }
-    var loading by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf<String?>(null) }
-    val scope = rememberCoroutineScope()
     val valid = code.length in 8..14
-    fun lookup() {
-        if (!valid || loading) return
-        loading = true; message = null
-        scope.launch {
-            try {
-                val p = withContext(Dispatchers.IO) { OpenFoodFacts.byBarcode(code) }
-                if (p != null) onFound(p)
-                else message = tr("Nicht in Open Food Facts gefunden (oder ohne Nährwerte). Leg es mit ＋ selbst an.",
-                    "Not found in Open Food Facts (or without nutrition data). Create it yourself with ＋.")
-            } catch (e: Exception) {
-                android.util.Log.w("OpenFoodFacts", "Abfrage fehlgeschlagen", e)
-                message = tr("Keine Verbindung zu Open Food Facts. Bist du online?", "No connection to Open Food Facts. Are you online?")
-            } finally {
-                loading = false
-            }
-        }
-    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(tr("Barcode eingeben", "Enter barcode")) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    code, { code = it.filter(Char::isDigit).take(14); message = null }, singleLine = true,
-                    label = { Text(tr("EAN (Zahl unter dem Strichcode)", "EAN (number below the barcode)")) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth()
-                )
-                if (loading) Row(verticalAlignment = Alignment.CenterVertically) {
-                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                    Spacer(Modifier.width(8.dp))
-                    Text(tr("Suche läuft …", "Searching …"), style = MaterialTheme.typography.bodyMedium)
-                }
-                message?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
-            }
+            OutlinedTextField(
+                code, { code = it.filter(Char::isDigit).take(14) }, singleLine = true,
+                label = { Text(tr("EAN (Zahl unter dem Strichcode)", "EAN (number below the barcode)")) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth()
+            )
         },
-        confirmButton = { TextButton(enabled = valid && !loading, onClick = { lookup() }) { Text(tr("Suchen", "Search")) } },
+        confirmButton = { TextButton(enabled = valid, onClick = { onCode(code) }) { Text(tr("Suchen", "Search")) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Abbrechen", "Cancel")) } }
     )
 }

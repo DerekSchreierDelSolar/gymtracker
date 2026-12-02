@@ -93,7 +93,10 @@ object OpenFoodFacts {
         val code = ean.filter { it.isDigit() }
         if (code.isEmpty()) return null
         val root = get("$BASE/api/v2/product/$code?fields=${fields()}")
-        if (root.optInt("status") != 1) return null
+        if (root.optInt("status") != 1) {
+            // UPC-A (12 Ziffern) steht in der Datenbank oft als EAN-13 mit führender 0
+            return if (code.length == 12) byBarcode("0$code") else null
+        }
         return root.optJSONObject("product")?.let(::parse)
     }
 

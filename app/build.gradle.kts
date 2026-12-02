@@ -48,6 +48,8 @@ android {
             optimization {
                 enable = true
             }
+            // Keep-Regeln für den Barcode-Scanner (sonst Absturz beim Scannen im Release, siehe Datei)
+            proguardFiles("proguard-rules.pro")
         }
     }
     compileOptions {
@@ -68,6 +70,8 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    // Barcode-Scanner (BarcodeScan.kt): UI und Kamera kommen von Google Play-Diensten, keine Kamera-Berechtigung nötig
+    implementation(libs.play.services.code.scanner)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)

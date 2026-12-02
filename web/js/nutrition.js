@@ -286,7 +286,7 @@ function foodDialog(food, onSaved = () => {}, initialName = '', prefill = null) 
       textField({ id: 'food-portion', label: tr('Portion in g (optional)', 'Portion in g (optional)'), value: st.portion, inputmode: 'decimal', error: porOk ? null : ' ',
         oninput: x => { st.portion = x; rerender(); } }),
       muted(tr('z. B. 1 Ei = 60 g – dann kannst du in Portionen eintragen', 'e.g. 1 egg = 60 g – then you can log in portions'), 'small'),
-      prefill ? h('small', { class: 'accent' }, tr('🌍 Aus Open Food Facts (Werte von der Community) – bitte kurz mit der Packung vergleichen.',
+      prefill?.name ? h('small', { class: 'accent' }, tr('🌍 Aus Open Food Facts (Werte von der Community) – bitte kurz mit der Packung vergleichen.',
         '🌍 From Open Food Facts (community data) – please check against the package.')) : null,
     ], [
       food ? { label: tr('Löschen', 'Delete'), danger: true, onClick: () => {
@@ -400,17 +400,24 @@ async function takeProduct(p, pick) {
   useProduct(full ?? p, pick);
 }
 
-/** EAN eintippen und nachschlagen (wie BarcodeDialog) */
+/**
+ * EAN eintippen und nachschlagen (wie BarcodeDialog + lookupCode): erst eigene Lebensmittel (geht offline), dann Open Food Facts;
+ * unbekannt → mit diesem Barcode selbst anlegen (dann wird er beim nächsten Mal sofort gefunden). Kamera-Scan gibt es nur in Android.
+ */
 function barcodeDialog(pick) {
-  const st = { code: '', loading: false, message: null };
+  const st = { code: '', loading: false, message: null, unknown: false };
   const lookup = async () => {
     if (st.code.length < 8 || st.loading) return;
-    st.loading = true; st.message = null; rerender();
+    const own = store.foods.find(f => f.barcode === st.code || f.barcode === '0' + st.code);
+    if (own) { closeDialog(); pick(own); return; }
+    st.loading = true; st.message = null; st.unknown = false; rerender();
     try {
       const p = await offByBarcode(st.code);
       st.loading = false;
       if (p) { closeDialog(); useProduct(p, pick); return; }
-      st.message = tr('Nicht in Open Food Facts gefunden (oder ohne Nährwerte). Leg es mit ＋ selbst an.', 'Not found in Open Food Facts (or without nutrition data). Create it yourself with ＋.');
+      st.unknown = true;
+      st.message = tr(`${st.code} ist nicht in Open Food Facts (oder ohne Nährwerte). Leg das Lebensmittel selbst an – mit diesem Barcode findet der nächste Scan es sofort.`,
+        `${st.code} is not in Open Food Facts (or has no nutrition data). Create the food yourself – with this barcode the next scan finds it right away.`);
     } catch (e) { console.warn('Open Food Facts', e); st.loading = false; st.message = noConnection(); }
     rerender();
   };
@@ -421,7 +428,9 @@ function barcodeDialog(pick) {
     st.message ? h('p', { class: 'error-text' }, st.message) : null,
   ], [
     { label: tr('Abbrechen', 'Cancel'), onClick: closeDialog },
-    { label: tr('Suchen', 'Search'), disabled: st.code.length < 8 || st.loading, onClick: lookup },
+    st.unknown
+      ? { label: tr('Selbst anlegen', 'Create it'), onClick: () => { closeDialog(); foodDialog(null, pick, '', { code: st.code, name: '', brand: null, kcal: null, protein: null, serving: null }); } }
+      : { label: tr('Suchen', 'Search'), disabled: st.code.length < 8 || st.loading, onClick: lookup },
   ], closeDialog));
 }
 
