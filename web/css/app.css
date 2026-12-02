@@ -839,3 +839,17 @@ button.card:active, .card[onclick]:active { filter: brightness(.97); }
 .error-text { color: var(--error); margin: 0; }
 .loading-veil { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .45); }
 .loading-veil span { background: var(--card); padding: 16px 22px; border-radius: 16px; box-shadow: var(--shadow); }
+.add-option { display: flex; align-items: center; gap: 16px; width: 100%; padding: 12px 4px; border-radius: 12px; text-align: left; }
+.add-option:active { background: var(--container-high); }
+.add-option .grow { display: flex; flex-direction: column; }
+.add-emoji { font-size: 28px; }
+.balance-card { display: flex; flex-direction: column; gap: 8px; }
+.balance-card h3 { margin: 0; }
+.balance-sum { display: flex; align-items: baseline; gap: 10px; }
+.balance-sum b { font-size: 24px; }
+.balance-row { display: flex; align-items: center; gap: 8px; }
+.balance-day { width: 96px; }
+.balance-trend { margin: 0; }
+.deficit { color: #43A047; }
+.surplus { color: #E53935; }
+.pre-line { white-space: pre-line; }

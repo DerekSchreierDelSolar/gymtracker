@@ -25,6 +25,7 @@ import { levelCard } from '../levels.js';
 import { cycleSettings, cycleLine } from '../cycle.js';
 import { measuresCard } from '../measures.js';
 import { nutritionCard, homeNutritionCard } from '../nutrition.js';
+import { balanceCard } from '../balance.js';
 import { workoutList, newWorkoutDialog } from './workout.js';
 import { filterActions, filterBar, matches, noFilterResults } from '../filter.js';
 
@@ -484,6 +485,8 @@ function bodyTab() {
   return h('div', { class: 'stack pad' },
     // Ernährung (nutrition.js) ganz oben – wird täglich mehrmals benutzt (wie BodyTab.kt)
     nutritionCard(),
+    // Bilanz (gegessen vs. Verbrauch) + Gewichtstrend mit Prognose (balance.js, wie BalanceCard)
+    balanceCard(),
     h('div', { class: 'card pad-m' },
       h('small', { class: 'muted' }, tr('Aktuelles Gewicht', 'Current weight')),
       h('div', { class: 'display' }, last ? `${fmtKg(last.kg)}` : '–'),

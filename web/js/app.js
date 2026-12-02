@@ -80,6 +80,7 @@ function currentScreen() {
   // Ernährung: Vorlage bearbeiten liegt über „Hinzufügen“ (wie GymApp)
   if (nav.mealEdit != null && nav.ingredientPick) return ingredientScreen();
   if (nav.mealEdit != null) return mealEditorScreen();
+  if (nav.foodSlot != null && nav.ingredientPick) return ingredientScreen();
   if (nav.foodSlot != null) return foodPickerScreen();
   if (nav.catalog) return catalogScreen();
   if (nav.settings) return settingsScreen();

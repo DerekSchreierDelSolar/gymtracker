@@ -10,6 +10,7 @@ import { nav, go, update, rerender, openDialog, closeDialog, goBack } from './na
 import { screen } from './layout.js';
 import { bmrKcalPerDay } from './stats.js';
 import { offSearch, offByBarcode, offDisplayName } from './off.js';
+import { balanceLine } from './balance.js';
 
 // ---------- Modell / Berechnungen (wie Nutrition.kt) ----------
 
@@ -143,7 +144,9 @@ export function homeNutritionCard() {
   return h('button', { class: 'card pad-m nutrition-card home', onclick: () => update({ tab: 3, nutritionDay: dayKey(Date.now()) }) },
     h('small', { class: 'muted' }, tr('🍽 Heute gegessen', '🍽 Eaten today')),
     nutrientBar(total.kcal, goal.kcal, false),
-    nutrientBar(total.protein, goal.protein, true));
+    nutrientBar(total.protein, goal.protein, true),
+    // Bilanz der letzten 7 Tage (balance.js), sobald ein abgeschlossener Tag erfasst ist
+    balanceLine());
 }
 
 // ---------- Dialoge ----------
@@ -324,8 +327,7 @@ export function foodPickerScreen() {
 
   const logMeal = (m, factor) => {
     const t = mealTotals(m.items);
-    const saved = store.addFoodEntry({ id: 0, time: timeForDay(day), slot, name: m.name, kcal: t.kcal * factor, protein: t.protein * factor, meal: m.id, factor });
-    undoToast(tr(`„${m.name}“ hinzugefügt`, `“${m.name}” added`), () => store.deleteFoodEntry(saved));
+    logEntry({ id: 0, time: timeForDay(day), slot, name: m.name, kcal: t.kcal * factor, protein: t.protein * factor, meal: m.id, factor });
   };
 
   return screen({
@@ -342,9 +344,50 @@ export function foodPickerScreen() {
           () => factorDialog(m, 1, x => logMeal(m, x)), () => openMealEditor(m.id));
       }),
       meals.length ? null : muted(q.trim() ? tr('Keine Vorlage gefunden.', 'No template found.')
-        : tr(`Noch keine Vorlagen für ${slotLabel(slot)}. Tippe unten rechts auf ＋, um eine anzulegen – z. B. „Haferflocken mit Quark“.`,
-          `No templates for ${slotLabel(slot)} yet. Tap ＋ at the bottom right to create one – e.g. “Oats with quark”.`))),
-    fab: roundAdd(() => openMealEditor(0, slot), tr('Neue Vorlage', 'New template')),
+        : tr(`Noch keine Vorlagen für ${slotLabel(slot)}. Tippe unten rechts auf ＋, um eine anzulegen – z. B. „Haferflocken mit Quark“. Dort kannst du auch einzelne Lebensmittel oder nur kcal eintragen.`,
+          `No templates for ${slotLabel(slot)} yet. Tap ＋ at the bottom right to create one – e.g. “Oats with quark”. There you can also log single foods or just calories.`))),
+    fab: roundAdd(() => addMenu(day, slot), tr('Hinzufügen', 'Add')),
+  });
+}
+
+/** Eintrag ins Tagebuch + „Rückgängig“ */
+function logEntry(e) {
+  const saved = store.addFoodEntry(e);
+  undoToast(tr(`„${e.name}“ hinzugefügt`, `“${e.name}” added`), () => store.deleteFoodEntry(saved));
+}
+
+/** Letzte Menge dieses Lebensmittels, sonst Portion, sonst 100 g */
+const lastGrams = f => [...store.foodLog].reverse().find(e => e.food === f.id)?.grams ?? f.portion ?? 100;
+
+/** Auswahl am runden ＋ (wie das ModalBottomSheet in FoodPickerScreen): Vorlage, einzelnes Lebensmittel, nur kcal */
+function addMenu(day, slot) {
+  const option = (emoji, title, sub, onClick) => h('button', { class: 'add-option', onclick: () => { closeDialog(); onClick(); } },
+    h('span', { class: 'add-emoji' }, emoji), h('span', { class: 'grow' }, h('b', null, title), h('small', { class: 'muted' }, sub)));
+  openDialog(() => dialog(null, [
+    option('🍱', tr('Neue Vorlage', 'New template'), tr('Mahlzeit aus Zutaten, danach mit einem Tipp eintragen', 'Meal from ingredients, then log it with one tap'),
+      () => openMealEditor(0, slot)),
+    option('🥚', tr('Einzelnes Lebensmittel', 'Single food'), tr('z. B. eine Banane – suchen, scannen oder neu anlegen', 'e.g. a banana – search, scan or create'),
+      () => { ingredientMode = 'log'; go({ ingredientPick: true }); }),
+    option('⚡', tr('Nur kcal', 'Calories only'), tr('Schnelleintrag ohne Lebensmittel, z. B. im Restaurant', 'Quick entry without a food, e.g. at a restaurant'),
+      () => quickDialog((name, v) => logEntry({ id: 0, time: timeForDay(day), slot, name, ...v }))),
+  ], [{ label: tr('Abbrechen', 'Cancel'), onClick: closeDialog }], closeDialog));
+}
+
+/** Schnelleintrag ohne Lebensmittel (wie QuickEntryDialog) */
+function quickDialog(onConfirm) {
+  const st = { name: '', kcal: '', protein: '' };
+  openDialog(() => {
+    const v = quickValues(st.kcal, st.protein);
+    return dialog(tr('Schnelleintrag', 'Quick entry'), [
+      textField({ id: 'quick-name', label: tr('Bezeichnung (optional)', 'Name (optional)'), value: st.name, oninput: x => { st.name = x; } }),
+      textField({ id: 'quick-kcal', label: tr('Kalorien (kcal)', 'Calories (kcal)'), value: st.kcal, inputmode: 'decimal', error: !v && st.kcal ? ' ' : null,
+        oninput: x => { st.kcal = x; rerender(); } }),
+      textField({ id: 'quick-protein', label: tr('Eiweiß (g)', 'Protein (g)'), value: st.protein, inputmode: 'decimal', error: !v && st.protein ? ' ' : null,
+        oninput: x => { st.protein = x; rerender(); } }),
+    ], [
+      { label: tr('Abbrechen', 'Cancel'), onClick: closeDialog },
+      { label: tr('Hinzufügen', 'Add'), disabled: !v, onClick: () => { closeDialog(); onConfirm(st.name.trim() || tr('Schnelleintrag', 'Quick entry'), v); } },
+    ], closeDialog);
   });
 }
 
@@ -355,9 +398,12 @@ export function resetFoodPicker() { picker.query = ''; }
 
 let draft = null; // { id, name, slot, items: [{ food, grams }] } – Entwurf, erst „Speichern“ übernimmt
 const ingredientUi = { query: '' };
+/** Wofür die Seite „Zutat/Lebensmittel wählen“ offen ist: 'meal' = Zutat für die Vorlage, 'log' = einzelnes Lebensmittel eintragen */
+let ingredientMode = 'meal';
 
 /** Editor öffnen: id 0 = neue Vorlage (mit Mahlzeit `slot`) */
 function openMealEditor(id, slot = null) {
+  ingredientMode = 'meal';
   const m = id ? store.meal(id) : null;
   draft = { id: m?.id ?? 0, name: m?.name ?? '', slot: m ? m.slot ?? null : slot, items: m ? m.items.map(it => ({ ...it })) : [] };
   go({ mealEdit: id || 0 });
@@ -458,9 +504,15 @@ export function ingredientScreen() {
   const q = ingredientUi.query;
   const foods = store.foods.filter(f => matches(f.name, q)).sort(byName);
   // gewählt → zurück in den Editor, dort die Menge
-  const pick = f => closeIngredients(() => addIngredient(f));
+  const logMode = ingredientMode === 'log' && nav.mealEdit == null;
+  const pick = logMode
+    ? f => closeIngredients(() => amountDialog(f, lastGrams(f), tr('Hinzufügen', 'Add'), g => {
+      const day = nav.nutritionDay ?? dayKey(Date.now()), slot = MEAL_SLOTS.includes(nav.foodSlot) ? nav.foodSlot : 'SNACK';
+      logEntry({ id: 0, time: timeForDay(day), slot, name: f.name, kcal: kcalFor(f, g), protein: proteinFor(f, g), food: f.id, grams: g });
+    }))
+    : f => closeIngredients(() => addIngredient(f));
   return screen({
-    title: tr('Zutat wählen', 'Choose ingredient'), back: true, key: 'ingredients',
+    title: logMode ? tr('Lebensmittel wählen', 'Choose food') : tr('Zutat wählen', 'Choose ingredient'), back: true, key: 'ingredients',
     content: h('div', { class: 'stack pad' },
       textField({ id: 'ingredient-search', label: tr('Suchen', 'Search'), value: q, oninput: v => { ingredientUi.query = v; rerender(); },
         onenter: () => searchOnline(ingredientUi.query) }),

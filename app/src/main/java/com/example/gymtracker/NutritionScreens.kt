@@ -497,13 +497,15 @@ fun FoodPickerScreen(
 
     // Einzelnes Lebensmittel: Zutaten-Seite liegt über „Hinzufügen“, Zurück schließt nur sie
     BackHandler(enabled = pickingFood) { pickingFood = false }
+    // Menge des gewählten Lebensmittels – hier oben, damit der Dialog nach dem Schließen der Zutaten-Seite bleibt
+    amountFor?.let { f ->
+        FoodAmountDialog(f, lastGrams(f), tr("Hinzufügen", "Add"),
+            onConfirm = { g -> logged(FoodEntry(0, timeForDay(day), slot, f.name, f.kcalFor(g), f.proteinFor(g), food = f.id, grams = g)) },
+            onDismiss = { amountFor = null })
+    }
     if (pickingFood) {
-        IngredientPage(store, onPick = { pickingFood = false; amountFor = it }, onBack = { pickingFood = false })
-        amountFor?.let { f ->
-            FoodAmountDialog(f, lastGrams(f), tr("Hinzufügen", "Add"),
-                onConfirm = { g -> logged(FoodEntry(0, timeForDay(day), slot, f.name, f.kcalFor(g), f.proteinFor(g), food = f.id, grams = g)) },
-                onDismiss = { amountFor = null })
-        }
+        IngredientPage(store, title = tr("Lebensmittel wählen", "Choose food"),
+            onPick = { pickingFood = false; amountFor = it }, onBack = { pickingFood = false })
         return
     }
 
@@ -726,7 +728,7 @@ fun MealEditorScreen(store: GymStore, mealId: Long, defaultSlot: MealSlot?, onBa
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun IngredientPage(store: GymStore, onPick: (Food) -> Unit, onBack: () -> Unit) {
+private fun IngredientPage(store: GymStore, title: String = tr("Zutat wählen", "Choose ingredient"), onPick: (Food) -> Unit, onBack: () -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     var newFood by remember { mutableStateOf(false) }
     var foodEdit by remember { mutableStateOf<Food?>(null) }
@@ -809,7 +811,7 @@ private fun IngredientPage(store: GymStore, onPick: (Food) -> Unit, onBack: () -
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(tr("Zutat wählen", "Choose ingredient")) },
+                title = { Text(title) },
                 navigationIcon = { IconAction(Ico.BACK, onClick = onBack) }
             )
         },

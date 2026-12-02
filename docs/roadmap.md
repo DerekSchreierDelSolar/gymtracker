@@ -67,8 +67,11 @@ Mahlzeit-Vorlagen aus Zutaten, Barcode-Scan nur in Android (Bibliothek dafür au
     eigener User-Agent „GymTracker/<version>“, nur Suchbegriff/EAN wird gesendet; Android `HttpURLConnection` + `org.json`, Web `fetch` (CORS erlaubt).
 25. ✅ (02.12.2026, BarcodeScan.kt, R8-Keep-Regeln in app/proguard-rules.pro) **Barcode-Scanner (nur Android):** Kamera → EAN → Schritt 24. Vermutlich Google Code Scanner (`play-services-code-scanner`,
     keine Kamera-Berechtigung nötig) als bewusste Ausnahme von „keine Dependencies“.
-26. Ideen danach: Wochen-Bilanz im Rückblick (gegessen vs. Grundumsatz + Training), Ernährung nach Health Connect schreiben
-    (`NutritionRecord`), persönliche Bot-Antworten („wie viel Eiweiß heute?“), echter Verbrauch aus Gewichtsverlauf + Essen.
+26. ✅ (02.12.2026) Runder ＋ mit Vorlage / einzelnem Lebensmittel / nur kcal; **Bilanz & Trend** (Balance.kt / balance.js): gegessen vs. Verbrauch der letzten 7 Tage, geglätteter Gewichtstrend, Tempo, Prognose fürs Gewichtsziel.
+27. Ideen danach: Wochen-Bilanz im Rückblick (gegessen vs. Grundumsatz + Training), Ernährung nach Health Connect schreiben
+    (`NutritionRecord`), persönliche Bot-Antworten („wie viel Eiweiß heute?“), echter Verbrauch aus Gewichtsverlauf + Essen
+    (nach 2–3 Wochen Daten: Verbrauch = gegessen − Trendänderung × 7.700, Tagesziele automatisch anpassen), Eiweiß-Serie + Abzeichen,
+    „wie gestern“ / Mahlzeit kopieren, Vorlage aus dem heutigen Essen.
 
 Weiterhin separat geplant (siehe CLAUDE.md): KI-Coach, weitere Health-Connect-Ideen, Play-Store-Veröffentlichung.
 
