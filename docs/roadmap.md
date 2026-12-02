@@ -161,3 +161,15 @@ große Fotos/Videos nur als Links auf ihren Server – nichts davon übernehmbar
     aber doppelte Bildanzahl (Schlüssel z. B. `<bild-schlüssel>-2.jpg`, Import-Skripte erweitern).
 60. **Knopf „Video ansehen“:** öffnet per Intent (`ACTION_VIEW`) eine YouTube-Suche nach dem Übungsnamen (übersetzt, + „Ausführung“/„form“)
     – keine `INTERNET`-Berechtigung nötig, App sendet nichts selbst; Web als normaler Link (`target=_blank`). Im Wiki-Blatt + Übungs-Info.
+
+*Letzte Ideen aus der FitnessOnline-Analyse* (02.12.2026)
+61. **Ergebnis-Foto zum Teilen („Selfie-Bericht“):** Foto (System-Picker ohne Berechtigung bzw. Kamera-Intent) + Trainingswerte als Overlay,
+    Zuschneiden/Drehen/Spiegeln, Format 3:4 / 9:16 – größere Variante von 47.
+62. **Dauerhafte Benachrichtigung während des Trainings** (nur Android): „Training läuft · 34:12 · Übung 3/6“ in Leiste + Sperrbildschirm
+    (Foreground-Service oder laufende Benachrichtigung mit Chronometer, wie `RestTimer.kt`), antippen = zurück ins Training.
+63. **„Training überspringen“ im Plan:** bei fester Reihenfolge (A → B → C) zum nächsten Workout weiterspringen, übersprungenes bleibt offen
+    (Ergänzung zu `planPick`).
+64. **Schalter für Sprüche:** Meerschweinchen-Sprüche im Summary (`QuoteBubble`) in den Einstellungen abschaltbar.
+65. **Textgröße in der App** unabhängig vom System (z. B. 90–130 %, über `LocalDensity.fontScale` / Web CSS-Variable), Einstellung „Darstellung“.
+66. **Körpermaße mit Foto:** optional Foto(s) je Mess-Eintrag (lokal in `filesDir`, nicht im JSON – Backup-Frage klären);
+    kleinere Variante der gestrichenen Fortschrittsfotos (Phase 5, Punkt 20).
