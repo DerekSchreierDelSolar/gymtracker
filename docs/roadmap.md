@@ -173,3 +173,15 @@ große Fotos/Videos nur als Links auf ihren Server – nichts davon übernehmbar
 65. **Textgröße in der App** unabhängig vom System (z. B. 90–130 %, über `LocalDensity.fontScale` / Web CSS-Variable), Einstellung „Darstellung“.
 66. **Körpermaße mit Foto:** optional Foto(s) je Mess-Eintrag (lokal in `filesDir`, nicht im JSON – Backup-Frage klären);
     kleinere Variante der gestrichenen Fortschrittsfotos (Phase 5, Punkt 20).
+
+*Technik / Programmierweise* (02.12.2026, aus der FitnessOnline-Analyse; alles ohne zusätzliche Dependencies)
+67. **Debug-Menü (nur Debug-Build, `BuildConfig.DEBUG`)** – Favorit: **Uhr verstellen** (zentrale `now()`-Funktion statt verstreuter
+    `System.currentTimeMillis()`/`Calendar.getInstance()`, Web gleich), **Testdaten erzeugen** (z. B. 6 Monate Trainings, Gewicht, Ernährung
+    statt JSON per `sed`), Erinnerung/Pausen-Benachrichtigung sofort auslösen, `Hints` zurücksetzen. Im Release nicht enthalten.
+68. **Feature-Schalter:** halbfertige Funktionen hinter `object Features { var x = false }` (im Debug-Menü umschaltbar), damit Releases möglich bleiben.
+69. **„Actions“ pro Bildschirm (MVI):** `sealed class Action` + eine `onAction(action)` je großem Bildschirm (wie Redux-Reducer) –
+    nur bei ohnehin anstehendem Umbau, z. B. `TrainingScreen.kt`.
+70. **Startseite als Liste von Karten-Bausteinen** (ID + gespeicherte Reihenfolge/Sichtbarkeit) – technische Grundlage für 41.
+71. **`FileProvider` zum Teilen von Bildern** (in `androidx.core` enthalten, `res/xml/file_paths.xml`) – Voraussetzung für 47 und 61.
+72. **App-Sprache aus den Android-Einstellungen** (Android 13+, `locales_config.xml` + `LocaleManager`): beim Start auslesen und
+    `appLanguage` setzen bzw. bei Änderung in der App zurückschreiben – geringe Priorität.
