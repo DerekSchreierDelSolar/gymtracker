@@ -152,3 +152,12 @@ und Filament/three.js wären große Dependencies. Optionen:
 56. **Supplement-Wiki erweitern** (bisher 18): z. B. Kollagen, Glucosamin/Chondroitin, Casein, Melatonin, Omega-3, Citrullin, MSM –
     Texte selbst schreiben, Evidenz-Stufe angeben. Anabolika/Peptide („Apotheke“ dort) bewusst **nicht**.
 57. **Timer-Ton wählbar** (nur Android): Systemtöne über `RingtoneManager` (ohne Bibliothek), Auswahl in den Pausen-Einstellungen.
+
+*Übungsbilder & Videos* (02.12.2026; FitnessOnline hat 1.148 kleine 3D-Vorschaubilder mit rot markierten Muskeln in `assets/icons/`,
+große Fotos/Videos nur als Links auf ihren Server – nichts davon übernehmbar oder verlinkbar)
+58. **Hervorgehobene Muskeln im Übungsbild:** Stil-Block in `docs/bild-prompts.md` um „trainierte Muskeln leicht rötlich hervorgehoben“
+    ergänzen, oder kleine Heatmap-Figur (`musclesOf`) als Ecke über dem Bild (`ExerciseImage` / Web gleich).
+59. **Mini-Animation aus zwei Bildern:** Start- + Endposition je Übung (KI), im Wiki/Training im Wechsel überblendet – ohne Video/Bibliothek,
+    aber doppelte Bildanzahl (Schlüssel z. B. `<bild-schlüssel>-2.jpg`, Import-Skripte erweitern).
+60. **Knopf „Video ansehen“:** öffnet per Intent (`ACTION_VIEW`) eine YouTube-Suche nach dem Übungsnamen (übersetzt, + „Ausführung“/„form“)
+    – keine `INTERNET`-Berechtigung nötig, App sendet nichts selbst; Web als normaler Link (`target=_blank`). Im Wiki-Blatt + Übungs-Info.
