@@ -354,3 +354,7 @@ Unsere lokale MET/Keytel-Berechnung ist transparenter.)
     Getränke ausnehmen). Optional auch für Vorlagen über `mealTotals`.
 97. **„Trainingstage“ getrennt von „Trainings“** im Rückblick (`review` in Review.kt) und Jahresrückblick (`yearReview`, Wrapped.kt): zusätzliche Zeile
     „Trainingstage“ = Anzahl verschiedener `dayKey()` aller `allSessions()` (freies Training + Workout am selben Tag = 1 Tag). Web review.js/wrapped.js.
+
+#### Bezahlmodell
+98. **Bezahlmodell (nur falls Play Store kostenpflichtig)** – Analyse des FitnessOnline-Abo-Modells, Übertragung auf uns (`Premium.kt`,
+    drei Zustände, Play Billing als neue Dependency, Server-Frage, Web) und offene Fragen: siehe `docs/play-store.md`, Abschnitt 5.

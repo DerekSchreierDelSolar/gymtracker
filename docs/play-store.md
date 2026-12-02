@@ -46,3 +46,29 @@ Die Daten kommen per Export/Import in die neue App.
 Die APK aus `release/` oder die Web-Version reichen weiterhin. Google führt schrittweise eine
 Entwickler-Verifizierung auch für Apps außerhalb des Play Stores ein (ab 2026 in einzelnen Ländern, ab 2027 weltweit).
 Installationen per USB/ADB sollen laut Google ausgenommen bleiben.
+
+## 5. Bezahlmodell (optional, Idee vom 02.12.2026 – nicht entschieden)
+
+Nur relevant, falls die App im Play Store **kostenpflichtig** (Abo) angeboten werden soll. Vorbild: Abo-Modell von FitnessOnline
+(dekompiliert unter `C:\Users\derek\Documents\apps\fitnessonline\fitnessonline-src`; zentrale Entscheidung in `app/src/main/java/p000/z7e.java`,
+Prüffunktionen `p000/ujg.java`, Abo-Daten `fitness/online/app/database/data/user/client/entites/UserSubscriptionEntity.java`).
+
+**So machen die es:**
+- Datenquellen: Server (Abo bis Datum, Resttage, Quelle appstore/playmarket/server, Produkt, Promo) + lokaler Cache der Play-Billing-Käufe
+  (Produkte `subscription_month`/`_year`/`_v2`) + Rolle (Trainer immer frei).
+- **Ein** zentraler Zugangszustand mit drei Fällen: `Active(isStore)` (Store-Abo **oder** lokal gefundener Play-Kauf → sofort frei, ohne auf den
+  Server zu warten) / `Trial(daysLeft)` (Resttage > 0, z. B. geschenkt/Promo) / `None`.
+- Zwei Prüffunktionen: `hasSubscription()` (nur echtes Abo) und `hasSubscriptionOrTrial()`; Zustand als `StateFlow` → alle Bildschirme aktualisieren
+  sich bei Kauf/Ablauf automatisch.
+- Gesperrte Funktionen bleiben **sichtbar** (ausgegraut/Schloss/Teaser-Text), Antippen → Abo-Seite (Vorteile, Monats-/Jahresabo, Promo-Code).
+  Gesperrt sind dort u. a. Muskel-Analyse, Statistiken, Diagramme, Ernährungsplan, Timer-Ton, Teilen, einzelne Trainingstage.
+
+**Übertragen auf uns (falls gewollt):**
+- Neue Datei `Premium.kt` (+ Web `premium.js`): `sealed class Access { Active, Trial(daysLeft), None }`, `hasPremium()`, beobachtbar
+  (Compose-`State` bzw. Neuzeichnen im Web); Kaufstatus gerätegebunden, **nicht im JSON-Export**.
+- Play-Billing-Bibliothek (`com.android.billingclient:billing-ktx`) = neue Dependency → mit dem Nutzer klären (Ausnahme wie beim Barcode-Scanner).
+- Sichere Kaufprüfung bräuchte einen Server (Google Play Developer API); rein lokal ist ein Abo leicht zu umgehen → für eine kleine App evtl.
+  akzeptabel, bewusst entscheiden.
+- Web/iPhone: kein Play Billing → externer Zahlungsanbieter (z. B. Stripe) + Server, oder Web bleibt frei.
+- **Offen:** Was wäre Premium? Grundsatz der Roadmap beachten (Motivation ohne Druck) – Training, Verlauf und Export sollten immer frei bleiben;
+  denkbar: Auswertungen (Rückblick, Jahresrückblick), Ernährung/Open Food Facts, Themes. Alternative ohne Abo: einmaliger Kauf oder Spenden-Knopf.
