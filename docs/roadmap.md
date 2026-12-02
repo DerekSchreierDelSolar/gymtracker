@@ -142,3 +142,13 @@ und Filament/three.js wären große Dependencies. Optionen:
     `primary`/`secondary`/`regions` (assets/wiki/*.json) und listet Übungen, bei denen bei uns ein Muskel ganz fehlt →
     mit eigenem Fachwissen prüfen und ergänzen (wie Muskel-Review in 1.27). **Nichts aus deren DB übernehmen**
     (EU-Datenbankherstellerrecht); deren Gewichtung ist eigen (z. B. Kniebeuge: Gesäß 100 %, Quadrizeps ~45 %).
+
+*Weitere Ideen aus der FitnessOnline-Handbuch-DB* (02.12.2026; nur Ideen, keine Inhalte übernehmen)
+53. **Kategorie „Dehnen / Mobilität“** (dort 46 Dehnübungen, bei uns keine Kategorie): eigene Zeitübungen (`TIMED_CATALOG`),
+    neue `MuscleGroup` (enum + `MUSCLE_GROUPS` in core.js + `defaultMotion()`), Wiki-Einträge; passt zu 43 („Warum Dehnen?“).
+54. **Katalog-Lücken prüfen:** Geräte TRX, Medizinball, Gymnastikball, Plyo-Box, Springseil, Gravitron (Namensabgleich reicht,
+    Übungsnamen sind keine geschützten Daten); neue Übungen nach den Regeln in CLAUDE.md (CATALOG + MOTION_OF + Wiki).
+55. **Ausführung als nummerierte Schritte** im Wiki (`how` als Liste statt Fließtext) – im Training leichter lesbar; Android + Web + gen-data.
+56. **Supplement-Wiki erweitern** (bisher 18): z. B. Kollagen, Glucosamin/Chondroitin, Casein, Melatonin, Omega-3, Citrullin, MSM –
+    Texte selbst schreiben, Evidenz-Stufe angeben. Anabolika/Peptide („Apotheke“ dort) bewusst **nicht**.
+57. **Timer-Ton wählbar** (nur Android): Systemtöne über `RingtoneManager` (ohne Bibliothek), Auswahl in den Pausen-Einstellungen.
