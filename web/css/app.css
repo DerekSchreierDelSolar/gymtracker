@@ -806,3 +806,32 @@ button.card:active, .card[onclick]:active { filter: brightness(.97); }
 .fav-toggle .muted { font-weight: 400; }
 .fav-chevron { margin-left: auto; display: inline-flex; transform: rotate(90deg); transition: transform .15s; }
 .fav-chevron.open { transform: rotate(270deg); }
+
+/* Ernährung (nutrition.js, wie NutritionScreens.kt) */
+.nutrition-card { display: flex; flex-direction: column; gap: 10px; width: 100%; text-align: left; }
+.nutrition-card h3 { margin: 0; }
+.nutrition-card .day-label { min-width: 64px; text-align: center; font-size: 14px; }
+.icon-btn.invisible { visibility: hidden; }
+.nutrient-bars { display: flex; flex-direction: column; gap: 10px; width: 100%; text-align: left; }
+.nutrient { display: flex; flex-direction: column; gap: 4px; }
+.nutrient-head { display: flex; align-items: baseline; gap: 2px; }
+.nutrient-head b { font-size: 22px; }
+.nutrient-rest { font-weight: 600; color: var(--muted); }
+.nutrient-rest.ok { color: #43A047; }
+.nutrient-rest.over { color: #E53935; }
+.nutrient-bar { height: 8px; border-radius: 4px; background: var(--container-high); overflow: hidden; }
+.nutrient-bar span { display: block; height: 100%; border-radius: 4px; background: var(--primary); }
+.nutrient-bar.protein span { background: #43A047; }
+.nutrient-bar.over span { background: #E53935; }
+.meal-slot .row b { font-size: 15px; }
+.food-entry { display: flex; align-items: center; gap: 8px; width: 100%; padding: 5px 4px 5px 28px; border-radius: 8px; text-align: left; }
+.food-entry:active { background: var(--container-high); }
+.ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.food-picker .chips .btn { white-space: nowrap; flex: none; }
+.section-title { margin: 8px 0 0; color: var(--primary); font-size: 14px; font-weight: 600; }
+.dialog-list { max-height: 45vh; overflow-y: auto; margin-top: 8px; }
+.self-start { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; }
+.bottom-actions { display: flex; gap: 8px; padding: 12px 16px; background: var(--card); border-top: 1px solid var(--outline-variant); }
+.bottom-actions.safe { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+.scroll-chips { scrollbar-width: none; }
+.scroll-chips::-webkit-scrollbar { display: none; }

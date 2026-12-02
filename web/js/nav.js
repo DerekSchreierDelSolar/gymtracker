@@ -47,6 +47,9 @@ export const nav = {
   filterUi: { list: { search: false, filters: false }, catalog: { search: false, filters: false }, pick: { search: false, filters: false } },
   dialog: null,          // Funktion, die den offenen Dialog zeichnet (null = keiner)
   menuOpen: false,
+  nutritionDay: null,    // Ernährung (nutrition.js): angezeigter Tag (dayKey, null = heute)
+  foodSlot: null,        // Bildschirm „Hinzufügen“ offen: Mahlzeit (BREAKFAST …), null = zu
+  mealEdit: null,        // Vorlage bearbeiten: id (0 = neu), null = zu
 };
 
 // ----- Laufendes Training überlebt einen Neustart der App (iOS beendet Web-Apps im Hintergrund) -----

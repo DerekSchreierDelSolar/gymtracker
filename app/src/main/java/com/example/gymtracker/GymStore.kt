@@ -51,6 +51,13 @@ class GymStore(context: Context) {
     val weights = mutableStateListOf<WeightEntry>()
     /** Körpermaße + Körperfett (Measures.kt), älteste zuerst. Vor init { load() }! */
     val measures = mutableStateListOf<Measure>()
+    /** Ernährung (Nutrition.kt): Lebensmittel, Mahlzeit-Vorlagen, Tagebuch (älteste zuerst). Vor init { load() }! */
+    val foods = mutableStateListOf<Food>()
+    val meals = mutableStateListOf<Meal>()
+    val foodLog = mutableStateListOf<FoodEntry>()
+    /** Tagesziele kcal/Eiweiß (0 = keins), JSON settings.kcalGoal/proteinGoal. Vor init { load() }! */
+    var nutritionGoal by mutableStateOf(NutritionGoal())
+        private set
     /** Langfristige Ziele (Goals.kt), Reihenfolge = Anlegen. Vor init { load() }! */
     val goals = mutableStateListOf<Goal>()
     /** Lieblingsübungen (★, in Listen zuerst), Reihenfolge = Markieren. JSON `favorites` nur wenn nicht leer. Vor init { load() }! */
@@ -217,6 +224,8 @@ class GymStore(context: Context) {
         profile = Profile()
         cycle = null
         weeklyGoal = 3 // Sicherung ohne „settings“ → Standard statt des alten Werts
+        foods.clear(); meals.clear(); foodLog.clear()
+        nutritionGoal = NutritionGoal()
     }
 
     private fun readFrom(root: JSONObject) {
@@ -252,7 +261,15 @@ class GymStore(context: Context) {
             }
             // Eigene Übungen der früheren Kategorie „Arme“: nach dem Hauptmuskel aufteilen (sonst Bizeps)
             for (n in oldArms) groups[n] = migrateArmGroup(CustomMeta.muscles[n])
-            root.optJSONObject("settings")?.let { weeklyGoal = it.optInt("weeklyGoal", 3) }
+            root.optJSONObject("settings")?.let {
+                weeklyGoal = it.optInt("weeklyGoal", 3)
+                nutritionGoal = NutritionGoal(it.optInt("kcalGoal", 0).coerceIn(0, 10000), it.optInt("proteinGoal", 0).coerceIn(0, 1000))
+            }
+            // Ernährung: Ungültiges überspringen, doppelte IDs nur einmal
+            fun objs(name: String): List<JSONObject> = root.optJSONArray(name)?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it) } }.orEmpty()
+            objs("foods").mapNotNull { Food.fromJson(it) }.distinctBy { it.id }.let { foods.addAll(it) }
+            objs("meals").mapNotNull { Meal.fromJson(it) }.distinctBy { it.id }.let { meals.addAll(it) }
+            objs("foodLog").mapNotNull { FoodEntry.fromJson(it) }.distinctBy { it.id }.sortedBy { it.time }.let { foodLog.addAll(it) }
             // Profil (optional): ungültige Werte werden ignoriert
             profile = root.optJSONObject("profile")?.let { p ->
                 Profile(
@@ -419,7 +436,14 @@ class GymStore(context: Context) {
                 .put("language", appLanguage)
                 .apply { if (isLb) put("unit", "lb") }
                 .put("weeklyGoal", weeklyGoal)
+                .apply {
+                    if (nutritionGoal.kcal > 0) put("kcalGoal", nutritionGoal.kcal)
+                    if (nutritionGoal.protein > 0) put("proteinGoal", nutritionGoal.protein)
+                }
         )
+        if (foods.isNotEmpty()) root.put("foods", JSONArray().also { a -> foods.forEach { a.put(it.toJson()) } })
+        if (meals.isNotEmpty()) root.put("meals", JSONArray().also { a -> meals.forEach { a.put(it.toJson()) } })
+        if (foodLog.isNotEmpty()) root.put("foodLog", JSONArray().also { a -> foodLog.forEach { a.put(it.toJson()) } })
         if (!profile.isEmpty) root.put("profile", JSONObject().apply {
             profile.sex?.let { put("sex", it) }
             profile.birthYear?.let { put("birthYear", it) }
@@ -626,7 +650,8 @@ class GymStore(context: Context) {
     class ProgressSnapshot(
         val sets: List<GymSet>, val sessions: List<TrainingSession>,
         val weights: List<WeightEntry>, val notes: Map<String, String>,
-        val measures: List<Measure> = emptyList()
+        val measures: List<Measure> = emptyList(),
+        val foodLog: List<FoodEntry> = emptyList()
     )
 
     /**
@@ -635,9 +660,9 @@ class GymStore(context: Context) {
      * gym_data_before_reset.json kopiert (wie beim Import). Gibt den alten Stand zurück.
      */
     fun resetProgress(): ProgressSnapshot {
-        val snap = ProgressSnapshot(sets.toList(), sessions.toList(), weights.toList(), notes.toMap(), measures.toList())
+        val snap = ProgressSnapshot(sets.toList(), sessions.toList(), weights.toList(), notes.toMap(), measures.toList(), foodLog.toList())
         if (file.exists()) runCatching { file.copyTo(File(file.parentFile, "gym_data_before_reset.json"), overwrite = true) }
-        sets.clear(); sessions.clear(); weights.clear(); notes.clear(); measures.clear()
+        sets.clear(); sessions.clear(); weights.clear(); notes.clear(); measures.clear(); foodLog.clear()
         save()
         return snap
     }
@@ -649,6 +674,7 @@ class GymStore(context: Context) {
         weights.clear(); weights.addAll(s.weights)
         notes.clear(); notes.putAll(s.notes)
         measures.clear(); measures.addAll(s.measures)
+        foodLog.clear(); foodLog.addAll(s.foodLog)
         save()
     }
 
@@ -853,6 +879,84 @@ class GymStore(context: Context) {
         if (list.isEmpty()) return
         measures.addAll(list); measures.sortBy { it.time }; save()
     }
+
+    // ----- Ernährung (Nutrition.kt) -----
+
+    fun food(id: Long): Food? = foods.firstOrNull { it.id == id }
+    fun meal(id: Long): Meal? = meals.firstOrNull { it.id == id }
+
+    /** Lebensmittel anlegen (id = 0) oder ändern. Gibt das gespeicherte Lebensmittel zurück. */
+    fun saveFood(f: Food): Food {
+        val i = foods.indexOfFirst { it.id == f.id }
+        val saved = if (i >= 0) f.also { foods[i] = it } else f.copy(id = nextId(foods.map { it.id })).also { foods.add(it) }
+        save()
+        return saved
+    }
+
+    /** Gelöschtes Lebensmittel + Stand der Vorlagen davor (für „Rückgängig“) */
+    class FoodSnapshot(val food: Food, val index: Int, val meals: List<Meal>)
+
+    /** Löscht das Lebensmittel und entfernt es aus allen Vorlagen. Tagebuch-Einträge bleiben (eigene Kopie). */
+    fun deleteFood(id: Long): FoodSnapshot? {
+        val i = foods.indexOfFirst { it.id == id }
+        if (i < 0) return null
+        val snap = FoodSnapshot(foods[i], i, meals.toList())
+        foods.removeAt(i)
+        for (m in meals.indices) if (meals[m].items.any { it.food == id }) meals[m] = meals[m].copy(items = meals[m].items.filter { it.food != id })
+        save()
+        return snap
+    }
+
+    fun restoreFood(s: FoodSnapshot) {
+        if (foods.none { it.id == s.food.id }) foods.add(s.index.coerceIn(0, foods.size), s.food)
+        meals.clear(); meals.addAll(s.meals)
+        save()
+    }
+
+    /** Vorlage anlegen (id = 0) oder ändern. */
+    fun saveMeal(m: Meal): Meal {
+        val i = meals.indexOfFirst { it.id == m.id }
+        val saved = if (i >= 0) m.also { meals[i] = it } else m.copy(id = nextId(meals.map { it.id })).also { meals.add(it) }
+        save()
+        return saved
+    }
+
+    fun deleteMeal(id: Long): Pair<Meal, Int>? {
+        val i = meals.indexOfFirst { it.id == id }
+        if (i < 0) return null
+        val m = meals.removeAt(i)
+        save()
+        return m to i
+    }
+
+    fun restoreMeal(m: Meal, index: Int) {
+        if (meals.none { it.id == m.id }) meals.add(index.coerceIn(0, meals.size), m)
+        save()
+    }
+
+    /** Eintrag ins Tagebuch (id wird vergeben) */
+    fun addFoodEntry(e: FoodEntry): FoodEntry {
+        val saved = e.copy(id = nextId(foodLog.map { it.id }))
+        foodLog.add(saved); foodLog.sortBy { it.time }
+        save()
+        return saved
+    }
+
+    fun updateFoodEntry(e: FoodEntry) {
+        val i = foodLog.indexOfFirst { it.id == e.id }
+        if (i < 0) return
+        foodLog[i] = e; foodLog.sortBy { it.time }
+        save()
+    }
+
+    fun deleteFoodEntry(e: FoodEntry) { foodLog.removeAll { it.id == e.id }; save() }
+
+    fun restoreFoodEntry(e: FoodEntry) {
+        if (foodLog.none { it.id == e.id }) { foodLog.add(e); foodLog.sortBy { it.time } }
+        save()
+    }
+
+    fun changeNutritionGoal(g: NutritionGoal) { nutritionGoal = g; save() }
 
     // ----- Ziele (Goals.kt) -----
 

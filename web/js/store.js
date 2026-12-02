@@ -23,6 +23,48 @@ export const GOAL_TYPES = ['STRENGTH', 'ENDURANCE', 'BODYWEIGHT', 'CARDIO_WEEK',
 export const GOAL_NEEDS_EXERCISE = ['STRENGTH', 'ENDURANCE'];
 const migrateName = n => RENAMED_EXERCISES[n] ?? n;
 
+// ----- Ernährung einlesen (wie Food/Meal/FoodEntry.fromJson in Nutrition.kt) -----
+export const MEAL_SLOTS = ['BREAKFAST', 'LUNCH', 'DINNER', 'SNACK'];
+export const NUTRITION_LIMITS = { kcal100: 900, protein100: 100, grams: 5000, factor: 10, entryKcal: 5000, entryProtein: 500 };
+const fin = x => (typeof x === 'number' && Number.isFinite(x) ? x : null);
+const between = (x, lo, hi) => fin(x) != null && x >= lo && x <= hi;
+/** Uhrzeit → Mahlzeit (wie MealSlot.at): bis 11 Frühstück, bis 15 Mittag, bis 17 Snack, danach Abendessen */
+export function slotAt(time) {
+  const hour = new Date(time).getHours();
+  return hour < 11 ? 'BREAKFAST' : hour < 15 ? 'LUNCH' : hour < 17 ? 'SNACK' : 'DINNER';
+}
+function readFood(o) {
+  const name = typeof o.name === 'string' ? o.name.trim() : '';
+  if (fin(o.id) == null || !name || !between(o.kcal, 0, NUTRITION_LIMITS.kcal100) || !between(o.protein, 0, NUTRITION_LIMITS.protein100)) return null;
+  const barcode = typeof o.barcode === 'string' ? o.barcode.replace(/\D/g, '') : '';
+  return {
+    id: o.id, name, kcal: o.kcal, protein: o.protein,
+    ...(fin(o.portion) > 0 && o.portion <= NUTRITION_LIMITS.grams ? { portion: o.portion } : {}),
+    ...(barcode ? { barcode } : {}),
+  };
+}
+function readMeal(o) {
+  const name = typeof o.name === 'string' ? o.name.trim() : '';
+  if (fin(o.id) == null || !name) return null;
+  const items = (Array.isArray(o.items) ? o.items : []).filter(it => it && typeof it === 'object' && fin(it.food) != null
+    && fin(it.grams) > 0 && it.grams <= NUTRITION_LIMITS.grams).map(it => ({ food: it.food, grams: it.grams }));
+  return { id: o.id, name, items };
+}
+function readFoodEntry(o) {
+  const L = NUTRITION_LIMITS;
+  if (fin(o.id) == null || fin(o.time) == null || !between(o.kcal, 0, L.entryKcal * L.factor) || !between(o.protein, 0, L.entryProtein * L.factor)) return null;
+  const grams = fin(o.grams) > 0 && o.grams <= L.grams ? o.grams : null;
+  const factor = fin(o.factor) > 0 && o.factor <= L.factor ? o.factor : null;
+  const name = typeof o.name === 'string' && o.name.trim() ? o.name.trim() : tr('Schnelleintrag', 'Quick entry');
+  return {
+    id: o.id, time: o.time, slot: MEAL_SLOTS.includes(o.slot) ? o.slot : slotAt(o.time), name, kcal: o.kcal, protein: o.protein,
+    ...(fin(o.food) != null && grams != null ? { food: o.food, grams } : {}),
+    ...(fin(o.meal) != null && factor != null ? { meal: o.meal, factor } : {}),
+  };
+}
+/** Neue ID: Zeitstempel, aber größer als alle vorhandenen (wie nextId in Nutrition.kt) */
+const nextId = list => Math.max(Date.now(), ...list.map(x => x.id + 1));
+
 // Sicherungskopien im localStorage (vor Import/Zurücksetzen, beschädigte Stände). Sie belegen jeweils so viel
 // Platz wie die Daten selbst – ist das Limit (~5 MB) erreicht, werden sie zuerst geopfert.
 const COPY_KEYS = () => Object.keys(localStorage).filter(k => k === 'gym_data_before_import' || k === 'gym_data_before_reset' || k.startsWith('gym_data_corrupt_'));
@@ -50,6 +92,10 @@ class GymStore {
   measures = [];         // Körpermaße [{ time, type, value }] (measures.js) – wie GymStore.measures
   cycle = null;          // Trainingsblock mit Deload { start, weeks } (cycle.js) – wie GymStore.cycle
   goals = [];            // langfristige Ziele { id, type, exercise?, target, start, created } – wie GymStore.goals (goals.js)
+  foods = [];            // Ernährung (nutrition.js): Lebensmittel { id, name, kcal, protein (pro 100 g), portion?, barcode? }
+  meals = [];            // Mahlzeit-Vorlagen { id, name, items: [{ food, grams }] }
+  foodLog = [];          // Tagebuch { id, time, slot, name, kcal, protein, food?, grams?, meal?, factor? }, älteste zuerst
+  nutritionGoal = { kcal: 0, protein: 0 }; // Tagesziele (0 = keins), JSON settings.kcalGoal/proteinGoal
   favorites = [];        // Lieblingsübungen (★, in Listen zuerst) – wie GymStore.favorites (JSON `favorites` nur wenn nicht leer)
   #listeners = new Set();
 
@@ -110,17 +156,17 @@ class GymStore {
    * Übungen, Workouts und Einstellungen bleiben. Vorheriger Stand zusätzlich unter „gym_data_before_reset“.
    */
   resetProgress() {
-    const snap = { sets: this.sets, sessions: this.sessions, weights: this.weights, notes: this.notes, measures: this.measures };
+    const snap = { sets: this.sets, sessions: this.sessions, weights: this.weights, notes: this.notes, measures: this.measures, foodLog: this.foodLog };
     const old = localStorage.getItem(KEY);
     if (old) storeItem('gym_data_before_reset', old, { dropCopies: false });
-    this.sets = []; this.sessions = []; this.weights = []; this.notes = {}; this.measures = [];
+    this.sets = []; this.sessions = []; this.weights = []; this.notes = {}; this.measures = []; this.foodLog = [];
     this.#save();
     return snap;
   }
 
   /** „Rückgängig“ nach resetProgress() */
   restoreProgress(s) {
-    Object.assign(this, { sets: s.sets, sessions: s.sessions, weights: s.weights, notes: s.notes, measures: s.measures ?? [] });
+    Object.assign(this, { sets: s.sets, sessions: s.sessions, weights: s.weights, notes: s.notes, measures: s.measures ?? [], foodLog: s.foodLog ?? [] });
     this.#save();
   }
 
@@ -174,6 +220,13 @@ class GymStore {
     }));
     const s = obj(root.settings);
     this.weeklyGoal = num(s.weeklyGoal) ?? 3;
+    const goalInt = (x, max) => (Number.isInteger(x) && x > 0 ? Math.min(x, max) : 0);
+    this.nutritionGoal = { kcal: goalInt(s.kcalGoal, 10000), protein: goalInt(s.proteinGoal, 1000) };
+    // Ernährung: Ungültiges überspringen, doppelte IDs nur einmal (wie GymStore.kt)
+    const uniq = list => { const ids = new Set(); return list.filter(o => !ids.has(o.id) && ids.add(o.id)); };
+    this.foods = uniq(objs(root.foods).map(readFood).filter(Boolean));
+    this.meals = uniq(objs(root.meals).map(readMeal).filter(Boolean));
+    this.foodLog = uniq(objs(root.foodLog).map(readFoodEntry).filter(Boolean)).sort((a, b) => a.time - b.time);
     this.restSeconds = num(s.restSeconds) ?? 90;
     this.lastExport = num(s.lastExport) ?? 0;
     this.themeMode = s.theme ?? 'system';
@@ -251,6 +304,8 @@ class GymStore {
         language: appLanguage,
         ...(isLb() ? { unit: 'lb' } : {}),
         weeklyGoal: this.weeklyGoal,
+        ...(this.nutritionGoal.kcal > 0 ? { kcalGoal: this.nutritionGoal.kcal } : {}),
+        ...(this.nutritionGoal.protein > 0 ? { proteinGoal: this.nutritionGoal.protein } : {}),
       },
       sets: this.sets,
       ...(Object.keys(this.profile).length ? { profile: this.profile } : {}),
@@ -258,6 +313,9 @@ class GymStore {
       ...(this.goals.length ? { goals: this.goals } : {}),
       ...(this.cycle ? { cycle: this.cycle } : {}),
       ...(this.measures.length ? { measures: this.measures } : {}),
+      ...(this.foods.length ? { foods: this.foods } : {}),
+      ...(this.meals.length ? { meals: this.meals } : {}),
+      ...(this.foodLog.length ? { foodLog: this.foodLog } : {}),
     };
   }
 
@@ -303,6 +361,8 @@ class GymStore {
     this.favorites = [];
     this.cycle = null;
     this.measures = [];
+    this.foods = []; this.meals = []; this.foodLog = [];
+    this.nutritionGoal = { kcal: 0, protein: 0 };
     this.weeklyGoal = 3; // Sicherung ohne „settings“ → Standard statt des alten Werts
   }
 
@@ -684,6 +744,72 @@ class GymStore {
     this.weights.sort((a, b) => a.time - b.time);
     this.#save();
   }
+
+  // ----- Ernährung (nutrition.js, wie GymStore.kt) -----
+  food(id) { return this.foods.find(f => f.id === id) ?? null; }
+  meal(id) { return this.meals.find(m => m.id === id) ?? null; }
+  /** Lebensmittel anlegen (id 0) oder ändern; gibt das gespeicherte zurück */
+  saveFood(f) {
+    const i = this.foods.findIndex(x => x.id === f.id);
+    const saved = i >= 0 ? f : { ...f, id: nextId(this.foods) };
+    if (i >= 0) this.foods[i] = saved; else this.foods.push(saved);
+    this.#save();
+    return saved;
+  }
+  /** Löscht das Lebensmittel und entfernt es aus allen Vorlagen (Tagebuch behält seine Kopie); Rückgabe für „Rückgängig“ */
+  deleteFood(id) {
+    const index = this.foods.findIndex(f => f.id === id);
+    if (index < 0) return null;
+    const snap = { food: this.foods[index], index, meals: this.meals };
+    this.foods = this.foods.filter(f => f.id !== id);
+    this.meals = this.meals.map(m => (m.items.some(it => it.food === id) ? { ...m, items: m.items.filter(it => it.food !== id) } : m));
+    this.#save();
+    return snap;
+  }
+  restoreFood(s) {
+    if (!this.food(s.food.id)) this.foods.splice(Math.min(s.index, this.foods.length), 0, s.food);
+    this.meals = s.meals;
+    this.#save();
+  }
+  saveMeal(m) {
+    const i = this.meals.findIndex(x => x.id === m.id);
+    const saved = i >= 0 ? m : { ...m, id: nextId(this.meals) };
+    if (i >= 0) this.meals[i] = saved; else this.meals.push(saved);
+    this.#save();
+    return saved;
+  }
+  deleteMeal(id) {
+    const index = this.meals.findIndex(m => m.id === id);
+    if (index < 0) return null;
+    const meal = this.meals[index];
+    this.meals = this.meals.filter(m => m.id !== id);
+    this.#save();
+    return { meal, index };
+  }
+  restoreMeal({ meal, index }) {
+    if (!this.meal(meal.id)) this.meals.splice(Math.min(index, this.meals.length), 0, meal);
+    this.#save();
+  }
+  addFoodEntry(e) {
+    const saved = { ...e, id: nextId(this.foodLog) };
+    this.foodLog.push(saved);
+    this.foodLog.sort((a, b) => a.time - b.time);
+    this.#save();
+    return saved;
+  }
+  updateFoodEntry(e) {
+    const i = this.foodLog.findIndex(x => x.id === e.id);
+    if (i < 0) return;
+    this.foodLog[i] = e;
+    this.foodLog.sort((a, b) => a.time - b.time);
+    this.#save();
+  }
+  deleteFoodEntry(e) { this.foodLog = this.foodLog.filter(x => x.id !== e.id); this.#save(); }
+  restoreFoodEntry(e) {
+    if (!this.foodLog.some(x => x.id === e.id)) { this.foodLog.push(e); this.foodLog.sort((a, b) => a.time - b.time); }
+    this.#save();
+  }
+  changeNutritionGoal(g) { this.nutritionGoal = { kcal: g.kcal || 0, protein: g.protein || 0 }; this.#save(); }
 
   /** Gewicht zum Zeitpunkt t: letzter Eintrag davor, sonst der erste; null = nie eingetragen. */
   weightAt(t) {

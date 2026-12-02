@@ -94,6 +94,11 @@ fun GymApp(store: GymStore) {
     var showSettings by rememberSaveable { mutableStateOf(false) } // Einstellungen (SettingsScreen.kt)
     var showBot by rememberSaveable { mutableStateOf(false) }   // „Fragen“ (Knopf in der Navigation unten, Wiki)
     var showFree by rememberSaveable { mutableStateOf(false) }  // „Freies Training“ = eigene Übungen (früher Tab „Übungen“)
+    // Ernährung (NutritionScreens.kt): angezeigter Tag der Karte im Tab Körper, offener „Hinzufügen“-Bildschirm
+    // (Mahlzeit als Name, null = zu) und bearbeitete Vorlage (0 = neu, null = zu)
+    var nutritionDay by rememberSaveable { mutableIntStateOf(dayKey(System.currentTimeMillis())) }
+    var foodSlot by rememberSaveable { mutableStateOf<String?>(null) }
+    var mealEdit by rememberSaveable { mutableStateOf<Long?>(null) }
     var workoutId by rememberSaveable { mutableStateOf<Long?>(null) }
     // Reiter im Workout (0 = Übungen, 1 = Überblick); liegt hier, damit er beim Zurückkehren aus Übung/Training erhalten bleibt
     var workoutTab by rememberSaveable(workoutId) { mutableIntStateOf(0) }
@@ -195,10 +200,10 @@ fun GymApp(store: GymStore) {
 
     val trainingVisible = start != null && session != null && trainingOpen
     val homeVisible = !trainingVisible && summary == null && ex == null && workout == null &&
-        !showCatalog && !showBot && !showWiki && !showSettings && !showFree
+        !showCatalog && !showBot && !showWiki && !showSettings && !showFree && foodSlot == null && mealEdit == null
     // „Fragen“ oben → hat wie die Startseite die Navigationsleiste (Trainingsleiste darüber)
     val botVisible = showBot && !trainingVisible && summary == null && ex == null && workout == null &&
-        !showCatalog && !showSettings
+        !showCatalog && !showSettings && foodSlot == null && mealEdit == null
     val showBar = start != null && trainingWorkout != null && !trainingVisible
     val bar: @Composable () -> Unit = {
         TrainingBar(trainingWorkout?.name ?: "", start ?: 0L, restEnd, onOpen = { trainingOpen = true })
@@ -291,6 +296,20 @@ fun GymApp(store: GymStore) {
                         onTab = { workoutTab = it }
                     )
                 }
+                // Ernährung: Vorlage bearbeiten liegt über „Hinzufügen“ (von dort geöffnet)
+                mealEdit != null -> {
+                    BackHandler { mealEdit = null }
+                    MealEditorScreen(store, mealEdit ?: 0L, onBack = { mealEdit = null })
+                }
+                foodSlot != null -> {
+                    BackHandler { foodSlot = null }
+                    FoodPickerScreen(
+                        store, nutritionDay, MealSlot.parse(foodSlot) ?: MealSlot.SNACK,
+                        onSlot = { foodSlot = it.name },
+                        onEditMeal = { mealEdit = it },
+                        onBack = { foodSlot = null }
+                    )
+                }
                 showCatalog -> {
                     BackHandler { showCatalog = false }
                     CatalogScreen(store, catalogFilter, onFilter = { catalogFilter = it }, onBack = { showCatalog = false })
@@ -342,6 +361,9 @@ fun GymApp(store: GymStore) {
                     onOpenSession = { summaryId = it },
                     // Schnellstart (Dashboard, ▶ in der Workout-Liste): Training direkt starten
                     onStartWorkout = { id -> startTraining(id) },
+                    nutritionDay = nutritionDay,
+                    onNutritionDay = { nutritionDay = it },
+                    onAddFood = { day, slot -> nutritionDay = day; foodSlot = slot.name },
                     trainingBar = if (showBar) bar else null
                 )
             }

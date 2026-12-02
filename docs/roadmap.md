@@ -57,6 +57,19 @@ Ruhetage nie bestrafen). Kein Vergleich mit anderen Menschen / Bevölkerungsstat
 20. **Fortschrittsfotos** lokal in `filesDir`, Vorher/Nachher-Schieberegler (Backup-Frage klären, nicht ins JSON).
 21. **Ernährung** aus Health Connect lesen (Eiweiß, kcal-Bilanz) statt eigenem Tagebuch.
 
+## Phase 6 – Ernährung (besprochen 02.12.2026, Ziel: abnehmen, kcal + Eiweiß täglich tracken)
+Entscheidungen: im Tab „Körper“ (kein eigener Tab), nur kcal + Eiweiß (keine KH/Fett), Einträge nach Frühstück/Mittag/Abend/Snacks,
+Mahlzeit-Vorlagen aus Zutaten, Barcode-Scan nur in Android (Bibliothek dafür ausnahmsweise erlaubt), Web nur Suche/EAN eintippen.
+23. ✅ (02.12.2026) **Ernährungstagebuch offline:** Lebensmittel (pro 100 g, Portion), Vorlagen, Tagebuch mit Kopie der Nährwerte,
+    Schnelleintrag, Tagesziele mit Vorschlag, Karte im Tab Körper + Startseite, Bot-Antwort (Nutrition.kt, nutrition.js).
+24. **Open Food Facts:** Suche nach Name und eingetipptem EAN (`world.openfoodfacts.org/api/v2/product/<ean>` bzw. Suche),
+    Treffer als `Food` lokal speichern (danach offline, Werte änderbar). Erste Netzwerk-Funktion → `INTERNET`-Berechtigung,
+    eigener User-Agent „GymTracker/<version>“, nur Suchbegriff/EAN wird gesendet; Android `HttpURLConnection` + `org.json`, Web `fetch` (CORS erlaubt).
+25. **Barcode-Scanner (nur Android):** Kamera → EAN → Schritt 24. Vermutlich Google Code Scanner (`play-services-code-scanner`,
+    keine Kamera-Berechtigung nötig) als bewusste Ausnahme von „keine Dependencies“.
+26. Ideen danach: Wochen-Bilanz im Rückblick (gegessen vs. Grundumsatz + Training), Ernährung nach Health Connect schreiben
+    (`NutritionRecord`), persönliche Bot-Antworten („wie viel Eiweiß heute?“), echter Verbrauch aus Gewichtsverlauf + Essen.
+
 Weiterhin separat geplant (siehe CLAUDE.md): KI-Coach, weitere Health-Connect-Ideen, Play-Store-Veröffentlichung.
 
 ## Backlog (noch nicht eingeplant)

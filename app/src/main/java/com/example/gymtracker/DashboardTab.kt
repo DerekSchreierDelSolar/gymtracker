@@ -121,7 +121,8 @@ fun DashboardTab(
     onOpenWorkout: (Long) -> Unit,
     onOpenSession: (Long) -> Unit,
     onGoTo: (Int) -> Unit,
-    onNewWorkout: () -> Unit = { onGoTo(1) }
+    onNewWorkout: () -> Unit = { onGoTo(1) },
+    onNutrition: () -> Unit = { onGoTo(3) }
 ) {
     val sessions = allSessions(store)
     val weekStart = startOfWeek()
@@ -252,6 +253,9 @@ fun DashboardTab(
                 }
             }
         }
+
+        // Ernährung heute (NutritionScreens.kt) – nur, wenn sie genutzt wird (Ziel gesetzt oder schon etwas eingetragen)
+        if (!store.nutritionGoal.isEmpty || store.foodLog.isNotEmpty()) item { HomeNutritionCard(store, onNutrition) }
 
         // Level (Levels.kt) mit Abzeichen-Zeile (Badges.kt) – unter dem Schnellstart, damit der ohne Scrollen sichtbar ist
         item { LevelCard(store) }

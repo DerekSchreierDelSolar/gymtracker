@@ -24,6 +24,7 @@ import { anticipation } from '../morning.js';
 import { levelCard } from '../levels.js';
 import { cycleSettings, cycleLine } from '../cycle.js';
 import { measuresCard } from '../measures.js';
+import { nutritionCard, homeNutritionCard } from '../nutrition.js';
 import { workoutList, newWorkoutDialog } from './workout.js';
 import { filterActions, filterBar, matches, noFilterResults } from '../filter.js';
 
@@ -223,6 +224,9 @@ function dashboardTab(onStartWorkout) {
         h('h2', null, tr('Willkommen! 👋', 'Welcome! 👋')),
         h('p', null, tr("So geht's: 1. Workout aus einer Vorlage anlegen · 2. Training starten · 3. Sätze eintragen.", 'How it works: 1. Create a workout from a template · 2. Start training · 3. Log your sets.')),
         h('button', { class: 'btn', onclick: newWorkoutDialog }, tr('Vorlage wählen', 'Choose a template'))),
+
+    // Ernährung heute (nutrition.js) – nur, wenn sie genutzt wird (wie HomeNutritionCard)
+    homeNutritionCard(),
 
     // Level (levels.js) mit Abzeichen-Zeile – unter dem Schnellstart, damit der ohne Scrollen sichtbar ist (wie DashboardTab.kt)
     levelCard(),
@@ -478,6 +482,8 @@ function bodyTab() {
   };
 
   return h('div', { class: 'stack pad' },
+    // Ernährung (nutrition.js) ganz oben – wird täglich mehrmals benutzt (wie BodyTab.kt)
+    nutritionCard(),
     h('div', { class: 'card pad-m' },
       h('small', { class: 'muted' }, tr('Aktuelles Gewicht', 'Current weight')),
       h('div', { class: 'display' }, last ? `${fmtKg(last.kg)}` : '–'),
