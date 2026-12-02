@@ -197,3 +197,28 @@ große Fotos/Videos nur als Links auf ihren Server – nichts davon übernehmbar
 76. **Satz-Vorgabe als % vom Maximalgewicht** („70 % 1RM“ → kg aus dem 1RM, gerundet) – Verbindung von 1RM-Tabelle und Satzschema (29).
 77. **Dieselbe Übung mehrmals im Workout** (z. B. Bankdrücken schwer am Anfang, leicht am Ende) – **großer Umbau**: Übungsname ist
     Schlüssel (`targets`, `links`, Pager, `sessionWorkout` entfernt Doppelte absichtlich); nur der Vollständigkeit halber notiert.
+
+*UX-Ideen aus der FitnessOnline-Analyse* (02.12.2026; Favoriten: 78, 80, 88, 84)
+Training
+78. **Automatischer Wechsel mit Countdown + „Abbrechen“:** nach dem letzten Satz einer Übung bzw. im Supersatz kleiner Kreis ~3 s
+    („Weiter zur nächsten Übung“ / „Supersatz: weiter zur ersten Übung“), abbrechbar – statt sofortigem Sprung (`supersetNext`); zu 33.
+79. **Fortschrittsbalken oben im Training** („Workout zu 45 % erledigt“, aus `goalCompletion`), dünn unter der Titelzeile.
+80. **„Das war die letzte Übung. Training beenden?“** einmalig, sobald alle Ziel-Sätze erreicht sind (nicht bei Ziel 0 / freiem Training).
+81. **Schalter „Keine Pause“** im Pausen-Editor (Bauch, Zirkel) – zu 28.
+82. **Einstellung „Bei Ablauf des Timers“:** Ton / Vibration / beides / lautlos (eigener lautloser Benachrichtigungskanal) – zu 57.
+Erklären
+83. **Kurze Feature-Einführung pro Bildschirm:** beim ersten Öffnen Bottom-Sheet mit 4–8 Seiten (Titel + 1 Satz) für Workout-Liste,
+    Training, Ernährung; über ❔ wieder aufrufbar (merken wie `Hints`, gerätegebunden).
+84. **Jede Kennzahl erklärbar:** einheitlich „Kennzahl antippen = Erklärung in einem Satz“ (Rekord, Fortschritt seit Beginn, Δ zum letzten Mal,
+    Volumen, kcal …) statt ⓘ nur an manchen Stellen.
+85. **Leere Zustände prüfen:** überall Titel + „erscheint, sobald …“ + Knopf zur passenden Aktion (Durchgang durch alle Listen/Karten, Android + Web).
+Startseite / Auswertung
+86. **Übung auf der Startseite anheften:** „📌 Auf Startseite“ im Übungsdetail → Karte mit Fortschrittskurve (`ExerciseProgress`) – zu 41/70.
+87. **Muskelauswertung:** Umschalter „Liste / Diagramm“ + Schalter „Muskelnamen anzeigen“ auf der Figur.
+Motivation ohne Druck
+88. **Pause-Modus (Urlaub/krank):** Schalter; solange an: keine Erinnerungen, Serie eingefroren, Wochenziel zählt nicht als verpasst
+    (für längere Pausen als der Joker; JSON z. B. `pauses` = [{ from, to }] damit es rückwirkend in Serie/Abzeichen/Wrapped stimmt).
+Prüfen
+89. **Einheitliche Ansprache in den Übersetzungen** (FR/IT/ES/TR: du vs. Sie, tu/vous …) – dort wechselt es ständig; Regel in `docs/uebersetzen.md`.
+Bewusst nicht übernehmen: Sperren/Bevormundung (12-h-Sperre, Überspringen-Limit, Abo-Sperren), viele Rückfrage-Dialoge (bei uns Undo),
+Bewertungs-Nachfragen.
