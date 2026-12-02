@@ -20,7 +20,7 @@ import { muscleHeatCard, periodFilter, periodLabel } from '../bodymap.js';
 import { reviewCard } from '../review.js';
 import { isFav } from '../favorites.js';
 import { goalsCard } from '../goals.js';
-import { morningCard, anticipation } from '../morning.js';
+import { anticipation } from '../morning.js';
 import { levelCard } from '../levels.js';
 import { cycleSettings, cycleLine } from '../cycle.js';
 import { measuresCard } from '../measures.js';
@@ -182,9 +182,6 @@ function dashboardTab(onStartWorkout) {
       h('div', { class: 'grow' }, h('b', null, tr('Als App installieren', 'Install as app')),
         h('small', null, tr('In Safari unten auf „Teilen“ tippen, dann „Zum Home-Bildschirm“. Danach startet GymTracker wie eine normale App.',
           'In Safari tap "Share", then "Add to Home Screen". GymTracker then opens like a regular app.')))) : null,
-
-    // Der Morgen danach: Neuanfang + letztes Training (morning.js)
-    morningCard(),
 
     h('button', { class: 'card week-card', onclick: () => { hintUsed('weekGoal'); weeklyGoalDialog(); } },
      h('div', { class: 'week-main' },

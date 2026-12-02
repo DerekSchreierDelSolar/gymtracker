@@ -149,7 +149,6 @@ fun DashboardTab(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         // Der Morgen danach: Neuanfang + letztes Training (Morning.kt)
-        item { MorningCard(store) }
 
         // Wochenziel + Serie
         item {

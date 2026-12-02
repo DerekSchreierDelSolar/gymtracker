@@ -1,32 +1,11 @@
 package com.example.gymtracker
 
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import java.util.Calendar
 
 // ---------- Der Morgen danach (Roadmap Schritt 5) ----------
-// Startseite: Rückblick aufs letzte Training (an gute Erfahrung anknüpfen) + Neuanfang-Effekt (Montag, Monat, Jahr).
+// Neuanfang-Effekt (Montag, Monat, Jahr) für die Trainings-Erinnerung (die Karte auf der Startseite wurde entfernt).
 // Vorfreude statt Pflicht: „Letztes Mal 75 kg Kniebeugen – schaffst du heute 77,5?“ (Schnellstart-Karte, Erinnerung).
 // Web: morning.js (gleich).
-
-/** Ganze Kalendertage zwischen dem Tag von `t` und heute (0 = heute). */
-fun daysAgo(t: Long, now: Long = System.currentTimeMillis()): Int {
-    fun midnight(x: Long) = Calendar.getInstance().apply {
-        timeInMillis = x; set(Calendar.HOUR_OF_DAY, 12); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
-    }.timeInMillis
-    return Math.round((midnight(now) - midnight(t)) / 86_400_000.0).toInt()
-}
-
-/** „Heute“, „Gestern“, „Vorgestern“, sonst Wochentag („Am Donnerstag“). */
-fun dayLabel(t: Long): String = when (daysAgo(t)) {
-    0 -> tr("Heute", "Today")
-    1 -> tr("Gestern", "Yesterday")
-    2 -> tr("Vorgestern", "2 days ago")
-    else -> tr("Am ", "On ") + weekdayLong(weekdayOf(t))
-}
 
 /**
  * Neuanfang-Effekt: Neujahr (1.–7. Januar), Monatsanfang (1.–2.), Montag – jeweils nur, solange in diesem Zeitraum
@@ -82,38 +61,4 @@ fun anticipation(store: GymStore, w: Workout, today: Boolean = true): String? {
         }
     }
     return null
-}
-
-/** Das letzte Training in einem Satz: wichtigster Erfolg (ohne die allgemeinen) + Umfang. */
-private fun lastSessionLine(store: GymStore, t: TrainingSession): Pair<String, String?> {
-    val wins = achievements(store, t)
-    val top = wins.firstOrNull { it.kind != AchievementKind.SESSION && it.kind != AchievementKind.WEEK_COUNT }
-    val session = wins.first { it.kind == AchievementKind.SESSION }
-    return if (top != null) "${top.emoji} ${top.title}" to listOfNotNull(top.detail, session.detail).joinToString(" · ").ifEmpty { null }
-    else "${session.emoji} ${tr("Training geschafft", "Workout done")}" to session.detail
-}
-
-/** Karte ganz oben auf der Startseite: Neuanfang + letztes Training (höchstens 3 Tage her). Nichts davon → keine Karte. */
-@Composable
-fun MorningCard(store: GymStore) {
-    val fresh = freshStart(store)
-    val last = allSessions(store).maxByOrNull { it.start }?.takeIf { daysAgo(it.start) <= 3 }
-    if (fresh == null && last == null) return
-    Card(
-        Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
-    ) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            fresh?.let { Text(it, style = MaterialTheme.typography.titleSmall) }
-            last?.let { t ->
-                val (title, detail) = lastSessionLine(store, t)
-                Column {
-                    Text("${dayLabel(t.start)} · ${t.workoutName}", style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.75f))
-                    Text(title, style = MaterialTheme.typography.titleSmall)
-                    detail?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-                }
-            }
-        }
-    }
 }
