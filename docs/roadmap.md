@@ -86,158 +86,271 @@ Weiterhin separat geplant (siehe CLAUDE.md): KI-Coach, weitere Health-Connect-Id
     - Empfehlung: erst Umschalter + Anheften, Drag & Drop als „Eigene“ nachziehen. Eigene Ordner verworfen (überschneidet sich mit Workouts).
 
 ### Ideen aus der Analyse von FitnessOnline (02.12.2026)
-Nur Ideen übernehmen, keine Inhalte (Texte, Datenbank, Icons sind urheberrechtlich geschützt).
-Bereits vorhanden und daher nicht aufgenommen: Supersätze, Alternativen, Favoriten, Heatmap, Körpermaße, Puls, Ernährung.
+**Quelle:** dekompiliertes APK von FitnessOnline 2.30 unter `C:\Users\derek\Documents\apps\fitnessonline\fitnessonline-src`
+(Überblick: `ARCHITEKTUR.md` dort; UI-Texte: `app/src/main/res/values-de/strings.xml`; Handbuch-DB: `app/src/main/assets/db/handbook_de.db`,
+lesbar mit `sqlite3` aus den Android Platform-Tools, z. B. `sqlite3 -readonly handbook_de.db ".schema"`).
+**Rechtlich:** nur Ideen übernehmen – Texte, Datenbank-Inhalte, Bilder, Töne, 3D-Modelle sind geschützt.
+Bereits vorhanden und daher nicht aufgenommen: Supersätze, Alternativen, Favoriten, Heatmap, Körpermaße, Puls, Ernährung, Workout duplizieren.
 
-*Training*
-28. **Pause pro Übung** (bisher nur global `restSeconds`), z. B. Kniebeuge 3 min, Seitheben 60 s; Standard = globaler Wert.
-29. **Satzschema / Wdh.-Ziel pro Übung im Workout:** „Konstant“ (3 × 10) oder „Pyramide“ (12/10/8 mit steigendem Gewicht), Ziel-Wdh. je Satz
-    (bisher nur Ziel-Sätze, `repsGoal` aus dem Verlauf geschätzt).
-30. **Frühere Ergebnisse antippen = Felder füllen / „Letzten Satz wiederholen“** (Felder bleiben standardmäßig leer, nur auf Wunsch).
-31. **Einseitige Übungen im Training:** Timer/Eingabe „Arm 1 / Arm 2“ bzw. „Bein 1 / Bein 2“, Hinweis „Wdh. pro Arm eintragen“.
-32. **Geschätzte Workout-Dauer** („~ 55 min“) in der Workout-Liste aus Ziel-Sätzen × (Ø-Satzdauer aus Verlauf + Pause).
-33. **Schalter „Automatisch zur nächsten Übung“**, sobald das Satzziel einer Übung erreicht ist (wie bei Supersätzen schon).
+**Für jeden Punkt gilt (siehe CLAUDE.md):** Android **und** Web (`web/js/…`) umsetzen, sofern nicht „nur Android“ dabeisteht; UI-Texte über `tr()`
++ Übersetzungen FR/IT/ES/TR (`node web/tools/i18n.mjs`); neue JSON-Felder optional lesen (`opt…`), nur schreiben wenn gesetzt, bei Import leeren;
+neue gerätegebundene Prefs in `backup_rules.xml`/`data_extraction_rules.xml` prüfen; Antwort in `assets/bot.json` ergänzen; Dateitabelle in
+CLAUDE.md nachziehen; Punkt hier abhaken (✅ + Datum). **„Offen:“** = vor dem Umsetzen mit dem Nutzer klären.
 
-*Auswertung*
-34. **Tatsächliche Ø-Pause zwischen Sätzen** aus den Zeitstempeln (Summary + Rückblick), passt zu „⚠ Pause evtl. zu kurz“.
-35. **„Anspruchsvollste Übungen“:** wo die Wdh. am häufigsten unter dem Ziel lagen (Rückblick).
-36. **„Top-Übungen nach Fortschritt“:** Arbeitsgewicht in % vom Start bis heute (Rückblick / Jahresrückblick).
-37. **Ø Ruhetage zwischen Trainings** + **Trainings-Zeitfenster als Diagramm** (Text gibt es schon in „Über dich“).
-38. **Muskelverteilung pro Übung in %** (Torte/Balken aus den Wiki-Stufen) – fraglich, ob es neben der Heatmap etwas bringt.
+#### Training
+28. **Pause pro Übung.** Heute gibt es nur die globale Standard-Pause `store.restSeconds` (Einstellungen → Pausen-Timer, `RestSettings`;
+    im Training `TrainingScreen.kt` ~Z. 146/519, Pausen-Kreis antippen = Länge ändern, Web `training.js`).
+    Neu: eigene Pause je Übung im Workout, z. B. Kniebeuge 180 s, Seitheben 60 s; fehlt sie, gilt `restSeconds`.
+    Daten: `Workout.rests: Map<String, Int>` (Sekunden), JSON `rests` nur wenn nicht leer (wie `targets`); in `sessionWorkout` beim Tausch mitnehmen.
+    UI: in der Workout-Liste neben der Ziel-Pille (`TargetStepper`) bzw. in `WorkoutExercisePage`; im Training nutzt der Pausen-Kreis den Übungswert.
+    Zusammen mit 81 („Keine Pause“ = 0). Offen: auch pro Übung global (ohne Workout), z. B. für freies Training?
+29. **Satzschema / Wdh.-Ziel pro Übung.** Heute: nur Ziel-Sätze (`Workout.targets`, 0 = optional); das Wdh.-Ziel im Training (`repsGoal`,
+    TrainingScreen.kt) wird aus dem Verlauf geschätzt. Neu: je Übung im Workout optional Wdh.-Bereich (z. B. 8–12) oder Pyramide
+    (Wdh. je Satz, z. B. 12/10/8). Daten z. B. `Workout.reps: Map<String, String>` („8-12“ bzw. „12,10,8“), JSON `reps` nur wenn nicht leer.
+    Nutzen: `repsGoal` nimmt dann das Ziel statt der Schätzung; `progressionSuggestion` (Progression.kt, doppelte Progression) nutzt den Bereich;
+    Grundlage für 35, 76, 91. Offen: Eingabe-UI (Chips „Konstant / Pyramide“ + Zahlen) und ob das Gewicht je Satz mit vorgegeben wird (→ 76).
+30. **Frühere Ergebnisse antippen = Felder füllen.** Regel bisher: Eingabefelder in `SetInput` (ExerciseDetail.kt) sind leer und werden nach jedem
+    Satz geleert (bewusste Entscheidung des Nutzers). Neu, nur auf ausdrücklichen Tipp: im Training einen Satz aus „heute“ oder aus dem Verlauf
+    (`HistoryDayCard`) antippen → Gewicht + Wdh. landen in den Feldern (nicht sofort speichern). Achtung: heute öffnet Antippen eines Satzes den
+    `EditSetDialog` → Offen: anderes Auslöser-Element (kleiner ↻-Knopf je Zeile oder „Wie letzter Satz“-Chip über den Feldern).
+31. **Einseitige Übungen im Training.** Einseitige Katalog-Übungen erkennt man am Namen: „…, einarmig)“ / „…, einbeinig)“ bzw. „Einarmiges …“
+    (Catalog.kt). Neu: Hilfsfunktion `isUnilateral(name)` (Android + core.js); bei Zeitübungen läuft die Stoppuhr in `SetInput` zweimal
+    („Arm 1“ → „Arm 2“, Summe oder je Seite?), unter den Feldern Hinweis „Wdh. pro Arm eintragen“ (gehört zu 75).
+    Offen: ein Satz pro Seite oder ein Satz für beide (bisher wird einfach eingetragen, was man tippt).
+32. **Geschätzte Workout-Dauer** („~ 55 min“) in der Workout-Liste (`WorkoutScreens.kt`, Karte je Workout; Web `workout.js`) und im Workout-Kopf.
+    Rechnung: Summe Ziel-Sätze (Ziel 0 → Ø-Sätze dieser Übung aus den letzten Trainings, sonst 3) × (Ø-Satzdauer + Pause aus 28 bzw. `restSeconds`).
+    Besser: Ø-Dauer der letzten 3 abgeschlossenen `TrainingSession` dieses Workouts (`end − start`), Schätzung nur ohne Verlauf.
+33. **Schalter „Automatisch zur nächsten Übung“** (Einstellungen → Training, `SettingsScreen.kt` + Web `screens/settings.js`, JSON `settings.autoNext`):
+    Ist das Satzziel (`Workout.targets`) einer Übung erreicht, springt der Pager zur nächsten offenen Übung. Supersätze machen das schon
+    (`supersetNext`, Supersets.kt). Am besten zusammen mit 78 (Countdown mit „Abbrechen“). Ziel 0 = nie automatisch.
 
-*Plan & Erinnerung*
-39. **Zyklischer Trainingsplan:** „N Tage Training, M Tage Pause“ unabhängig vom Wochentag, als Alternative zu `Workout.days`.
-40. **Erinnerung „Körpermaße aktualisieren“** (z. B. alle 4 Wochen, nur Android).
-41. **Startseiten-Karten anordnen/ausblenden** („Übersicht bearbeiten“ mit Ziehgriff; Startseite ist inzwischen lang).
+#### Auswertung
+34. **Tatsächliche Ø-Pause zwischen Sätzen.** Aus `GymSet.time` (Zeitpunkt des Eintragens): Abstand aufeinanderfolgender Sätze **derselben Übung**
+    in einem Training; ignorieren: Abstände > 10 min, Übungswechsel, Supersatz-Gruppen (`supersetGroups`). Anzeige: Kennzahl „Ø Pause 1:45“
+    im Summary (`SummaryScreen.kt`, `StatBox`) und im Rückblick (Review.kt). Funktion in Stats.kt (`sessionStats` erweitern) + stats.js.
+35. **„Anspruchsvollste Übungen“** im Rückblick (Review.kt / review.js): Übungen, bei denen die Wdh. der Arbeitssätze (`top()`) am häufigsten unter
+    dem Ziel lagen. Ziel = Wdh.-Ziel aus 29, ohne 29 = `repsGoal` zum Zeitpunkt des Satzes. Max. 3, nur ab 3 Trainings der Übung im Zeitraum.
+    Positiv formulieren („Hier steckt noch Potenzial“), nie als Kritik (Grundsatz oben).
+36. **„Top-Übungen nach Fortschritt“** im Rückblick + Jahresrückblick (Wrapped.kt / wrapped.js): bestes Arbeitsgewicht (bzw. geschätztes 1RM über
+    `oneRepMax`) am Ende vs. Anfang des Zeitraums in %, Top 3; Cardio/Zeit über Minuten/Sekunden. Ähnlich zu „größter Sprung“ in `yearReview`.
+37. **Ø Ruhetage zwischen Trainings** (Rückblick, z. B. „Ø 1,8 Tage Pause zwischen Trainings“) + **Trainings-Zeitfenster als Diagramm**
+    (Balken morgens/mittags/nachmittags/abends/spätabends; die Text-Zeile dazu gibt es schon in `identityLines`, Review.kt).
+38. **Muskelverteilung pro Übung in %** (Balken/Torte im Übungs-Info-Reiter, `MuscleSideCard` in ExerciseDetail.kt) aus den Wiki-Stufen
+    (`musclesOf(name)`: primary 1 / secondary 0,5 bzw. `regions`). Offen: lohnt sich das neben der Figur? Eher niedrige Priorität.
 
-*Körper*
-42. **Weitere Maße:** Nacken, Schultern, Unterarm, Wade, Handgelenk + **links/rechts getrennt** (Erweiterung von `MeasureType`).
+#### Plan & Erinnerung
+39. **Zyklischer Trainingsplan** als Alternative zu festen Wochentagen (`Workout.days`, Plan.kt): „N Tage Training, M Tage Pause“ ab Starttag,
+    Workouts der Reihe nach (A → B → C). Daten z. B. `settings.cyclePlan` = { start, on, off } (nicht verwechseln mit `cycle` = Trainingsblock/Deload,
+    Cycle.kt). `planPick` und `Reminder` (Plan.kt) müssen beide Modi kennen. Offen: global oder pro Workout; was passiert bei verpasstem Tag (verschieben?).
+40. **Erinnerung „Körpermaße aktualisieren“** (nur Android): alle N Wochen (Standard 4) nach der letzten Messung in `store.measures`
+    eine Benachrichtigung über den bestehenden `Reminder`-Mechanismus (Plan.kt, AlarmManager, SharedPreferences gerätegebunden).
+    Schalter in den Einstellungen (Training → Erinnerung bzw. bei den Maßen). Nur wenn schon mindestens eine Messung existiert.
+41. **Startseiten-Karten anordnen/ausblenden.** Startseite = `DashboardTab.kt` (Reihenfolge siehe CLAUDE.md), Web `home.js`. Neu: Bildschirm
+    „Startseite anpassen“ (⋮-Menü oder Knopf unten auf der Startseite) mit Liste aller Karten, Ziehgriff (Drag wie Sortiermodus in WorkoutScreens.kt
+    bzw. `enableDrag` im Web) und Schalter je Karte. Daten: `settings.homeCards` = [IDs in Reihenfolge], `settings.homeHidden` = [IDs].
+    Technische Grundlage: 70. Wochenziel-Karte nicht ausblendbar? → Offen.
 
-*Wissen / Ernährung*
-43. **Wissensartikel** (Wiki-Reiter oder bot.json): Stagnation, Muskelkater, Pausen, Split-Training, Drop-Satz, negative Wdh.,
-    Training bei Krankheit, Atmung, Grund- vs. Isolationsübungen … – Texte selbst schreiben.
-44. **Sicherheitshinweise pro Übung** („⚠ Achtung“, getrennt von den Tipps), z. B. bei axialer Belastung der Wirbelsäule.
-45. **Katalog-Filter „Zuhause / Studio / Draußen“ und „ohne Geräte“** (Gruppierung über vorhandenes `Equipment`).
-46. **Tags für Mahlzeit-Vorlagen:** proteinreich, schnell, vegetarisch … (Filter im Picker).
+#### Körper
+42. **Weitere Maße** in `MeasureType` (Measures.kt, je mit Plausibilitätsbereich; Web `MEASURE_TYPES` in store.js): Nacken, Schultern, Unterarm,
+    Wade, Handgelenk. **Links/rechts:** eigene Typen (`ARM_L`/`ARM_R` …) statt Feld – einfacher, alte `ARM`-Werte bleiben gültig.
+    Offen: bisheriges `ARM`/`THIGH` behalten oder per Migration als „rechts“ deuten. Chips in `MeasuresCard` werden dann viele → gruppieren
+    (Rumpf / Arme / Beine) oder nur benutzte + „Weitere…“.
 
-*Teilen*
-47. **Trainingsbericht als Bild teilen** (Story-Format 9:16, Kennzahlen + Erfolge; Canvas → PNG → Share-Intent, offline, ohne Bibliothek;
-    Web: `<canvas>` + Web Share API).
+#### Wissen / Ernährung
+43. **Wissensartikel.** Neuer 4. Wiki-Reiter „Wissen“ (`WikiScreen` in Wiki.kt hat `tab` 0 Übungen / 1 Muskeln / 2 Supplements; Web `nav.wikiTab`)
+    mit Artikeln aus neuer Datei `assets/knowledge.json` (Aufbau wie supplements.json: id, title/summary/text als [de, en], keys für Suche + Bot;
+    gen-data erzeugt `web/js/knowledge-data.js`, Datei in `sw.js` eintragen). Themen: Stagnation, Muskelkater, Pausen zwischen Sätzen, Split-Training,
+    Drop-Satz, negative Wdh., Training bei Krankheit, Atmung, Grund- vs. Isolationsübung, Warum Dehnen, Körpermaße richtig messen.
+    Texte **selbst schreiben**; Bot findet sie über `keys` (wie `findSupplement` → `supplementAnswer`).
+44. **Sicherheitshinweise pro Übung**: optionales Feld `warning` [de, en] je Grundübung in `assets/wiki/*.json` (gen-data prüft Feld), Anzeige als
+    eigener Block „⚠ Achtung“ im Wiki-Blatt (`WikiSheet`) und Übungs-Info, getrennt von `tips`. Zuerst für Übungen mit Wirbelsäulenbelastung
+    (Kniebeuge, Kreuzheben, Good Morning, Rudern vorgebeugt …). Inhalte fachlich gegenlesen lassen.
+45. **Katalog-Filter „Zuhause / Studio / Draußen“ und „ohne Geräte“** in `FilterBar` (Filter.kt, Web filter.js). Ableitung aus `Equipment`
+    (Model.kt): KOERPER/BAND/KURZHANTEL/KETTLEBELL = Zuhause möglich, alle = Studio, KOERPER + Lauf/Rad-Cardio = Draußen, KOERPER = ohne Geräte.
+    Offen: als zusätzliche Chip-Reihe oder als Voreinstellung „Ich trainiere zuhause“ für Katalog + Workout-Assistent.
+46. **Tags für Mahlzeit-Vorlagen** (`Meal`, Nutrition.kt / nutrition.js): feste Liste (proteinreich, schnell, vegetarisch, vegan, kalorienarm),
+    JSON `tags` nur wenn nicht leer; Auswahl als Chips im `MealEditorScreen`, Filter-Chips im `FoodPickerScreen` bei Suche.
+    „Proteinreich“ könnte automatisch aus `mealTotals` kommen (≥ 20 g Eiweiß bzw. ≥ 10 g/100 kcal) → Offen.
 
-*3D-Körperfigur* (besprochen 02.12.2026, Entscheidung offen). FitnessOnline nutzt `man.glb`/`woman.glb` (Muskeln als einzelne Meshes,
-L/R getrennt, 3 Detailstufen, Heatmap über Textur-Masken) mit Google Filament – Modelle **nicht übernehmbar** (Urheberrecht, keine Lizenz)
-und Filament/three.js wären große Dependencies. Optionen:
-48. **A) 2D-Figur ausbauen** (klein, empfohlen): Seitenansicht und/oder weicher Dreh-Übergang vorne ↔ hinten in `BodyFigure` / bodymap.js.
-49. **B) „Falsches 3D“** (mittel): Figur aus 8–12 Winkeln, Wischen = Drehteller; Muskelflächen je Winkel als Pfade (viel Zeichenarbeit).
-50. **C) Echtes 3D ohne Bibliothek** (groß): eigenes Meerschweinchen-Modell (Blender, Muskeln als eigene Meshes), selbst gerendert mit
-    OpenGL ES (Android) bzw. WebGL (Web): eigener glb-Leser, Shader, Drehen per Geste – getrennt für beide Plattformen.
-51. **D) Freies Modell + Engine** (mittel): frei lizenziertes Anatomie-Modell (z. B. Z-Anatomy, CC-BY-SA) – Mensch statt Meerschweinchen,
-    sehr detailliert, braucht trotzdem eine Engine (= Ausnahme von „keine Dependencies“).
+#### Teilen
+47. **Trainingsbericht als Bild teilen**: Knopf „Teilen“ im Summary (`SummaryScreen.kt`). Android: Bild per `android.graphics.Canvas` auf ein
+    Bitmap zeichnen (1080 × 1920, Story-Format): Workout-Name, Datum, Dauer, Sätze, Volumen (`fmtVol`), kcal, wichtigster Erfolg (`achievements`),
+    App-Icon; als PNG in `cacheDir/share/` speichern, über `FileProvider` (71) + `Intent.ACTION_SEND` teilen. Web: `<canvas>` → `toBlob` →
+    `navigator.share({ files })`, sonst Download. Keine Bibliothek, kein Netz.
 
-*Muskel-Daten*
-52. **Abgleich unserer Muskel-Zuordnung mit FitnessOnline** (besprochen 02.12.2026): deren Handbuch-DB
-    (`fitnessonline-src/app/src/main/assets/db/handbook_de.db`, Tabelle `exercises`, 787 Übungen) hat je Übung
-    `analytics_muscles_values` (Einzelmuskel-ID → % relativ zum Hauptmuskel, IDs = `muscle_XX`-Texte) und
-    `analytics_pie_chart_values` (Gruppen-Verteilung in %). Nur als **Prüfliste für uns**: Skript vergleicht unsere
-    `primary`/`secondary`/`regions` (assets/wiki/*.json) und listet Übungen, bei denen bei uns ein Muskel ganz fehlt →
-    mit eigenem Fachwissen prüfen und ergänzen (wie Muskel-Review in 1.27). **Nichts aus deren DB übernehmen**
-    (EU-Datenbankherstellerrecht); deren Gewichtung ist eigen (z. B. Kniebeuge: Gesäß 100 %, Quadrizeps ~45 %).
+#### 3D-Körperfigur (Entscheidung offen)
+FitnessOnline nutzt `man.glb`/`woman.glb` (`assets/models/`; Muskeln als einzelne Meshes `id_XX L/R …`, 3 Detailstufen, Heatmap über
+Textur-Masken `assets/textures/man/Level_mask_*`) mit Google Filament – Modelle **nicht übernehmbar** (Urheberrecht, keine Lizenz),
+Filament/three.js wären große Dependencies. Unsere Figur: `BodyFigure`/`BODY_SHAPES` (BodyMap.kt), Web `bodymap.js`. Optionen:
+48. **A) 2D-Figur ausbauen** (klein, empfohlen): Seitenansicht (neue Pfade in `BODY_SHAPES`) und/oder animierter Wechsel vorne ↔ hinten
+    (horizontales Stauchen auf 0 und zurück = „Umdrehen“, `animateFloatAsState` bzw. CSS-Transform).
+49. **B) „Falsches 3D“** (mittel): Figur aus 8–12 Winkeln, Wischen = Drehteller; je Winkel eigene Silhouette + Muskelpfade (sehr viel Zeichenarbeit).
+50. **C) Echtes 3D ohne Bibliothek** (groß): eigenes Meerschweinchen-Modell (Blender, ein Mesh je Muskel-Region mit den IDs aus `REGION_NAMES`),
+    Export als glb, selbst gerendert mit OpenGL ES 2/3 (`GLSurfaceView`, Android) bzw. WebGL (Web): glb-Leser, einfacher Shader mit Farbe je Region,
+    Drehen/Zoomen per Geste, Antippen per Farb-Picking → `MuscleSheet`. Getrennt für beide Plattformen.
+51. **D) Freies Modell + Engine** (mittel): frei lizenziertes Anatomie-Modell (z. B. Z-Anatomy, CC-BY-SA, Namensnennung + Weitergabe unter gleicher
+    Lizenz!) – Mensch statt Meerschweinchen, braucht Engine (Ausnahme von „keine Dependencies“, mit dem Nutzer klären).
 
-*Weitere Ideen aus der FitnessOnline-Handbuch-DB* (02.12.2026; nur Ideen, keine Inhalte übernehmen)
-53. **Kategorie „Dehnen / Mobilität“** (dort 46 Dehnübungen, bei uns keine Kategorie): eigene Zeitübungen (`TIMED_CATALOG`),
-    neue `MuscleGroup` (enum + `MUSCLE_GROUPS` in core.js + `defaultMotion()`), Wiki-Einträge; passt zu 43 („Warum Dehnen?“).
-54. **Katalog-Lücken prüfen:** Geräte TRX, Medizinball, Gymnastikball, Plyo-Box, Springseil, Gravitron (Namensabgleich reicht,
-    Übungsnamen sind keine geschützten Daten); neue Übungen nach den Regeln in CLAUDE.md (CATALOG + MOTION_OF + Wiki).
-55. **Ausführung als nummerierte Schritte** im Wiki (`how` als Liste statt Fließtext) – im Training leichter lesbar; Android + Web + gen-data.
-56. **Supplement-Wiki erweitern** (bisher 18): z. B. Kollagen, Glucosamin/Chondroitin, Casein, Melatonin, Omega-3, Citrullin, MSM –
-    Texte selbst schreiben, Evidenz-Stufe angeben. Anabolika/Peptide („Apotheke“ dort) bewusst **nicht**.
-57. **Timer-Ton wählbar** (nur Android): Systemtöne über `RingtoneManager` (ohne Bibliothek), Auswahl in den Pausen-Einstellungen.
+#### Muskel-Daten
+52. **Abgleich unserer Muskel-Zuordnung mit FitnessOnline** (nur als Prüfliste). Deren DB (Pfad siehe Quelle oben), Tabelle `exercises`
+    (787 Übungen, `title` deutsch): `analytics_muscles_values` = JSON [{muscle_id, percentage}] (Einzelmuskel, % relativ zum Hauptmuskel = 100),
+    `analytics_pie_chart_values` = Gruppen-Verteilung in %. Muskel-IDs → Namen über `muscle_<id>` in `values-de/strings.xml`
+    (z. B. 58 Großer Gesäßmuskel, 66–69 Quadrizeps-Köpfe, 71–73 Beinbeuger, 78 Großer Anzieher).
+    Vorgehen: Node-Skript im Scratchpad (nicht ins Repo): ID → unsere Muskel-IDs (`MUSCLES` in BodyMap.kt) von Hand zuordnen, Übungen per Name
+    grob unseren Grundübungen zuordnen, dann melden: Muskel dort ≥ 30 %, bei uns weder primary/secondary noch Region. Ergebnisliste mit eigenem
+    Fachwissen prüfen und `assets/wiki/*.json` ergänzen (wie Muskel-Review in 1.27), danach `node web/tools/gen-data.mjs`.
+    **Nichts aus deren DB übernehmen** (EU-Datenbankherstellerrecht); deren Gewichtung ist eigen (Kniebeuge: Gesäß 100 %, Quadrizeps ~45 %).
 
-*Übungsbilder & Videos* (02.12.2026; FitnessOnline hat 1.148 kleine 3D-Vorschaubilder mit rot markierten Muskeln in `assets/icons/`,
-große Fotos/Videos nur als Links auf ihren Server – nichts davon übernehmbar oder verlinkbar)
-58. **Hervorgehobene Muskeln im Übungsbild:** Stil-Block in `docs/bild-prompts.md` um „trainierte Muskeln leicht rötlich hervorgehoben“
-    ergänzen, oder kleine Heatmap-Figur (`musclesOf`) als Ecke über dem Bild (`ExerciseImage` / Web gleich).
-59. **Mini-Animation aus zwei Bildern:** Start- + Endposition je Übung (KI), im Wiki/Training im Wechsel überblendet – ohne Video/Bibliothek,
-    aber doppelte Bildanzahl (Schlüssel z. B. `<bild-schlüssel>-2.jpg`, Import-Skripte erweitern).
-60. **Knopf „Video ansehen“:** öffnet per Intent (`ACTION_VIEW`) eine YouTube-Suche nach dem Übungsnamen (übersetzt, + „Ausführung“/„form“)
-    – keine `INTERNET`-Berechtigung nötig, App sendet nichts selbst; Web als normaler Link (`target=_blank`). Im Wiki-Blatt + Übungs-Info.
+#### Weitere Ideen aus der Handbuch-DB
+53. **Kategorie „Dehnen / Mobilität“** (dort 46 Dehnübungen): neue `MuscleGroup.DEHNEN` (Model.kt; + `MUSCLE_GROUPS` in core.js + `defaultMotion()`
+    in Pictograms.kt), ca. 15–25 eigene Dehnübungen als Zeitübungen (`TIMED_CATALOG`), je Eintrag in `CATALOG` + `MOTION_OF` (+ ggf. neue `Motion`),
+    Wiki-Einträge in neuer `assets/wiki/dehnen.json`. Zählen nicht ins Volumen (Zeit). Offen: zählen Dehn-Einheiten fürs Wochenziel/Serie?
+54. **Katalog-Lücken prüfen**: welche Übungen mit TRX, Medizinball, Gymnastikball, Plyo-Box, Springseil, Gravitron fehlen uns (Liste der Titel:
+    `SELECT title FROM exercises` in deren DB, Namen sind frei). Neue Geräte ggf. als `Equipment`-Wert (+ core.js). Jede neue Übung nach den Regeln
+    in CLAUDE.md („Neue Katalog-Übung“: CATALOG + MOTION_OF + Wiki + ggf. CARDIO_MET/TIMED_CATALOG, Bild-Prompt in docs/bild-prompts.md).
+55. **Ausführung als nummerierte Schritte**: Wiki-Feld `how` darf zusätzlich eine Liste von [de, en]-Paaren sein (gen-data + `Wiki.kt`/wiki.js
+    akzeptieren beides), Anzeige als 1., 2., 3. … im `WikiSheet` und Übungs-Info. Bestehende Texte schrittweise umstellen (Sätze → Schritte).
+56. **Supplement-Wiki erweitern** (`assets/supplements.json`, bisher 18; Aufbau siehe CLAUDE.md `SupplementWiki.kt`): Kollagen, Glucosamin/Chondroitin,
+    Casein, Melatonin, Omega-3, Citrullin, MSM, Elektrolyte … – Texte selbst schreiben, `evidence` 0–3 ehrlich setzen, `keys` für Bot/Suche.
+    Anabolika/Peptide (dort Rubrik „Apotheke“) bewusst **nicht**. Inhalte gegenlesen lassen.
+57. **Timer-Ton wählbar** (nur Android): Auswahl über `RingtoneManager.ACTION_RINGTONE_PICKER` (Typ Benachrichtigung, ohne Bibliothek), URI in
+    SharedPreferences (gerätegebunden); Ton spielt beim Pausen-Ende (`RestTimer.kt` „Pause vorbei“ + In-App-Ablauf `RestTimerEffect`).
+    Ab Android 8 bestimmt der Benachrichtigungskanal den Ton → eigener Kanal je Ton oder Ton per `Ringtone.play()` selbst abspielen. Zusammen mit 82.
 
-*Letzte Ideen aus der FitnessOnline-Analyse* (02.12.2026)
-61. **Ergebnis-Foto zum Teilen („Selfie-Bericht“):** Foto (System-Picker ohne Berechtigung bzw. Kamera-Intent) + Trainingswerte als Overlay,
-    Zuschneiden/Drehen/Spiegeln, Format 3:4 / 9:16 – größere Variante von 47.
-62. **Dauerhafte Benachrichtigung während des Trainings** (nur Android): „Training läuft · 34:12 · Übung 3/6“ in Leiste + Sperrbildschirm
-    (Foreground-Service oder laufende Benachrichtigung mit Chronometer, wie `RestTimer.kt`), antippen = zurück ins Training.
-63. **„Training überspringen“ im Plan:** bei fester Reihenfolge (A → B → C) zum nächsten Workout weiterspringen, übersprungenes bleibt offen
-    (Ergänzung zu `planPick`).
-64. **Schalter für Sprüche:** Meerschweinchen-Sprüche im Summary (`QuoteBubble`) in den Einstellungen abschaltbar.
-65. **Textgröße in der App** unabhängig vom System (z. B. 90–130 %, über `LocalDensity.fontScale` / Web CSS-Variable), Einstellung „Darstellung“.
-66. **Körpermaße mit Foto:** optional Foto(s) je Mess-Eintrag (lokal in `filesDir`, nicht im JSON – Backup-Frage klären);
-    kleinere Variante der gestrichenen Fortschrittsfotos (Phase 5, Punkt 20).
+#### Übungsbilder & Videos
+(FitnessOnline: 1.148 kleine 3D-Vorschaubilder mit rot markierten Muskeln in `assets/icons/`, große Fotos/Videos nur als Links auf ihren Server –
+nichts davon übernehmbar oder verlinkbar.)
+58. **Hervorgehobene Muskeln im Übungsbild:** Variante a) im Stil-Block von `docs/bild-prompts.md` „trainierte Muskeln leicht rötlich hervorgehoben“
+    ergänzen (gilt für neu erzeugte Bilder); Variante b) kleine `MuscleMap`-Figur (aus `musclesOf`) als Ecke über `ExerciseImage`
+    (ExerciseImages.kt; Web gleich). Offen: a, b oder beides.
+59. **Mini-Animation aus zwei Bildern:** je Übung Start- und Endposition (KI-Bilder), Dateien `<bild-schlüssel>.jpg` + `<bild-schlüssel>-2.jpg`
+    (`exerciseImageKey`), im Wiki/Übungsdetail alle ~1,5 s überblenden (`Crossfade` / CSS-Animation), nur wenn `-2` existiert.
+    Import-Skripte (`tools/add-exercise-image.ps1`, `import-exercise-images.ps1`) und gen-data für das zweite Bild erweitern.
+60. **Knopf „Video ansehen“** im Wiki-Blatt (`WikiSheet`) und Übungs-Info: öffnet `https://www.youtube.com/results?search_query=<Name + "Ausführung">`
+    (Name übersetzt über `exName`, Zusatzwort je Sprache per `tr`) per `Intent(ACTION_VIEW)` – braucht keine Berechtigung, App sendet selbst nichts;
+    Web: normaler Link `target=_blank rel=noopener`. Datenschutztext (HealthPrivacyActivity / docs/play-store.md) um einen Satz ergänzen.
 
-*Technik / Programmierweise* (02.12.2026, aus der FitnessOnline-Analyse; alles ohne zusätzliche Dependencies)
-67. **Debug-Menü (nur Debug-Build, `BuildConfig.DEBUG`)** – Favorit: **Uhr verstellen** (zentrale `now()`-Funktion statt verstreuter
-    `System.currentTimeMillis()`/`Calendar.getInstance()`, Web gleich), **Testdaten erzeugen** (z. B. 6 Monate Trainings, Gewicht, Ernährung
-    statt JSON per `sed`), Erinnerung/Pausen-Benachrichtigung sofort auslösen, `Hints` zurücksetzen. Im Release nicht enthalten.
-68. **Feature-Schalter:** halbfertige Funktionen hinter `object Features { var x = false }` (im Debug-Menü umschaltbar), damit Releases möglich bleiben.
-69. **„Actions“ pro Bildschirm (MVI):** `sealed class Action` + eine `onAction(action)` je großem Bildschirm (wie Redux-Reducer) –
-    nur bei ohnehin anstehendem Umbau, z. B. `TrainingScreen.kt`.
-70. **Startseite als Liste von Karten-Bausteinen** (ID + gespeicherte Reihenfolge/Sichtbarkeit) – technische Grundlage für 41.
-71. **`FileProvider` zum Teilen von Bildern** (in `androidx.core` enthalten, `res/xml/file_paths.xml`) – Voraussetzung für 47 und 61.
-72. **App-Sprache aus den Android-Einstellungen** (Android 13+, `locales_config.xml` + `LocaleManager`): beim Start auslesen und
-    `appLanguage` setzen bzw. bei Änderung in der App zurückschreiben – geringe Priorität.
+#### Weitere Ideen
+61. **Ergebnis-Foto zum Teilen („Selfie-Bericht“)**: Erweiterung von 47 – Hintergrund = eigenes Foto (Android `PickVisualMedia` = System-Picker
+    ohne Berechtigung, oder Kamera per `ACTION_IMAGE_CAPTURE` in eine FileProvider-URI), Kennzahlen als Overlay, Verschieben/Zoomen, Format 3:4 / 9:16.
+    Setzt 47 + 71 voraus.
+62. **Dauerhafte Benachrichtigung während des Trainings** (nur Android): solange ein Training läuft (`GymApp.trainingWorkoutId` != null), laufende
+    Benachrichtigung „Training läuft · 34:12 · Übung 3/6“ (Chronometer wie in `RestTimer.kt`, `setOngoing(true)`, Kanal „Training“), antippen →
+    MainActivity öffnet das Training (`trainingOpen = true`); während der Pause zeigt die bestehende Pausen-Benachrichtigung den Countdown
+    (zusammenlegen statt zwei Benachrichtigungen). Foreground-Service nicht nötig, solange nur angezeigt wird.
+63. **„Training überspringen“ im Plan:** `planPick` (Plan.kt) schlägt „Heute dran“/„Als Nächstes“/„Weiter mit“ vor. Neu: auf der Schnellstart-Karte
+    „Überspringen“ → nächstes Workout der Reihe wird vorgeschlagen; gemerkt als `settings.skipped` = { workoutId, day } (gilt nur für diesen Tag).
+    Offen: nur für „Weiter mit“ (Reihenfolge) oder auch für feste Wochentage.
+64. **Schalter für Sprüche**: Einstellungen → Darstellung „Meerschweinchen-Sprüche“ an/aus (JSON `settings.quotes = false` nur wenn aus);
+    aus = `QuoteBubble` (Quotes.kt) im Summary nicht zeigen. Web gleich (quotes.js / summary).
+65. **Textgröße in der App** (Einstellungen → Darstellung, Chips 90 / 100 / 115 / 130 %, JSON `settings.textScale`): Android in `MainActivity`
+    `CompositionLocalProvider(LocalDensity provides Density(density, fontScale = system × Faktor))`; Web `--text-scale` am `:root`.
+    Layouts mit festen Höhen (Kacheln, `CircleStat`) prüfen.
+66. **Körpermaße mit Foto** (nur Android oder beide?): Foto je Mess-Eintrag (`PickVisualMedia`), gespeichert als JPEG in `filesDir/photos/<time>.jpg`,
+    **nicht im JSON** (Export bleibt klein). Offen: Backup der Fotos (Auto-Backup-Ordner mitkopieren?), Web (IndexedDB?), Vorher/Nachher-Ansicht.
+    Kleinere Variante der gestrichenen Fortschrittsfotos (Phase 5, Punkt 20) – mit dem Nutzer klären, ob jetzt gewollt.
 
-*Gewichte & Eingabe* (02.12.2026, letzte Punkte aus der FitnessOnline-Analyse)
-73. **Startgewicht-Empfehlung für neue Übungen** (vor dem ersten Verlauf): aus Profil (Geschlecht, Alter), Körpergewicht und
-    Erfahrungslevel (74) mit Faustwerten je Grundübung (z. B. Bankdrücken Anfänger ≈ 0,5 × Körpergewicht), auf Scheiben gerundet
-    (`roundPlate`); Anzeige wie der 💡-Vorschlag in `Progression.kt`.
-74. **Erfahrungslevel im Profil** (Ohne Erfahrung / Anfänger / Fortgeschritten / Experte / Profi mit Kurzbeschreibung, JSON `profile.level`
-    nur wenn gesetzt) – für 73 und den Workout-Assistenten (Anzahl Übungen/Sätze).
-75. **Eingabe-Hinweis pro Gerät** unter `SetInput` (kleine graue Zeile aus `Equipment`): „Gewicht einer Hantel“, „Stange mitzählen“,
-    „nur Zusatzscheiben, Schlitten nicht mitzählen“, „Wdh. pro Arm“ – für vergleichbare Einträge (Rekorde, Volumen).
-76. **Satz-Vorgabe als % vom Maximalgewicht** („70 % 1RM“ → kg aus dem 1RM, gerundet) – Verbindung von 1RM-Tabelle und Satzschema (29).
-77. **Dieselbe Übung mehrmals im Workout** (z. B. Bankdrücken schwer am Anfang, leicht am Ende) – **großer Umbau**: Übungsname ist
-    Schlüssel (`targets`, `links`, Pager, `sessionWorkout` entfernt Doppelte absichtlich); nur der Vollständigkeit halber notiert.
+#### Technik / Programmierweise (alles ohne zusätzliche Dependencies)
+67. **Debug-Menü** (nur Debug-Build; `buildFeatures { buildConfig = true }` in app/build.gradle.kts, Eintrag im ⋮-Menü nur bei `BuildConfig.DEBUG`;
+    Web: nur mit `?debug` in der URL). Inhalte:
+    - **Uhr verstellen:** zentrale Funktion `now()` (z. B. in Format.kt: `var clockOffset = 0L; fun now() = System.currentTimeMillis() + clockOffset`)
+      und alle `System.currentTimeMillis()`/`Calendar.getInstance()`-Aufrufe darauf umstellen (viele Funktionen haben schon `now`-Parameter,
+      z. B. `review(…, now)`); Web gleich (`Date.now()` → `now()` in core.js). Danach im Menü Datum/Uhrzeit wählen.
+    - **Testdaten erzeugen:** z. B. 6 Monate mit 3 Trainings/Woche aus den Workouts, steigende Gewichte, Körpergewicht, Ernährung – vorher Backup
+      wie bei `resetProgress` (`gym_data_before_reset.json`) bzw. eigene Kopie.
+    - Erinnerung und Pausen-Benachrichtigung sofort auslösen, `Hints` zurücksetzen, Cache (`store.memo`) leeren, aktuelle `revision` anzeigen.
+68. **Feature-Schalter** für halbfertige Funktionen: `object Features { var name = false }` (Android) / `features` in core.js; im Debug-Menü (67)
+    umschaltbar, im Release fest aus. Nur einführen, wenn eine Funktion wirklich über mehrere Releases entsteht.
+69. **„Actions“ pro Bildschirm (MVI)**: großer Bildschirm bekommt `sealed interface XAction` + eine Funktion `onAction(a: XAction)`, die den Zustand
+    ändert (wie ein Redux-Reducer in JS); UI ruft nur noch `onAction(...)` statt vieler Lambdas. Nur bei ohnehin anstehendem Umbau
+    (Kandidat: `TrainingScreen.kt`), kein Selbstzweck.
+70. **Startseite als Liste von Karten-Bausteinen**: in `DashboardTab.kt` je Karte ein Eintrag `HomeCard(id, title) { content }` in einer Liste,
+    gerendert in der Reihenfolge aus `settings.homeCards` (fehlende IDs hinten anhängen, unbekannte ignorieren); Web `home.js` gleich.
+    Grundlage für 41 und 86.
+71. **`FileProvider` zum Teilen von Bildern**: `androidx.core.content.FileProvider` ist schon im Template (`androidx.core`); Eintrag `<provider>` im
+    Manifest (authority `${applicationId}.files`) + `res/xml/file_paths.xml` (`<cache-path name="share" path="share/"/>`). Voraussetzung für 47/61/66.
+72. **App-Sprache aus den Android-Einstellungen** (Android 13+): `res/xml/locales_config.xml` mit de, en, fr, it, es, tr + `android:localeConfig`
+    im Manifest; beim Start `LocaleManager.applicationLocales` lesen → `appLanguage` setzen; bei Wahl in der App zurückschreiben.
+    Achtung: unsere Sprache läuft über `tr()`/`appLanguage` (I18n.kt), nicht über Android-Ressourcen. Geringe Priorität.
 
-*UX-Ideen aus der FitnessOnline-Analyse* (02.12.2026; Favoriten: 78, 80, 88, 84)
-Training
-78. **Automatischer Wechsel mit Countdown + „Abbrechen“:** nach dem letzten Satz einer Übung bzw. im Supersatz kleiner Kreis ~3 s
-    („Weiter zur nächsten Übung“ / „Supersatz: weiter zur ersten Übung“), abbrechbar – statt sofortigem Sprung (`supersetNext`); zu 33.
-79. **Fortschrittsbalken oben im Training** („Workout zu 45 % erledigt“, aus `goalCompletion`), dünn unter der Titelzeile.
-80. **„Das war die letzte Übung. Training beenden?“** einmalig, sobald alle Ziel-Sätze erreicht sind (nicht bei Ziel 0 / freiem Training).
-81. **Schalter „Keine Pause“** im Pausen-Editor (Bauch, Zirkel) – zu 28.
-82. **Einstellung „Bei Ablauf des Timers“:** Ton / Vibration / beides / lautlos (eigener lautloser Benachrichtigungskanal) – zu 57.
-Erklären
-83. **Kurze Feature-Einführung pro Bildschirm:** beim ersten Öffnen Bottom-Sheet mit 4–8 Seiten (Titel + 1 Satz) für Workout-Liste,
-    Training, Ernährung; über ❔ wieder aufrufbar (merken wie `Hints`, gerätegebunden).
-84. **Jede Kennzahl erklärbar:** einheitlich „Kennzahl antippen = Erklärung in einem Satz“ (Rekord, Fortschritt seit Beginn, Δ zum letzten Mal,
-    Volumen, kcal …) statt ⓘ nur an manchen Stellen.
-85. **Leere Zustände prüfen:** überall Titel + „erscheint, sobald …“ + Knopf zur passenden Aktion (Durchgang durch alle Listen/Karten, Android + Web).
-Startseite / Auswertung
-86. **Übung auf der Startseite anheften:** „📌 Auf Startseite“ im Übungsdetail → Karte mit Fortschrittskurve (`ExerciseProgress`) – zu 41/70.
-87. **Muskelauswertung:** Umschalter „Liste / Diagramm“ + Schalter „Muskelnamen anzeigen“ auf der Figur.
-Motivation ohne Druck
-88. **Pause-Modus (Urlaub/krank):** Schalter; solange an: keine Erinnerungen, Serie eingefroren, Wochenziel zählt nicht als verpasst
-    (für längere Pausen als der Joker; JSON z. B. `pauses` = [{ from, to }] damit es rückwirkend in Serie/Abzeichen/Wrapped stimmt).
-Prüfen
-89. **Einheitliche Ansprache in den Übersetzungen** (FR/IT/ES/TR: du vs. Sie, tu/vous …) – dort wechselt es ständig; Regel in `docs/uebersetzen.md`.
-Bewusst nicht übernehmen: Sperren/Bevormundung (12-h-Sperre, Überspringen-Limit, Abo-Sperren), viele Rückfrage-Dialoge (bei uns Undo),
-Bewertungs-Nachfragen.
+#### Gewichte & Eingabe
+73. **Startgewicht-Empfehlung für neue Übungen** (noch kein Verlauf): Tabelle Faustwerte je Grundübung als Faktor × Körpergewicht (`weightAt`) je
+    Erfahrungslevel (74), z. B. Bankdrücken 0,4 / 0,6 / 0,8 / 1,0 / 1,2, Kniebeuge 0,5 …, Frauen × ~0,6–0,7 (Geschlecht aus `Profile`); Kurzhantel-Werte
+    je Hand. Gerundet mit `roundPlate`. Anzeige wie der 💡-Vorschlag (`progressionSuggestion`, Progression.kt) mit Zusatz „Schätzung – lieber leichter
+    starten“. Nur für Übungen in der Tabelle; Faustwerte selbst recherchieren (nicht aus FitnessOnline, die rechnen ohnehin serverseitig).
+74. **Erfahrungslevel im Profil** (`Profile` in Stats.kt + `ProfileSettings`, Web core.js/settings.js): Ohne Erfahrung / Anfänger (< 1 Jahr) /
+    Fortgeschritten (> 1 Jahr regelmäßig) / Experte (> 2 Jahre) / Profi (> 3 Jahre), JSON `profile.level` = 0–4 nur wenn gesetzt.
+    Nutzer: 73 und Workout-Assistent (`WorkoutWizard.pick`: Anfänger weniger Übungen/Sätze).
+75. **Eingabe-Hinweis pro Gerät** unter den Feldern in `SetInput` (ExerciseDetail.kt; Web exercise.js), kleine graue Zeile aus `equipmentOf(name)`:
+    KURZHANTEL „Gewicht einer Hantel“, LANGHANTEL „inkl. Stange“, MASCHINE „wie auf dem Gerät angezeigt“, KABEL „Gewicht am Stapel“,
+    KOERPER „nur Zusatzgewicht (0 = ohne)“, einseitig (31) „Wdh. pro Arm/Bein“. Nur so lange zeigen, bis die Übung 3 Sätze hat (wie `Hints`)?
+    → Offen. Beinpresse/Hackenschmidt: „nur Scheiben, Schlitten nicht mitzählen“ als Sonderfall je Grundübung.
+76. **Satz-Vorgabe als % vom 1RM** („70 % 1RM“): Teil des Satzschemas (29) – statt Gewicht ein Prozentwert, umgerechnet über das geschätzte 1RM
+    (`oneRepMax`, Model.kt; Tabelle `OneRmTable` in Effort.kt) und `roundPlate`; Anzeige im Training als Zielgewicht. Ohne 1RM keine Vorgabe.
+77. **Dieselbe Übung mehrmals im Workout** – **großer Umbau**, nur notiert: Übungsname ist überall Schlüssel (`Workout.exercises`/`targets`/`links`,
+    Pager-Keys, `sessionWorkout` entfernt Doppelte absichtlich, Sätze hängen nur am Namen). Bräuchte eine Einträge-ID je Workout-Position.
 
-*Berechnungen* (02.12.2026; bei FitnessOnline rechnet der Server kcal und Berichte – Formel nicht in der App, App liefert nur
-Summen, Ø-Pause, Erfüllung in % und Werte der Uhr; unsere lokale MET/Keytel-Berechnung ist transparenter)
-90. **Schritte während des Trainings** (nur Android): `StepsRecord` aus Health Connect im Trainingszeitraum (neue Erlaubnis READ_STEPS),
-    Kennzahl im Summary v. a. bei Cardio/Zirkel; passt zur HC-Idee „Schritte/Tagesaktivität“. Speichern wie `hr` an der `TrainingSession`.
-91. **Erfüllung über Wiederholungen statt nur Sätze:** `goalCompletion` optional aus erreichten vs. Ziel-Wdh. (nur bei Übungen mit
-    Wdh.-Ziel, sonst wie bisher Sätze) – setzt 29 (Satzschema / Wdh.-Ziel pro Übung) voraus.
+#### UX-Ideen (Favoriten: 78, 80, 84, 88)
+78. **Automatischer Wechsel mit Countdown + „Abbrechen“**: statt sofortigem Sprung (Supersatz `supersetNext`, künftig auch 33) erscheint unten im
+    Training eine Leiste mit kleinem Kreis-Countdown (3 s) „Weiter zur nächsten Übung“ / „Supersatz: weiter zur ersten Übung“ + „Abbrechen“;
+    nach Ablauf `pager.animateScrollToPage`. Abbrechen = auf der Übung bleiben. Bei Eingabe-Fokus/Tippen automatisch abbrechen.
+79. **Fortschrittsbalken oben im Training**: dünner `LinearProgressIndicator` unter der Titelzeile („1/6 · Workout“) mit `goalCompletion`
+    (erledigte Ziel-Sätze / Summe Ziel-Sätze); bei Ziel-Summe 0 ausblenden. Web gleich.
+80. **„Das war die letzte Übung. Training beenden?“**: sobald nach einem Satz alle Ziel-Sätze aller Übungen erreicht sind, einmal pro Training
+    Dialog „Alle Ziele geschafft 🎉 – Training beenden?“ mit „Beenden“ (→ normaler Beenden-Ablauf `finishTraining`) / „Weitermachen“.
+    Nicht bei Ziel-Summe 0 und nicht im freien Training (`FREE_WORKOUT_ID`). Merker in `TrainingPrefs` (TrainingState.kt), damit er nicht wiederkommt.
+81. **„Keine Pause“**: im Pausen-Editor (Pausen-Kreis antippen) bzw. bei der Übungs-Pause (28) Option „Keine Pause“ = 0 → kein Countdown.
+82. **Einstellung „Bei Ablauf des Timers“** (nur Android sinnvoll): Ton / Vibration / beides / lautlos (`settings.restAlert` oder gerätegebunden?
+    → Offen); in `RestTimer.kt` und `RestTimerEffect` beachten. Ton → 57. Web: nur Ton an/aus (Vibration gibt es auf iOS nicht).
+83. **Kurze Feature-Einführung pro Bildschirm**: beim ersten Öffnen (Workout-Liste, Training, Ernährung) ein `ModalBottomSheet` mit 4–8 Seiten
+    (HorizontalPager, je Emoji + Titel + 1 Satz, „Weiter“/„Fertig“); gemerkt in `Hints` (Hints.kt, neue Schlüssel `tour_workouts` …, gerätegebunden;
+    Web `gym_hints`). Über ❔ in der Kopfzeile wieder aufrufbar. Texte über `tr()`.
+84. **Jede Kennzahl erklärbar**: einheitliche Regel „Kennzahl antippen = kurzer Dialog/Tooltip mit einem Satz Erklärung“ – betrifft `StatBox`
+    (SummaryScreen), `WeekStat` (DashboardTab), `ExerciseProgress` (Rekord, Zuwachs), Rückblick-Zeilen, `CircleStat` im Training (schon belegt →
+    dort nicht). Hilfs-Composable z. B. `Explained(text) { … }` in Components.kt + Web-Gegenstück in ui.js. Bestehende ⓘ bleiben.
+85. **Leere Zustände prüfen**: Durchgang durch alle Listen/Karten (Android + Web), überall Titel + „erscheint, sobald …“ + Knopf zur passenden Aktion
+    (z. B. Verlauf leer → „Training starten“, Maße leer → „Erstes Maß eintragen“). Ergebnis als Liste festhalten, dann anpassen.
+86. **Übung auf der Startseite anheften**: im Übungsdetail Menü „📌 Auf Startseite“ (Toggle) → JSON `pinnedCharts` = [Übungsnamen], max. 3; Startseite
+    zeigt je Übung eine kleine Karte mit Fortschrittskurve (Daten wie `ExerciseProgress`, `LineChart`), antippen = Übungsdetail. Mit 70/41 als Karte
+    einsortierbar. Übung löschen → aus Liste entfernen; Umbenennen über `migrateName`.
+87. **Muskelauswertung**: in `MuscleHeatCard` (BodyMap.kt; Web `bodymap.js`/home.js) Umschalter „Figur / Liste“ (Liste = Muskeln mit Prozentbalken,
+    sortiert) + Schalter „Muskelnamen anzeigen“ (Beschriftung an der Figur). Offen: ob die vorhandene aufklappbare „Sätze pro Muskelgruppe“ reicht.
+88. **Pause-Modus (Urlaub/krank)**: Schalter in Einstellungen → Training (und im Wochenziel-Dialog): „Ich pausiere gerade“. Daten: JSON
+    `pauses` = [{ from, to? }] (to fehlt = läuft noch), damit es rückwirkend gilt. Wirkung: keine Trainings-Erinnerung (`Reminder`, Plan.kt),
+    Wochen in Pausen zählen in `streakFrom` (DashboardTab.kt / stats.js) wie Joker-Wochen (Serie bricht nicht, wächst aber nicht),
+    Wochenziel-Quote in `identityLines` und Meilensteine ignorieren diese Wochen, kein „verpasst“-Ring im Kalender. Abzeichen/Wrapped prüfen.
+    Startseite zeigt „⏸ Pause seit …“ mit „Weiter trainieren“. Wird ein Training gespeichert, endet die Pause automatisch.
+89. **Einheitliche Ansprache in den Übersetzungen**: in `app/src/main/assets/i18n/{fr,it,es,tr}.json` prüfen, ob durchgehend du-Form
+    (fr tu, it tu, es tú, tr sen) – Stichprobe per grep nach vous/Lei/usted/siz-Formen; Regel in `docs/uebersetzen.md` festhalten und korrigieren.
+**Bewusst nicht übernehmen:** Sperren/Bevormundung (12-h-Sperre zwischen Trainings, Überspringen-Limit, Abo-Sperren), viele Rückfrage-Dialoge
+(bei uns Undo statt Nachfrage), Bewertungs-Nachfragen, Vergleich mit anderen Nutzern.
 
-*Sinnvolle Zusatz-Infos für den Nutzer* (02.12.2026, angeregt durch die FitnessOnline-Analyse)
-92. **Mess-Anleitung pro Körpermaß** in der Maße-Karte (graue Zeile je `MeasureType`): z. B. „Taille: Höhe Bauchnabel, morgens, ausgeatmet“,
-    „Arm: dickste Stelle, angespannt“ – vergleichbarere Messungen.
-93. **„Δ zur letzten Messung“** zusätzlich zu „Δ seit Beginn“ bei Maßen (und prüfen: Gewicht, Übungsfortschritt).
-94. **BMI + FFMI** im Tab Körper (Größe aus Profil, Gewicht, Körperfett): FFMI = fettfreie Masse / Größe² (+ Korrektur 6,1 × (1,8 − Größe)),
-    nur wenn Körperfett vorhanden; kurze Einordnung per ⓘ, keine Bewertung/Kritik.
-95. **Grund- vs. Isolationsübung kennzeichnen:** Etikett im Übungs-Info-Reiter + Anteil im Workout-Überblick („4 Grund-, 3 Isolationsübungen“);
-    Feld je Grundübung im Wiki-JSON (gen-data prüft).
-96. **Sättigungs-/Eiweiß-Ampel bei Lebensmitteln:** kcal pro Gramm (niedrig = sättigend bei wenig kcal) und Eiweiß pro 100 kcal
-    (Magerquark ≈ 18 g, Nüsse ≈ 3 g) aus den gespeicherten Werten, Farbpunkt in `IngredientPage` und `FoodDialog` (Android + Web).
-97. **„Trainingstage“ getrennt von „Trainings“** im Rückblick/Jahresrückblick (mehrere Trainings an einem Tag = 1 Trainingstag).
+#### Berechnungen
+(Bei FitnessOnline rechnet der Server kcal und Berichte – Formel nicht in der App; App liefert nur Summen, Ø-Pause, Erfüllung in % und Werte der Uhr.
+Unsere lokale MET/Keytel-Berechnung ist transparenter.)
+90. **Schritte während des Trainings** (nur Android): Erlaubnis `android.permission.health.READ_STEPS` (Manifest + Liste in `HealthSettings`),
+    im Abgleich (HealthConnect.kt, Schritt nach dem Puls) `StepsRecord` im Zeitraum start–end je Training summieren → neues Feld
+    `TrainingSession.steps` (JSON `steps` nur wenn > 0; Web liest/behält es). Anzeige als `StatBox` im Summary, v. a. bei Cardio/Zirkel.
+91. **Erfüllung über Wiederholungen statt nur Sätze**: `goalCompletion` (Model.kt) bekommt eine Variante, die bei Übungen mit Wdh.-Ziel (29) erreichte
+    vs. geforderte Wdh. der Arbeitssätze zählt (max. 100 % je Satz), sonst wie bisher Sätze. Betrifft Ringe (Kalender, Summary), Wochenziel nicht.
+    Setzt 29 voraus.
+
+#### Zusatz-Infos für den Nutzer
+92. **Mess-Anleitung pro Körpermaß**: je `MeasureType` (Measures.kt) ein Hinweistext [de, en], graue Zeile unter der Eingabe in `MeasuresCard`
+    (Web measures.js), z. B. Taille „auf Höhe des Bauchnabels, morgens, entspannt ausgeatmet“, Brust „über die Brustwarzen, entspannt“,
+    Arm „dickste Stelle, angespannt“, Hüfte „breiteste Stelle des Gesäßes“, Oberschenkel „dickste Stelle, stehend“, Körperfett „immer gleiche Methode
+    und Tageszeit“. Texte selbst schreiben.
+93. **„Δ zur letzten Messung“** zusätzlich zu „Δ seit Beginn“ in `MeasuresCard` (und prüfen: Gewichtskarte im Tab Körper, `ExerciseProgress`).
+    Format wie vorhanden (grün/rot je nach Richtung des Ziels? → bei Maßen neutral grau, da Richtung unklar).
+94. **BMI + FFMI** im Tab Körper (BodyTab.kt; Web body): BMI = kg / m² (braucht `Profile.heightCm`); FFMI = (kg × (1 − KF%/100)) / m²
+    + 6,1 × (1,8 − m) (normiert), nur wenn ein Körperfett-Wert (`MeasureType.BODYFAT`, ≤ 30 Tage alt) existiert. Anzeige als kleine Zeile mit ⓘ
+    (Erklärung + grobe Einordnung, z. B. FFMI ~18–20 durchschnittlich trainiert); keine Bewertung/Kritik, kein Rot.
+95. **Grund- vs. Isolationsübung**: neues Feld `compound: true|false` je Grundübung in `assets/wiki/*.json` (gen-data prüft, Warnung wenn fehlt),
+    Etikett im Übungs-Info-Reiter + Wiki-Blatt, Anteil im Workout-Überblick (`WorkoutOverview` / `workoutOverview`: „4 Grund-, 3 Isolationsübungen“).
+    Passt zu Wissensartikel (43). Offen: Werte für alle ~181 Grundübungen setzen (eigenes Fachwissen).
+96. **Sättigungs-/Eiweiß-Ampel bei Lebensmitteln** (Nutrition.kt / nutrition.js, `Food` hat kcal + Eiweiß pro 100 g): Kaloriendichte = kcal/100 g ÷ 100
+    (grün < 1,5, gelb < 4, sonst neutral) und Eiweiß pro 100 kcal (grün ≥ 10 g, gelb ≥ 5 g). Anzeige als zwei kleine Punkte/Chips in `IngredientPage`
+    (Liste) und `FoodDialog`, Erklärung per ⓘ. Getränke (kcal sehr niedrig) nicht falsch als „sättigend“ markieren → Offen (Kategorie `FoodCategory`
+    Getränke ausnehmen). Optional auch für Vorlagen über `mealTotals`.
+97. **„Trainingstage“ getrennt von „Trainings“** im Rückblick (`review` in Review.kt) und Jahresrückblick (`yearReview`, Wrapped.kt): zusätzliche Zeile
+    „Trainingstage“ = Anzahl verschiedener `dayKey()` aller `allSessions()` (freies Training + Workout am selben Tag = 1 Tag). Web review.js/wrapped.js.
