@@ -185,3 +185,15 @@ große Fotos/Videos nur als Links auf ihren Server – nichts davon übernehmbar
 71. **`FileProvider` zum Teilen von Bildern** (in `androidx.core` enthalten, `res/xml/file_paths.xml`) – Voraussetzung für 47 und 61.
 72. **App-Sprache aus den Android-Einstellungen** (Android 13+, `locales_config.xml` + `LocaleManager`): beim Start auslesen und
     `appLanguage` setzen bzw. bei Änderung in der App zurückschreiben – geringe Priorität.
+
+*Gewichte & Eingabe* (02.12.2026, letzte Punkte aus der FitnessOnline-Analyse)
+73. **Startgewicht-Empfehlung für neue Übungen** (vor dem ersten Verlauf): aus Profil (Geschlecht, Alter), Körpergewicht und
+    Erfahrungslevel (74) mit Faustwerten je Grundübung (z. B. Bankdrücken Anfänger ≈ 0,5 × Körpergewicht), auf Scheiben gerundet
+    (`roundPlate`); Anzeige wie der 💡-Vorschlag in `Progression.kt`.
+74. **Erfahrungslevel im Profil** (Ohne Erfahrung / Anfänger / Fortgeschritten / Experte / Profi mit Kurzbeschreibung, JSON `profile.level`
+    nur wenn gesetzt) – für 73 und den Workout-Assistenten (Anzahl Übungen/Sätze).
+75. **Eingabe-Hinweis pro Gerät** unter `SetInput` (kleine graue Zeile aus `Equipment`): „Gewicht einer Hantel“, „Stange mitzählen“,
+    „nur Zusatzscheiben, Schlitten nicht mitzählen“, „Wdh. pro Arm“ – für vergleichbare Einträge (Rekorde, Volumen).
+76. **Satz-Vorgabe als % vom Maximalgewicht** („70 % 1RM“ → kg aus dem 1RM, gerundet) – Verbindung von 1RM-Tabelle und Satzschema (29).
+77. **Dieselbe Übung mehrmals im Workout** (z. B. Bankdrücken schwer am Anfang, leicht am Ende) – **großer Umbau**: Übungsname ist
+    Schlüssel (`targets`, `links`, Pager, `sessionWorkout` entfernt Doppelte absichtlich); nur der Vollständigkeit halber notiert.
