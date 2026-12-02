@@ -31,7 +31,7 @@ fun startOfWeek(t: Long = System.currentTimeMillis()): Long {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BodyTab(store: GymStore, modifier: Modifier, nutritionDay: Int, onNutritionDay: (Int) -> Unit, onAddFood: (Int, MealSlot) -> Unit) {
+fun BodyTab(store: GymStore, modifier: Modifier, nutritionDay: Int?, onNutritionDay: (Int?) -> Unit, onAddFood: (Int, MealSlot) -> Unit) {
     val focus = LocalFocusManager.current
     val last = store.weights.lastOrNull()
     var input by remember { mutableStateOf("") }

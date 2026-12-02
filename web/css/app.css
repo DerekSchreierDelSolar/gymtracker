@@ -811,6 +811,7 @@ button.card:active, .card[onclick]:active { filter: brightness(.97); }
 .nutrition-card { display: flex; flex-direction: column; gap: 10px; width: 100%; text-align: left; }
 .nutrition-card h3 { margin: 0; }
 .nutrition-card .day-label { min-width: 64px; text-align: center; font-size: 14px; }
+.nutrition-card button.day-label { font-weight: 700; padding: 4px; border-radius: 8px; }
 .icon-btn.invisible { visibility: hidden; }
 .nutrient-bars { display: flex; flex-direction: column; gap: 10px; width: 100%; text-align: left; }
 .nutrient { display: flex; flex-direction: column; gap: 4px; }
@@ -838,7 +839,7 @@ button.card:active, .card[onclick]:active { filter: brightness(.97); }
 .fab.round { width: 56px; height: 56px; padding: 0; border-radius: 50%; justify-content: center; }
 .error-text { color: var(--error); margin: 0; }
 .loading-veil { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .45); }
-.loading-veil span { background: var(--card); padding: 16px 22px; border-radius: 16px; box-shadow: var(--shadow); }
+.loading-veil .veil-box { display: flex; flex-direction: column; align-items: center; gap: 8px; background: var(--card); padding: 16px 22px 8px; border-radius: 16px; box-shadow: var(--shadow); }
 .add-option { display: flex; align-items: center; gap: 16px; width: 100%; padding: 12px 4px; border-radius: 12px; text-align: left; }
 .add-option:active { background: var(--container-high); }
 .add-option .grow { display: flex; flex-direction: column; }

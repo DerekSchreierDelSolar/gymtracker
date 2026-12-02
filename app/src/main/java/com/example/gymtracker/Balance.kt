@@ -14,8 +14,11 @@ import kotlin.math.abs
 
 // ---------- Bilanz & Gewichtstrend (Abnehmen sichtbar machen) ----------
 // Bilanz eines Tages = gegessen (Ernährungs-Tagebuch) − geschätzter Verbrauch.
-// Verbrauch = Grundumsatz (Mifflin-St-Jeor mit Profil, sonst 22 kcal/kg) × 1,4 (Alltag) + kcal der Trainings des Tages.
+// Verbrauch = Grundumsatz (Mifflin-St-Jeor mit Profil, sonst 22 kcal/kg) × 1,4 (Alltag) + aktive kcal der Trainings des Tages
+// (ohne den Ruheumsatz während des Trainings, activeKcal – der steckt schon im Grundumsatz).
 // Nur Tage mit Einträgen zählen (sonst wäre ein vergessener Tag ein riesiges Defizit); heute läuft noch → nicht in der Summe.
+// Tage mit weniger als der Hälfte des Verbrauchs gelten als unvollständig erfasst (partial) und zählen auch nicht.
+// Der Zielvorschlag (suggestedNutritionGoal) rechnet mit demselben Verbrauch (dailyBurnEstimate).
 // Tempo (kg/Woche) = Regressionsgerade der Messungen der letzten 3 Wochen → Prognose fürs Gewichtsziel.
 // Gewichtstrend = exponentiell geglättetes Gewicht (10 % pro Tag, wie „The Hacker's Diet“) → filtert Wasserschwankungen.
 // Zeitabhängig: liegt die letzte Messung n Tage zurück, zählt die neue mit 1 − 0,9^n (wer selten wiegt, hinkt nicht hinterher).
@@ -24,18 +27,30 @@ import kotlin.math.abs
 const val KCAL_PER_KG = 7700.0
 const val ACTIVITY_FACTOR = 1.4
 private const val TREND_ALPHA = 0.1
+/** Unter diesem Anteil des Verbrauchs gilt ein Tag als unvollständig erfasst */
+const val MIN_LOGGED_SHARE = 0.5
 
 /** Geschätzter Verbrauch an einem Tag (null ohne Körpergewicht) */
 fun burnedOn(store: GymStore, day: Int): Double? {
     val t = timeForDay(day) // heute = jetzt, sonst 12:00
     val kg = store.weightAt(t) ?: return null
     val bmr = bmrKcalPerDay(store.profile, kg, t) ?: (22.0 * kg)
-    val training = allSessions(store).filter { dayKey(it.start) == day }.sumOf { sessionStats(store, it).kcal ?: 0 }
+    val training = allSessions(store).filter { dayKey(it.start) == day }.sumOf { activeKcal(store, it) ?: 0.0 }
     return bmr * ACTIVITY_FACTOR + training
+}
+
+/** Durchschnittliche aktive Trainings-kcal pro Tag der letzten 4 Wochen (für den Zielvorschlag) */
+fun avgTrainingKcalPerDay(store: GymStore): Double {
+    val since = System.currentTimeMillis() - 28 * 86_400_000L
+    return allSessions(store).filter { it.start >= since }.sumOf { activeKcal(store, it) ?: 0.0 } / 28.0
 }
 
 data class DayBalance(val day: Int, val eaten: Double, val burned: Double, val today: Boolean) {
     val diff: Double get() = eaten - burned
+    /** Vermutlich nicht alles eingetragen (weniger als die Hälfte des Verbrauchs) → zählt nicht in der Summe */
+    val partial: Boolean get() = !today && eaten < burned * MIN_LOGGED_SHARE
+    /** Zählt in der Summe: abgeschlossen und vollständig */
+    val counts: Boolean get() = !today && !partial
 }
 
 /** Die letzten `days` Tage (heute zuerst) mit Ernährungs-Einträgen und bekanntem Verbrauch */
@@ -112,7 +127,7 @@ fun BalanceCard(store: GymStore) {
     val trend = weightTrend(store)
     if (balances.isEmpty() && trend == null) return
     var info by remember { mutableStateOf(false) }
-    val done = balances.filter { !it.today }
+    val done = balances.filter { it.counts }
     val sum = done.sumOf { it.diff }
 
     Card(Modifier.fillMaxWidth()) {
@@ -140,14 +155,23 @@ fun BalanceCard(store: GymStore) {
                         style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(96.dp))
                     Text("${fmtKcal(b.eaten)} / ${fmtKcal(b.burned)}", style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-                    Text(if (b.today) tr("läuft", "ongoing") else fmtSignedKcal(b.diff), style = MaterialTheme.typography.labelLarge,
+                    Text(when {
+                        b.today -> tr("läuft", "ongoing")
+                        b.partial -> tr("unvollständig?", "incomplete?")
+                        else -> fmtSignedKcal(b.diff)
+                    }, style = MaterialTheme.typography.labelLarge,
                         color = when {
-                            b.today -> MaterialTheme.colorScheme.onSurfaceVariant
+                            b.today || b.partial -> MaterialTheme.colorScheme.onSurfaceVariant
                             b.diff < 0 -> DEFICIT_COLOR
                             else -> SURPLUS_COLOR
                         }, textAlign = TextAlign.End)
                 }
             }
+            if (balances.any { it.partial }) Text(
+                tr("„unvollständig?“ = weniger als die Hälfte des Verbrauchs eingetragen – zählt nicht mit.",
+                    "“incomplete?” = less than half of the expenditure logged – not counted."),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             if (balances.isEmpty()) Text(
                 tr("Trag dein Essen ein – dann siehst du hier, ob du im Defizit bist.", "Log your food – then you'll see here whether you're in a deficit."),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -181,8 +205,8 @@ fun BalanceCard(store: GymStore) {
         title = { Text(tr("Wie wird gerechnet?", "How is this calculated?")) },
         text = {
             Text(tr(
-                "Verbrauch pro Tag ≈ Grundumsatz × 1,4 (Alltag) + kcal deiner Trainings an dem Tag. Der Grundumsatz kommt aus deinem Profil (Einstellungen) und Gewicht, ohne Profil grob 22 kcal pro kg. Es zählen nur Tage, an denen du Essen eingetragen hast; heute läuft noch und zählt erst morgen mit. 7.700 kcal ≈ 1 kg Körperfett.\n\nDer Gewichtstrend glättet dein Gewicht (Wasser, Salz und Verdauung lassen es täglich um 1–2 kg schwanken). Das Tempo kommt aus deinen Messungen der letzten 3 Wochen. Alles sind Schätzungen – der Trend über Wochen ist das, was zählt.",
-                "Daily expenditure ≈ basal metabolic rate × 1.4 (daily life) + calories from your workouts that day. The metabolic rate comes from your profile (settings) and weight, roughly 22 kcal per kg without a profile. Only days with logged food count; today is still ongoing and counts from tomorrow. 7,700 kcal ≈ 1 kg of body fat.\n\nThe weight trend smooths your weight (water, salt and digestion make it vary by 1–2 kg a day). The pace comes from your weigh-ins of the last 3 weeks. All of this is an estimate – the trend over weeks is what matters."
+                "Verbrauch pro Tag ≈ Grundumsatz × 1,4 (Alltag) + kcal deiner Trainings an dem Tag (ohne den Grundumsatz, der während des Trainings ohnehin anfällt). Der Grundumsatz kommt aus deinem Profil (Einstellungen) und Gewicht, ohne Profil grob 22 kcal pro kg. Es zählen nur Tage, an denen du Essen eingetragen hast – und nur, wenn es mindestens die Hälfte des Verbrauchs ist (sonst fehlt vermutlich etwas). Heute läuft noch und zählt erst morgen mit. 7.700 kcal ≈ 1 kg Körperfett.\n\nDer Gewichtstrend glättet dein Gewicht (Wasser, Salz und Verdauung lassen es täglich um 1–2 kg schwanken). Das Tempo kommt aus deinen Messungen der letzten 3 Wochen. Alles sind Schätzungen – der Trend über Wochen ist das, was zählt.",
+                "Daily expenditure ≈ basal metabolic rate × 1.4 (daily life) + calories from your workouts that day (without the basal rate you burn during the workout anyway). The metabolic rate comes from your profile (settings) and weight, roughly 22 kcal per kg without a profile. Only days with logged food count – and only if it is at least half of the expenditure (otherwise something is probably missing). Today is still ongoing and counts from tomorrow. 7,700 kcal ≈ 1 kg of body fat.\n\nThe weight trend smooths your weight (water, salt and digestion make it vary by 1–2 kg a day). The pace comes from your weigh-ins of the last 3 weeks. All of this is an estimate – the trend over weeks is what matters."
             ))
         },
         confirmButton = { TextButton(onClick = { info = false }) { Text("OK") } }

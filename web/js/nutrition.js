@@ -9,8 +9,8 @@ import { h, icon, iconBtn, chip, dialog, textField, muted, undoToast, toast } fr
 import { nav, go, update, rerender, openDialog, closeDialog, goBack } from './nav.js';
 import { screen } from './layout.js';
 import { bmrKcalPerDay } from './stats.js';
-import { offSearch, offByBarcode, offDisplayName } from './off.js';
-import { balanceLine } from './balance.js';
+import { offSearch, offByBarcode, offDisplayName, offErrorText } from './off.js';
+import { balanceLine, avgTrainingKcalPerDay, ACTIVITY_FACTOR } from './balance.js';
 
 // ---------- Modell / Berechnungen (wie Nutrition.kt) ----------
 
@@ -41,12 +41,15 @@ export function mealTotals(items) {
   }, { kcal: 0, protein: 0 });
 }
 
-/** Vorschlag für Tagesziele (wie suggestedNutritionGoal): Eiweiß 1,8 g/kg, kcal = Grundumsatz × 1,5 − 500 */
+/**
+ * Vorschlag für Tagesziele (wie suggestedNutritionGoal): Eiweiß 1,8 g/kg, kcal = Verbrauch wie in der Bilanz
+ * (Grundumsatz × 1,4 + Ø aktive Trainings-kcal pro Tag der letzten 4 Wochen) − 500
+ */
 function suggestedGoal() {
   const kg = store.weights.at(-1)?.kg;
   if (kg == null) return null;
   const bmr = bmrKcalPerDay(store.profile, kg, Date.now()) ?? 22 * kg;
-  return { kcal: Math.max(1200, Math.round((bmr * 1.5 - 500) / 50) * 50), protein: Math.round(kg * 1.8 / 5) * 5 };
+  return { kcal: Math.max(1200, Math.round((bmr * ACTIVITY_FACTOR + avgTrainingKcalPerDay() - 500) / 50) * 50), protein: Math.round(kg * 1.8 / 5) * 5 };
 }
 
 /** Menge ändern: Nährwerte im Verhältnis (wie FoodEntry.withGrams/withFactor) */
@@ -107,6 +110,8 @@ function entryRow(e, onClick) {
 export function nutritionCard() {
   const today = dayKey(Date.now());
   const day = Math.min(nav.nutritionDay ?? today, today);
+  // Tag wechseln; heute = null (wechselt um Mitternacht mit)
+  const goTo = d => update({ nutritionDay: d >= today ? null : d });
   const entries = dayEntries(day);
   const total = totalsOf(entries);
   const goal = store.nutritionGoal;
@@ -114,9 +119,11 @@ export function nutritionCard() {
   return h('div', { class: 'card pad-m nutrition-card' },
     h('div', { class: 'row' },
       h('h3', { class: 'grow' }, tr('🍽 Ernährung', '🍽 Nutrition')),
-      iconBtn('chevronLeft', () => update({ nutritionDay: shiftDay(day, -1) }), { label: tr('Vorheriger Tag', 'Previous day'), cls: 'small' }),
-      h('b', { class: 'day-label' }, dayLabel(day)),
-      iconBtn('chevron', () => update({ nutritionDay: shiftDay(day, 1) }), { label: tr('Nächster Tag', 'Next day'), cls: day >= today ? 'small invisible' : 'small' })),
+      iconBtn('chevronLeft', () => goTo(shiftDay(day, -1)), { label: tr('Vorheriger Tag', 'Previous day'), cls: 'small' }),
+      // Datum antippen = zurück zu heute
+      day < today ? h('button', { class: 'day-label accent', onclick: () => goTo(today), 'aria-label': tr('Zu heute', 'Go to today') }, dayLabel(day))
+        : h('b', { class: 'day-label' }, dayLabel(day)),
+      iconBtn('chevron', () => goTo(shiftDay(day, 1)), { label: tr('Nächster Tag', 'Next day'), cls: day >= today ? 'small invisible' : 'small' })),
     h('button', { class: 'nutrient-bars', onclick: goalDialog },
       nutrientBar(total.kcal, goal.kcal, false),
       nutrientBar(total.protein, goal.protein, true),
@@ -141,7 +148,7 @@ export function homeNutritionCard() {
   const goal = store.nutritionGoal;
   if (!(goal.kcal > 0) && !(goal.protein > 0) && !store.foodLog.length) return null;
   const total = totalsOf(dayEntries(dayKey(Date.now())));
-  return h('button', { class: 'card pad-m nutrition-card home', onclick: () => update({ tab: 3, nutritionDay: dayKey(Date.now()) }) },
+  return h('button', { class: 'card pad-m nutrition-card home', onclick: () => update({ tab: 3, nutritionDay: null }) },
     h('small', { class: 'muted' }, tr('🍽 Heute gegessen', '🍽 Eaten today')),
     nutrientBar(total.kcal, goal.kcal, false),
     nutrientBar(total.protein, goal.protein, true),
@@ -155,6 +162,7 @@ function goalDialog() {
   const g = store.nutritionGoal;
   const st = { kcal: g.kcal > 0 ? String(g.kcal) : '', protein: g.protein > 0 ? String(g.protein) : '' };
   const sug = suggestedGoal();
+  const training = fmtKcal(avgTrainingKcalPerDay());
   const parse = () => {
     const k = st.kcal.trim() === '' ? 0 : Number(st.kcal), p = st.protein.trim() === '' ? 0 : Number(st.protein);
     return { k: Number.isInteger(k) && (k === 0 || (k >= 800 && k <= 8000)) ? k : null, p: Number.isInteger(p) && p >= 0 && p <= 500 ? p : null };
@@ -169,8 +177,8 @@ function goalDialog() {
       sug ? [
         h('p', null, tr(`Vorschlag zum Abnehmen: ${fmtKcal(sug.kcal)} kcal und ${sug.protein} g Eiweiß`,
           `Suggestion for losing weight: ${fmtKcal(sug.kcal)} kcal and ${sug.protein} g protein`)),
-        muted(tr('Verbrauch ≈ Grundumsatz × 1,5 (Alltag + Training) minus 500 kcal – das sind etwa 0,5 kg pro Woche. Eiweiß 1,8 g pro kg Körpergewicht schützt die Muskeln. Mit vollständigem Profil (Einstellungen) wird der Grundumsatz genauer.',
-          'Expenditure ≈ basal metabolic rate × 1.5 (daily life + training) minus 500 kcal – about 0.5 kg per week. Protein of 1.8 g per kg body weight protects your muscles. With a complete profile (settings) the metabolic rate is more accurate.'), 'small'),
+        muted(tr(`Verbrauch wie in „Bilanz & Trend“: Grundumsatz × 1,4 (Alltag) + deine Trainings (Ø der letzten 4 Wochen: ${training} kcal pro Tag), minus 500 kcal – das sind etwa 0,5 kg pro Woche. Eiweiß 1,8 g pro kg Körpergewicht schützt die Muskeln. Mit vollständigem Profil (Einstellungen) wird der Grundumsatz genauer.`,
+          `Expenditure as in “Balance & trend”: basal metabolic rate × 1.4 (daily life) + your workouts (average of the last 4 weeks: ${training} kcal per day), minus 500 kcal – about 0.5 kg per week. Protein of 1.8 g per kg body weight protects your muscles. With a complete profile (settings) the metabolic rate is more accurate.`), 'small'),
         h('button', { class: 'btn text', onclick: () => { st.kcal = String(sug.kcal); st.protein = String(sug.protein); rerender(); } },
           tr('Vorschlag übernehmen', 'Use suggestion')),
       ] : muted(tr('Trag im Tab „Körper“ dein Gewicht ein, dann schlägt die App passende Ziele vor.', 'Log your weight in the Body tab and the app will suggest suitable goals.'), 'small'),
@@ -347,7 +355,11 @@ export function foodPickerScreen() {
       meals.map(m => {
         const t = mealTotals(m.items);
         const other = m.slot && m.slot !== slot ? ' · ' + slotLabel(m.slot) : '';
-        return pickRow(m.name, plural(m.items.length, tr('Zutat', 'ingredient'), tr('Zutaten', 'ingredients')) + ' · ' + fmtNutrients(t.kcal, t.protein) + other,
+        // nur vorhandene Zutaten zählen; ohne Zutaten → bearbeiten statt 0 kcal eintragen
+        const count = m.items.filter(it => store.food(it.food)).length;
+        if (!count) return pickRow(m.name, tr('⚠ Keine Zutaten – antippen zum Bearbeiten', '⚠ No ingredients – tap to edit') + other,
+          () => openMealEditor(m.id), () => openMealEditor(m.id));
+        return pickRow(m.name, plural(count, tr('Zutat', 'ingredient'), tr('Zutaten', 'ingredients')) + ' · ' + fmtNutrients(t.kcal, t.protein) + other,
           () => factorDialog(m, 1, x => logMeal(m, x)), () => openMealEditor(m.id));
       }),
       meals.length ? null : muted(q.trim() ? tr('Keine Vorlage gefunden.', 'No template found.')
@@ -404,6 +416,14 @@ export function resetFoodPicker() { picker.query = ''; }
 // ---------- Vorlage bearbeiten (wie MealEditorScreen) ----------
 
 let draft = null; // { id, name, slot, items: [{ food, grams }] } – Entwurf, erst „Speichern“ übernimmt
+let draftStart = ''; // Stand beim Öffnen (JSON) → ungespeicherte Änderungen erkennen
+let leaveOk = false;  // Verlassen ohne Nachfrage (gespeichert, gelöscht oder „Verwerfen“ bestätigt)
+const draftKey = d => JSON.stringify([d.name.trim(), d.slot ?? null, d.items]);
+function newDraft(m, slot) {
+  draft = { id: m?.id ?? 0, name: m?.name ?? '', slot: m ? m.slot ?? null : slot, items: m ? m.items.map(it => ({ ...it })) : [] };
+  draftStart = draftKey(draft);
+  leaveOk = false;
+}
 const ingredientUi = { query: '', cat: null };
 
 /** Zuletzt benutzte Lebensmittel: aus dem Tagebuch (neueste zuerst), danach Zutaten der zuletzt angelegten Vorlagen (wie recentFoods) */
@@ -419,8 +439,7 @@ let ingredientMode = 'meal';
 /** Editor öffnen: id 0 = neue Vorlage (mit Mahlzeit `slot`) */
 function openMealEditor(id, slot = null) {
   ingredientMode = 'meal';
-  const m = id ? store.meal(id) : null;
-  draft = { id: m?.id ?? 0, name: m?.name ?? '', slot: m ? m.slot ?? null : slot, items: m ? m.items.map(it => ({ ...it })) : [] };
+  newDraft(id ? store.meal(id) : null, slot);
   go({ mealEdit: id || 0 });
 }
 
@@ -428,19 +447,25 @@ const addIngredient = f => amountDialog(f, f.portion ?? 100, tr('Hinzufügen', '
 
 /** Seite „Zutat wählen“: alle angelegten Lebensmittel, ✎ = Nährwerte ändern, runder ＋ = neues Lebensmittel (wie IngredientPage) */
 // Online-Suche (Open Food Facts): Ergebnis gehört zu off.query; ändert sich der Suchbegriff, wird es ausgeblendet
-const off = { query: null, results: [], loading: false, error: null, detail: false };
-const noConnection = () => tr('Keine Verbindung zu Open Food Facts. Bist du online?', 'No connection to Open Food Facts. Are you online?');
+// gen: wird beim Schließen der Seite bzw. „Abbrechen“ hochgezählt → Antworten älterer Abfragen werden verworfen
+const off = { query: null, results: [], loading: false, error: null, detail: false, gen: 0 };
 
 async function searchOnline(q) {
   q = q.trim();
   if (!q || off.loading) return;
   document.activeElement?.blur(); // Tastatur zu, damit die Treffer sichtbar sind
+  const gen = off.gen;
   Object.assign(off, { query: q, results: [], loading: true, error: null });
   rerender();
-  try { off.results = await offSearch(q); } catch (e) { console.warn('Open Food Facts', e); off.error = noConnection(); }
-  off.loading = false;
+  let results = [], error = null;
+  try { results = await offSearch(q); } catch (e) { console.warn('Open Food Facts', e); error = offErrorText(e); }
+  if (gen !== off.gen) return; // Seite inzwischen geschlossen
+  Object.assign(off, { results, error, loading: false });
   rerender();
 }
+
+/** Laden eines Treffers abbrechen (Knopf im Lade-Schleier) */
+function cancelDetail() { off.gen++; off.detail = false; rerender(); }
 
 /** Gibt es die EAN schon als Lebensmittel, direkt dieses nehmen – sonst Dialog vorausgefüllt */
 function useProduct(p, pick) {
@@ -452,10 +477,12 @@ function useProduct(p, pick) {
 /** Suchtreffer: genaue Werte (inkl. Portion, Marke) über die EAN nachladen; klappt das nicht, Werte aus der Liste */
 async function takeProduct(p, pick) {
   if (p.code && store.foods.some(f => f.barcode === p.code)) { useProduct(p, pick); return; }
+  const gen = off.gen;
   off.detail = true;
   rerender();
   let full = null;
   try { full = await offByBarcode(p.code); } catch (e) { console.warn('Open Food Facts', e); }
+  if (gen !== off.gen) return; // abgebrochen oder Seite verlassen → nichts mehr öffnen
   off.detail = false;
   rerender();
   useProduct(full ?? p, pick);
@@ -474,15 +501,20 @@ function barcodeDialog(pick) {
     st.loading = true; st.message = null; st.unknown = false; rerender();
     try {
       const p = await offByBarcode(st.code);
+      if (nav.dialog !== render) return; // Dialog inzwischen geschlossen
       st.loading = false;
       if (p) { closeDialog(); useProduct(p, pick); return; }
       st.unknown = true;
       st.message = tr(`${st.code} ist nicht in Open Food Facts (oder ohne Nährwerte). Leg das Lebensmittel selbst an – mit diesem Barcode findet der nächste Scan es sofort.`,
         `${st.code} is not in Open Food Facts (or has no nutrition data). Create the food yourself – with this barcode the next scan finds it right away.`);
-    } catch (e) { console.warn('Open Food Facts', e); st.loading = false; st.message = noConnection(); }
+    } catch (e) {
+      console.warn('Open Food Facts', e);
+      if (nav.dialog !== render) return;
+      st.loading = false; st.message = offErrorText(e);
+    }
     rerender();
   };
-  openDialog(() => dialog(tr('Barcode eingeben', 'Enter barcode'), [
+  const render = () => dialog(tr('Barcode eingeben', 'Enter barcode'), [
     textField({ id: 'ean', label: tr('EAN (Zahl unter dem Strichcode)', 'EAN (number below the barcode)'), value: st.code, inputmode: 'numeric',
       oninput: v => { st.code = v.replace(/\D/g, '').slice(0, 14); st.message = null; rerender(); }, onenter: lookup }),
     st.loading ? muted(tr('Suche läuft …', 'Searching …')) : null,
@@ -492,7 +524,8 @@ function barcodeDialog(pick) {
     st.unknown
       ? { label: tr('Selbst anlegen', 'Create it'), onClick: () => { closeDialog(); foodDialog(null, pick, '', { code: st.code, name: '', brand: null, kcal: null, protein: null, serving: null }); } }
       : { label: tr('Suchen', 'Search'), disabled: st.code.length < 8 || st.loading, onClick: lookup },
-  ], closeDialog));
+  ], closeDialog);
+  openDialog(render);
 }
 
 /** Abschnitt „🌍 Open Food Facts“ unter den eigenen Lebensmitteln (nur mit Suchbegriff, Abfrage erst auf Knopfdruck) */
@@ -548,7 +581,9 @@ export function ingredientScreen() {
       foods.length || q.trim() ? null : muted(tr('Noch keine Zutaten. Tippe unten rechts auf ＋ und leg ein Lebensmittel mit den Nährwerten pro 100 g von der Packung an.',
         'No ingredients yet. Tap ＋ at the bottom right and create a food with the nutrition per 100 g from the package.')),
       offSection(q, pick),
-      off.detail ? h('div', { class: 'loading-veil' }, h('span', null, tr('Lade Nährwerte …', 'Loading nutrition …'))) : null),
+      off.detail ? h('div', { class: 'loading-veil' }, h('div', { class: 'veil-box' },
+        h('span', null, tr('Lade Nährwerte …', 'Loading nutrition …')),
+        h('button', { class: 'btn text', onclick: cancelDetail }, tr('Abbrechen', 'Cancel')))) : null),
     // Name aus der Suche vorbelegen, danach direkt als Zutat übernehmen
     fab: roundAdd(() => foodDialog(null, pick, q.trim(), null, cat), tr('Neues Lebensmittel', 'New food')),
   });
@@ -564,25 +599,28 @@ function closeIngredients(then = null) {
 export function ingredientsClosed() {
   ingredientUi.query = '';
   ingredientUi.cat = null;
-  Object.assign(off, { query: null, results: [], loading: false, error: null, detail: false });
+  Object.assign(off, { query: null, results: [], loading: false, error: null, detail: false, gen: off.gen + 1 });
   const fn = afterClose;
   afterClose = null;
   fn?.();
 }
 
 export function mealEditorScreen() {
-  if (!draft) { const m = store.meal(nav.mealEdit); draft = { id: m?.id ?? 0, name: m?.name ?? '', slot: m?.slot ?? null, items: m ? m.items.map(it => ({ ...it })) : [] }; }
+  if (!draft) newDraft(store.meal(nav.mealEdit), null);
   const original = draft.id ? store.meal(draft.id) : null;
   const total = mealTotals(draft.items);
-  const canSave = draft.items.length > 0; // Name wird beim Speichern geprüft (kein Neuzeichnen je Buchstabe)
-  const close = () => { draft = null; goBack(); };
+  // gelöschte Lebensmittel werden beim Speichern entfernt
+  const validItems = draft.items.filter(it => store.food(it.food));
+  const canSave = validItems.length > 0; // Name wird beim Speichern geprüft (kein Neuzeichnen je Buchstabe)
+  const close = () => goBack(); // fragt bei Änderungen nach (mealDraftCanLeave)
+  const closeNow = () => { leaveOk = true; goBack(); };
   return screen({
     title: original ? tr('Vorlage bearbeiten', 'Edit template') : tr('Neue Vorlage', 'New template'),
     back: true, onBack: close, key: 'meal-editor',
     actions: original ? [iconBtn('delete', () => {
       const r = store.deleteMeal(original.id);
       if (r) undoToast(tr('Vorlage gelöscht', 'Template deleted'), () => store.restoreMeal(r));
-      close();
+      closeNow();
     }, { label: tr('Löschen', 'Delete') })] : [],
     content: h('div', { class: 'stack pad' },
       textField({ id: 'meal-name', label: tr('Name der Mahlzeit', 'Meal name'), value: draft.name, oninput: v => { draft.name = v; } }),
@@ -603,11 +641,22 @@ export function mealEditorScreen() {
       h('button', { class: 'btn outline grow', onclick: close }, tr('Abbrechen', 'Cancel')),
       h('button', { class: 'btn grow', disabled: !canSave, onclick: () => {
         if (!draft.name.trim()) { toast(tr('Bitte einen Namen eingeben.', 'Please enter a name.')); document.getElementById('meal-name')?.focus(); return; }
-        store.saveMeal({ id: draft.id, name: draft.name.trim(), items: draft.items, ...(draft.slot ? { slot: draft.slot } : {}) });
-        close();
+        store.saveMeal({ id: draft.id, name: draft.name.trim(), items: validItems, ...(draft.slot ? { slot: draft.slot } : {}) });
+        closeNow();
       } }, tr('Speichern', 'Save'))),
   });
 }
 
-/** Zurück-Geste aus dem Editor: Entwurf verwerfen (app.js) */
-export function resetMealDraft() { draft = null; }
+/**
+ * Zurück aus dem Editor (app.js): ohne Änderungen bzw. nach Speichern sofort (Entwurf verwerfen, true),
+ * sonst Nachfrage „Änderungen verwerfen?“ und false (Zurück wird abgefangen).
+ */
+export function mealDraftCanLeave() {
+  if (leaveOk || !draft || draftKey(draft) === draftStart) { draft = null; leaveOk = false; return true; }
+  openDialog(() => dialog(tr('Änderungen verwerfen?', 'Discard changes?'),
+    h('p', null, tr('Die Vorlage wurde noch nicht gespeichert.', 'The template hasn’t been saved yet.')), [
+      { label: tr('Weiter bearbeiten', 'Keep editing'), onClick: closeDialog },
+      { label: tr('Verwerfen', 'Discard'), danger: true, onClick: () => { closeDialog(); leaveOk = true; goBack(); } },
+    ], closeDialog));
+  return false;
+}

@@ -893,14 +893,18 @@ class GymStore(context: Context) {
         return saved
     }
 
-    /** Gelöschtes Lebensmittel + Stand der Vorlagen davor (für „Rückgängig“) */
-    class FoodSnapshot(val food: Food, val index: Int, val meals: List<Meal>)
+    /**
+     * Gelöschtes Lebensmittel + die daraus entfernten Zutaten (Vorlage, Position, Zutat) für „Rückgängig“ –
+     * nur diese werden wieder eingefügt, spätere Änderungen an den Vorlagen bleiben erhalten.
+     */
+    class FoodSnapshot(val food: Food, val index: Int, val removed: List<Triple<Long, Int, MealItem>>)
 
     /** Löscht das Lebensmittel und entfernt es aus allen Vorlagen. Tagebuch-Einträge bleiben (eigene Kopie). */
     fun deleteFood(id: Long): FoodSnapshot? {
         val i = foods.indexOfFirst { it.id == id }
         if (i < 0) return null
-        val snap = FoodSnapshot(foods[i], i, meals.toList())
+        val removed = meals.flatMap { m -> m.items.withIndex().filter { it.value.food == id }.map { Triple(m.id, it.index, it.value) } }
+        val snap = FoodSnapshot(foods[i], i, removed)
         foods.removeAt(i)
         for (m in meals.indices) if (meals[m].items.any { it.food == id }) meals[m] = meals[m].copy(items = meals[m].items.filter { it.food != id })
         save()
@@ -909,7 +913,14 @@ class GymStore(context: Context) {
 
     fun restoreFood(s: FoodSnapshot) {
         if (foods.none { it.id == s.food.id }) foods.add(s.index.coerceIn(0, foods.size), s.food)
-        meals.clear(); meals.addAll(s.meals)
+        // Zutaten in aufsteigender Position wieder einsetzen (gelöschte Vorlagen bleiben gelöscht)
+        for ((mealId, pos, item) in s.removed.sortedBy { it.second }) {
+            val m = meals.indexOfFirst { it.id == mealId }
+            if (m < 0) continue
+            val items = meals[m].items.toMutableList()
+            items.add(pos.coerceIn(0, items.size), item)
+            meals[m] = meals[m].copy(items = items)
+        }
         save()
     }
 

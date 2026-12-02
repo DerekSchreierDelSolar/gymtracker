@@ -1,18 +1,20 @@
 // Bilanz & Gewichtstrend – entspricht Balance.kt.
-// Bilanz eines Tages = gegessen − geschätzter Verbrauch (Grundumsatz × 1,4 + kcal der Trainings des Tages).
-// Nur Tage mit Einträgen zählen; heute läuft noch → nicht in der Summe. 7.700 kcal ≈ 1 kg.
+// Bilanz eines Tages = gegessen − geschätzter Verbrauch (Grundumsatz × 1,4 + aktive kcal der Trainings des Tages, activeKcal).
+// Nur Tage mit Einträgen zählen; heute läuft noch → nicht in der Summe; unter der Hälfte des Verbrauchs = unvollständig
+// erfasst (partial), zählt auch nicht. 7.700 kcal ≈ 1 kg. Zielvorschlag (nutrition.js) nutzt denselben Verbrauch.
 // Trend = zeitabhängig geglättetes Gewicht (10 % pro Tag), Tempo = Regressionsgerade der Messungen der letzten 3 Wochen.
 
 import { store } from './store.js';
 import { tr, fmtKcal, fmtKg, fmtDate, fmtShortDate, plural, dayKey } from './core.js';
 import { h, iconBtn, dialog, muted } from './ui.js';
 import { openDialog, closeDialog } from './nav.js';
-import { allSessions, sessionStats, bmrKcalPerDay, weekdayOf, weekdayShort } from './stats.js';
+import { allSessions, activeKcal, bmrKcalPerDay, weekdayOf, weekdayShort } from './stats.js';
 import { goalProgress } from './goals.js';
 import { dayEntries, totalsOf, timeForDay, shiftDay } from './nutrition.js';
 
 export const KCAL_PER_KG = 7700;
-const ACTIVITY_FACTOR = 1.4;
+export const ACTIVITY_FACTOR = 1.4;
+const MIN_LOGGED_SHARE = 0.5; // darunter gilt ein Tag als unvollständig erfasst
 const TREND_ALPHA = 0.1;
 const DAY = 86400000;
 
@@ -22,11 +24,17 @@ function burnedOn(day) {
   const kg = store.weightAt(t);
   if (kg == null) return null;
   const bmr = bmrKcalPerDay(store.profile, kg, t) ?? 22 * kg;
-  const training = allSessions(store).filter(s => dayKey(s.start) === day).reduce((a, s) => a + (sessionStats(store, s).kcal ?? 0), 0);
+  const training = allSessions(store).filter(s => dayKey(s.start) === day).reduce((a, s) => a + (activeKcal(store, s) ?? 0), 0);
   return bmr * ACTIVITY_FACTOR + training;
 }
 
-/** Die letzten `days` Tage (heute zuerst) mit Einträgen und bekanntem Verbrauch: { day, eaten, burned, today, diff } */
+/** Ø aktive Trainings-kcal pro Tag der letzten 4 Wochen (Zielvorschlag, wie avgTrainingKcalPerDay) */
+export function avgTrainingKcalPerDay() {
+  const since = Date.now() - 28 * DAY;
+  return allSessions(store).filter(s => s.start >= since).reduce((a, s) => a + (activeKcal(store, s) ?? 0), 0) / 28;
+}
+
+/** Die letzten `days` Tage (heute zuerst) mit Einträgen und bekanntem Verbrauch: { day, eaten, burned, today, diff, partial, counts } */
 export function recentBalances(days = 7) {
   const today = dayKey(Date.now());
   const out = [];
@@ -37,7 +45,8 @@ export function recentBalances(days = 7) {
     const burned = burnedOn(day);
     if (burned == null) continue;
     const eaten = totalsOf(entries).kcal;
-    out.push({ day, eaten, burned, today: day === today, diff: eaten - burned });
+    const isToday = day === today, partial = !isToday && eaten < burned * MIN_LOGGED_SHARE;
+    out.push({ day, eaten, burned, today: isToday, diff: eaten - burned, partial, counts: !isToday && !partial });
   }
   return out;
 }
@@ -84,7 +93,7 @@ export function fmtSignedKg(kg) {
 
 /** Zeile für die Startseiten-Karte (null ohne abgeschlossenen erfassten Tag) */
 export function balanceLine() {
-  const done = recentBalances().filter(b => !b.today);
+  const done = recentBalances().filter(b => b.counts);
   if (!done.length) return null;
   const sum = done.reduce((a, b) => a + b.diff, 0);
   return h('small', { class: sum < 0 ? 'deficit' : 'surplus' },
@@ -94,8 +103,8 @@ export function balanceLine() {
 function infoDialog() {
   openDialog(() => dialog(tr('Wie wird gerechnet?', 'How is this calculated?'),
     h('p', { class: 'pre-line' }, tr(
-      'Verbrauch pro Tag ≈ Grundumsatz × 1,4 (Alltag) + kcal deiner Trainings an dem Tag. Der Grundumsatz kommt aus deinem Profil (Einstellungen) und Gewicht, ohne Profil grob 22 kcal pro kg. Es zählen nur Tage, an denen du Essen eingetragen hast; heute läuft noch und zählt erst morgen mit. 7.700 kcal ≈ 1 kg Körperfett.\n\nDer Gewichtstrend glättet dein Gewicht (Wasser, Salz und Verdauung lassen es täglich um 1–2 kg schwanken). Das Tempo kommt aus deinen Messungen der letzten 3 Wochen. Alles sind Schätzungen – der Trend über Wochen ist das, was zählt.',
-      'Daily expenditure ≈ basal metabolic rate × 1.4 (daily life) + calories from your workouts that day. The metabolic rate comes from your profile (settings) and weight, roughly 22 kcal per kg without a profile. Only days with logged food count; today is still ongoing and counts from tomorrow. 7,700 kcal ≈ 1 kg of body fat.\n\nThe weight trend smooths your weight (water, salt and digestion make it vary by 1–2 kg a day). The pace comes from your weigh-ins of the last 3 weeks. All of this is an estimate – the trend over weeks is what matters.')),
+      'Verbrauch pro Tag ≈ Grundumsatz × 1,4 (Alltag) + kcal deiner Trainings an dem Tag (ohne den Grundumsatz, der während des Trainings ohnehin anfällt). Der Grundumsatz kommt aus deinem Profil (Einstellungen) und Gewicht, ohne Profil grob 22 kcal pro kg. Es zählen nur Tage, an denen du Essen eingetragen hast – und nur, wenn es mindestens die Hälfte des Verbrauchs ist (sonst fehlt vermutlich etwas). Heute läuft noch und zählt erst morgen mit. 7.700 kcal ≈ 1 kg Körperfett.\n\nDer Gewichtstrend glättet dein Gewicht (Wasser, Salz und Verdauung lassen es täglich um 1–2 kg schwanken). Das Tempo kommt aus deinen Messungen der letzten 3 Wochen. Alles sind Schätzungen – der Trend über Wochen ist das, was zählt.',
+      'Daily expenditure ≈ basal metabolic rate × 1.4 (daily life) + calories from your workouts that day (without the basal rate you burn during the workout anyway). The metabolic rate comes from your profile (settings) and weight, roughly 22 kcal per kg without a profile. Only days with logged food count – and only if it is at least half of the expenditure (otherwise something is probably missing). Today is still ongoing and counts from tomorrow. 7,700 kcal ≈ 1 kg of body fat.\n\nThe weight trend smooths your weight (water, salt and digestion make it vary by 1–2 kg a day). The pace comes from your weigh-ins of the last 3 weeks. All of this is an estimate – the trend over weeks is what matters.')),
     [{ label: 'OK', onClick: closeDialog }], closeDialog));
 }
 
@@ -104,7 +113,7 @@ export function balanceCard() {
   const balances = recentBalances();
   const trend = weightTrend();
   if (!balances.length && !trend) return null;
-  const done = balances.filter(b => !b.today);
+  const done = balances.filter(b => b.counts);
   const sum = done.reduce((a, b) => a + b.diff, 0);
   const daysText = plural(done.length, tr('Tag', 'day'), tr('Tage', 'days'));
   const kgR = Math.round((trend?.trend ?? 0) * 10) / 10;
@@ -119,7 +128,10 @@ export function balanceCard() {
     balances.map(b => h('div', { class: 'balance-row' },
       h('span', { class: 'balance-day' }, b.today ? tr('Heute', 'Today') : weekdayShort(weekdayOf(timeForDay(b.day))) + ' ' + fmtShortDate(timeForDay(b.day))),
       h('small', { class: 'muted grow' }, `${fmtKcal(b.eaten)} / ${fmtKcal(b.burned)}`),
-      h('b', { class: b.today ? 'muted' : b.diff < 0 ? 'deficit' : 'surplus' }, b.today ? tr('läuft', 'ongoing') : fmtSignedKcal(b.diff)))),
+      h('b', { class: b.today || b.partial ? 'muted' : b.diff < 0 ? 'deficit' : 'surplus' },
+        b.today ? tr('läuft', 'ongoing') : b.partial ? tr('unvollständig?', 'incomplete?') : fmtSignedKcal(b.diff)))),
+    balances.some(b => b.partial) ? muted(tr('„unvollständig?“ = weniger als die Hälfte des Verbrauchs eingetragen – zählt nicht mit.',
+      '“incomplete?” = less than half of the expenditure logged – not counted.'), 'small') : null,
     balances.length ? null : muted(tr('Trag dein Essen ein – dann siehst du hier, ob du im Defizit bist.', 'Log your food – then you\'ll see here whether you\'re in a deficit.'), 'small'),
     trend ? [
       h('hr', { class: 'card-divider' }),

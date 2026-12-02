@@ -24,7 +24,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.runInterruptible
 
 // ---------- Ernährung: Oberfläche (Modell in Nutrition.kt) ----------
 // NutritionCard (Tab „Körper“, oben): Tag wählen, Balken kcal/Eiweiß, Einträge nach Mahlzeit, „+“ je Mahlzeit.
@@ -33,6 +33,21 @@ import kotlinx.coroutines.withContext
 
 private val OVER_COLOR = Color(0xFFE53935)
 private val PROTEIN_COLOR = Color(0xFF43A047)
+
+/**
+ * Heutiger Tag (dayKey), der sich um Mitternacht von selbst weiterschaltet – sonst bliebe eine über Nacht offene App
+ * auf „gestern“ stehen. delay läuft auch im Hintergrund; die Anzeige aktualisiert sich beim nächsten Zeichnen.
+ */
+@Composable
+fun rememberToday(): Int {
+    var today by remember { mutableIntStateOf(dayKey(System.currentTimeMillis())) }
+    LaunchedEffect(today) {
+        val next = timeForDay(shiftDay(today, 1)) - 12 * 3_600_000L // Mitternacht (timeForDay liefert 12:00)
+        kotlinx.coroutines.delay((next - System.currentTimeMillis()).coerceAtLeast(0L) + 1_000L)
+        today = dayKey(System.currentTimeMillis())
+    }
+    return today
+}
 
 /** „Heute“, „Gestern“ oder Datum */
 fun dayLabel(day: Int): String {
@@ -89,10 +104,15 @@ private fun NutrientBar(value: Double, goal: Int, protein: Boolean) {
     }
 }
 
-/** Karte „Ernährung“ im Tab Körper. onAdd(Tag, Mahlzeit) öffnet den Bildschirm zum Hinzufügen. */
+/**
+ * Karte „Ernährung“ im Tab Körper. selectedDay = null → heute (wechselt um Mitternacht mit), onDay(null) = zurück zu heute.
+ * onAdd(Tag, Mahlzeit) öffnet den Bildschirm zum Hinzufügen.
+ */
 @Composable
-fun NutritionCard(store: GymStore, day: Int, onDay: (Int) -> Unit, onAdd: (Int, MealSlot) -> Unit) {
-    val today = dayKey(System.currentTimeMillis())
+fun NutritionCard(store: GymStore, selectedDay: Int?, onDay: (Int?) -> Unit, onAdd: (Int, MealSlot) -> Unit) {
+    val today = rememberToday()
+    val day = (selectedDay ?: today).coerceAtMost(today)
+    val goTo: (Int) -> Unit = { d -> onDay(if (d >= today) null else d) }
     var editGoal by remember { mutableStateOf(false) }
     var editEntry by remember { mutableStateOf<FoodEntry?>(null) }
     val entries = dayEntries(store, day)
@@ -104,9 +124,12 @@ fun NutritionCard(store: GymStore, day: Int, onDay: (Int) -> Unit, onAdd: (Int, 
             // Kopf: Titel + Tag wechseln (keine Zukunft)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(tr("🍽 Ernährung", "🍽 Nutrition"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                IconButton(onClick = { onDay(shiftDay(day, -1)) }) { AppIcon(Ico.CHEVRON, Modifier.size(20.dp).rotate(180f)) }
-                Text(dayLabel(day), style = MaterialTheme.typography.labelLarge)
-                IconButton(onClick = { onDay(shiftDay(day, 1)) }, enabled = day < today) {
+                IconButton(onClick = { goTo(shiftDay(day, -1)) }) { AppIcon(Ico.CHEVRON, Modifier.size(20.dp).rotate(180f)) }
+                // Datum antippen = zurück zu heute
+                Text(dayLabel(day), style = MaterialTheme.typography.labelLarge,
+                    color = if (day < today) MaterialTheme.colorScheme.primary else LocalContentColor.current,
+                    modifier = Modifier.clip(MaterialTheme.shapes.small).clickable(enabled = day < today) { onDay(null) }.padding(4.dp))
+                IconButton(onClick = { goTo(shiftDay(day, 1)) }, enabled = day < today) {
                     AppIcon(Ico.CHEVRON, Modifier.size(20.dp), tint = if (day < today) LocalContentColor.current else Color.Transparent)
                 }
             }
@@ -167,7 +190,7 @@ private fun EntryRow(e: FoodEntry, onClick: () -> Unit) {
 /** Kompakte Karte auf der Startseite (nur, wenn Ernährung genutzt wird). Antippen → Tab Körper. */
 @Composable
 fun HomeNutritionCard(store: GymStore, onOpen: () -> Unit) {
-    val total = totalsOf(dayEntries(store, dayKey(System.currentTimeMillis())))
+    val total = totalsOf(dayEntries(store, rememberToday()))
     val goal = store.nutritionGoal
     Card(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(onClick = onOpen)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -176,7 +199,7 @@ fun HomeNutritionCard(store: GymStore, onOpen: () -> Unit) {
             NutrientBar(total.kcal, goal.kcal, protein = false)
             NutrientBar(total.protein, goal.protein, protein = true)
             // Bilanz der letzten 7 Tage (Balance.kt), sobald ein abgeschlossener Tag erfasst ist
-            val done = recentBalances(store).filter { !it.today }
+            val done = recentBalances(store).filter { it.counts }
             if (done.isNotEmpty()) {
                 val sum = done.sumOf { it.diff }
                 Text(
@@ -201,6 +224,7 @@ fun NutritionGoalDialog(store: GymStore, onDismiss: () -> Unit) {
     val k = kcal.trim().ifEmpty { "0" }.toIntOrNull()?.takeIf { it == 0 || it in 800..8000 }
     val p = protein.trim().ifEmpty { "0" }.toIntOrNull()?.takeIf { it in 0..500 }
     val suggestion = suggestedNutritionGoal(store)
+    val training = fmtKcal(avgTrainingKcalPerDay(store))
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(tr("Tagesziele", "Daily goals")) },
@@ -219,8 +243,8 @@ fun NutritionGoalDialog(store: GymStore, onDismiss: () -> Unit) {
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Text(
-                        tr("Verbrauch ≈ Grundumsatz × 1,5 (Alltag + Training) minus 500 kcal – das sind etwa 0,5 kg pro Woche. Eiweiß 1,8 g pro kg Körpergewicht schützt die Muskeln. Mit vollständigem Profil (Einstellungen) wird der Grundumsatz genauer.",
-                            "Expenditure ≈ basal metabolic rate × 1.5 (daily life + training) minus 500 kcal – about 0.5 kg per week. Protein of 1.8 g per kg body weight protects your muscles. With a complete profile (settings) the metabolic rate is more accurate."),
+                        tr("Verbrauch wie in „Bilanz & Trend“: Grundumsatz × 1,4 (Alltag) + deine Trainings (Ø der letzten 4 Wochen: $training kcal pro Tag), minus 500 kcal – das sind etwa 0,5 kg pro Woche. Eiweiß 1,8 g pro kg Körpergewicht schützt die Muskeln. Mit vollständigem Profil (Einstellungen) wird der Grundumsatz genauer.",
+                            "Expenditure as in “Balance & trend”: basal metabolic rate × 1.4 (daily life) + your workouts (average of the last 4 weeks: $training kcal per day), minus 500 kcal – about 0.5 kg per week. Protein of 1.8 g per kg body weight protects your muscles. With a complete profile (settings) the metabolic rate is more accurate."),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     TextButton(onClick = { kcal = suggestion.kcal.toString(); protein = suggestion.protein.toString() }) {
@@ -552,8 +576,13 @@ fun FoodPickerScreen(
             items(meals, key = { it.id }) { m ->
                 val t = mealTotals(store, m.items)
                 val other = m.slot?.takeIf { it != slot }?.let { " · ${it.label}" } ?: ""
-                PickRow(
-                    m.name, plural(m.items.size, tr("Zutat", "ingredient"), tr("Zutaten", "ingredients")) + " · " + fmtNutrients(t.kcal, t.protein) + other,
+                // nur noch vorhandene Zutaten zählen; ohne Zutaten (alle Lebensmittel gelöscht) → bearbeiten statt 0 kcal eintragen
+                val count = m.items.count { store.food(it.food) != null }
+                if (count == 0) PickRow(
+                    m.name, tr("⚠ Keine Zutaten – antippen zum Bearbeiten", "⚠ No ingredients – tap to edit") + other,
+                    onClick = { onEditMeal(m.id) }, onEdit = { onEditMeal(m.id) }
+                ) else PickRow(
+                    m.name, plural(count, tr("Zutat", "ingredient"), tr("Zutaten", "ingredients")) + " · " + fmtNutrients(t.kcal, t.protein) + other,
                     onClick = { factorFor = m to 1.0 }, onEdit = { onEditMeal(m.id) }
                 )
             }
@@ -635,28 +664,48 @@ private fun QuickEntryDialog(onConfirm: (String, Nutrients) -> Unit, onDismiss: 
 
 // ---------- Vorlage bearbeiten ----------
 
+/** Zutaten als flache Liste speichern (übersteht Drehen und das Beenden der App, z. B. während der Kamera-Scanner offen ist) */
+// als Text „id:gramm;…“ (eine leere Liste würde sonst beim Wiederherstellen verworfen → wieder der alte Stand)
+private val MealItemsSaver = androidx.compose.runtime.saveable.Saver<List<MealItem>, String>(
+    save = { list -> "v1;" + list.joinToString(";") { "${it.food}:${it.grams}" } },
+    restore = { s ->
+        s.removePrefix("v1;").split(';').filter { it.isNotEmpty() }.mapNotNull { p ->
+            val (id, g) = p.split(':').takeIf { it.size == 2 } ?: return@mapNotNull null
+            MealItem(id.toLongOrNull() ?: return@mapNotNull null, g.toDoubleOrNull() ?: return@mapNotNull null)
+        }
+    }
+)
+
 /** Vorlage anlegen/bearbeiten (mealId 0 = neu, dann mit Mahlzeit `defaultSlot`). „Zutat hinzufügen“ öffnet eine eigene Seite. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MealEditorScreen(store: GymStore, mealId: Long, defaultSlot: MealSlot?, onBack: () -> Unit) {
     val original = store.meal(mealId)
+    val startSlot = (if (original != null) original.slot else defaultSlot)?.name
     var name by rememberSaveable { mutableStateOf(original?.name ?: "") }
-    var slotName by rememberSaveable { mutableStateOf((if (original != null) original.slot else defaultSlot)?.name) }
-    val items = remember { mutableStateListOf<MealItem>().apply { original?.let { addAll(it.items) } } }
+    var slotName by rememberSaveable { mutableStateOf(startSlot) }
+    var items by rememberSaveable(stateSaver = MealItemsSaver) { mutableStateOf(original?.items ?: emptyList()) }
     var picking by rememberSaveable { mutableStateOf(false) }
-    var amountFor by remember { mutableStateOf<Pair<Food, Int>?>(null) } // Lebensmittel + Index (-1 = neue Zutat)
+    // Mengen-Dialog: Lebensmittel-ID + Index (-1 = neue Zutat)
+    var amountFood by rememberSaveable { mutableStateOf<Long?>(null) }
+    var amountIndex by rememberSaveable { mutableIntStateOf(-1) }
+    var confirmLeave by remember { mutableStateOf(false) }
     val total = mealTotals(store, items)
-    val canSave = name.isNotBlank() && items.isNotEmpty()
+    // gelöschte Lebensmittel werden beim Speichern entfernt
+    val validItems = items.filter { store.food(it.food) != null }
+    val canSave = name.isNotBlank() && validItems.isNotEmpty()
+    val dirty = name.trim() != (original?.name ?: "") || slotName != startSlot || items != (original?.items ?: emptyList<MealItem>())
+    val leave = { if (dirty) confirmLeave = true else onBack() }
 
-    // Seite „Zutat wählen“ liegt über dem Editor; Zurück schließt nur sie (dieser BackHandler hat Vorrang vor dem in GymApp)
-    BackHandler(enabled = picking) { picking = false }
+    // Zurück: erst die Seite „Zutat wählen“ schließen, sonst bei Änderungen nachfragen (Vorrang vor dem BackHandler in GymApp)
+    BackHandler { if (picking) picking = false else leave() }
     if (picking) {
-        IngredientPage(store, onPick = { picking = false; amountFor = it to -1 }, onBack = { picking = false })
+        IngredientPage(store, onPick = { picking = false; amountFood = it.id; amountIndex = -1 }, onBack = { picking = false })
     } else Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(if (original == null) tr("Neue Vorlage", "New template") else tr("Vorlage bearbeiten", "Edit template")) },
-                navigationIcon = { IconAction(Ico.BACK, onClick = onBack) },
+                navigationIcon = { IconAction(Ico.BACK, onClick = leave) },
                 actions = {
                     if (original != null) IconAction(Ico.DELETE, onClick = {
                         store.deleteMeal(original.id)?.let { (m, i) -> Undo.show(tr("Vorlage gelöscht", "Template deleted")) { store.restoreMeal(m, i) } }
@@ -668,9 +717,9 @@ fun MealEditorScreen(store: GymStore, mealId: Long, defaultSlot: MealSlot?, onBa
         bottomBar = {
             Surface(tonalElevation = 3.dp) {
                 Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = onBack, modifier = Modifier.weight(1f)) { Text(tr("Abbrechen", "Cancel")) }
+                    OutlinedButton(onClick = leave, modifier = Modifier.weight(1f)) { Text(tr("Abbrechen", "Cancel")) }
                     Button(enabled = canSave, onClick = {
-                        store.saveMeal(Meal(original?.id ?: 0L, name.trim(), items.toList(), MealSlot.parse(slotName)))
+                        store.saveMeal(Meal(original?.id ?: 0L, name.trim(), validItems, MealSlot.parse(slotName)))
                         onBack()
                     }, modifier = Modifier.weight(1f)) { Text(tr("Speichern", "Save")) }
                 }
@@ -699,7 +748,7 @@ fun MealEditorScreen(store: GymStore, mealId: Long, defaultSlot: MealSlot?, onBa
                 val it = items[i]
                 val f = store.food(it.food)
                 Row(
-                    Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(enabled = f != null) { f?.let { amountFor = it to i } }.padding(start = 4.dp),
+                    Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(enabled = f != null) { amountFood = it.food; amountIndex = i }.padding(start = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(Modifier.weight(1f)) {
@@ -707,7 +756,7 @@ fun MealEditorScreen(store: GymStore, mealId: Long, defaultSlot: MealSlot?, onBa
                         Text("${fmtW(it.grams)} g" + (f?.let { food -> " · " + fmtNutrients(food.kcalFor(it.grams), food.proteinFor(it.grams)) } ?: ""),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    IconAction(Ico.CLOSE, onClick = { items.removeAt(i) }, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    IconAction(Ico.CLOSE, onClick = { items = items.filterIndexed { j, _ -> j != i } }, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             item {
@@ -718,14 +767,24 @@ fun MealEditorScreen(store: GymStore, mealId: Long, defaultSlot: MealSlot?, onBa
         }
     }
 
-    amountFor?.let { (f, i) ->
+    amountFood?.let { store.food(it) }?.let { f ->
+        val i = amountIndex
         FoodAmountDialog(
             f, if (i >= 0) items.getOrNull(i)?.grams else (f.portion ?: 100.0),
             if (i >= 0) tr("Übernehmen", "Apply") else tr("Hinzufügen", "Add"),
-            onConfirm = { g -> if (i in items.indices) items[i] = items[i].copy(grams = g) else items.add(MealItem(f.id, g)) },
-            onDismiss = { amountFor = null }
+            onConfirm = { g ->
+                items = if (i in items.indices) items.mapIndexed { j, it -> if (j == i) it.copy(grams = g) else it } else items + MealItem(f.id, g)
+            },
+            onDismiss = { amountFood = null }
         )
     }
+    if (confirmLeave) AlertDialog(
+        onDismissRequest = { confirmLeave = false },
+        title = { Text(tr("Änderungen verwerfen?", "Discard changes?")) },
+        text = { Text(tr("Die Vorlage wurde noch nicht gespeichert.", "The template hasn’t been saved yet.")) },
+        confirmButton = { TextButton(onClick = { confirmLeave = false; onBack() }) { Text(tr("Verwerfen", "Discard"), color = MaterialTheme.colorScheme.error) } },
+        dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text(tr("Weiter bearbeiten", "Keep editing")) } }
+    )
 }
 
 /**
@@ -763,6 +822,8 @@ private fun IngredientPage(store: GymStore, title: String = tr("Zutat wählen", 
     val showOff = offQuery != null && offQuery == query.trim()
 
     var detailLoading by remember { mutableStateOf(false) }
+    // laufende Abfrage für einen Treffer/Barcode – „Abbrechen“ im Lade-Dialog beendet sie, danach öffnet sich nichts mehr
+    var detailJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
 
     /** Gibt es die EAN schon als Lebensmittel, direkt dieses nehmen – sonst Dialog vorausgefüllt */
     fun useProduct(p: OffProduct) {
@@ -774,13 +835,16 @@ private fun IngredientPage(store: GymStore, title: String = tr("Zutat wählen", 
     fun takeProduct(p: OffProduct) {
         if (store.foods.any { p.code.isNotEmpty() && it.barcode == p.code }) { useProduct(p); return }
         detailLoading = true
-        scope.launch {
+        detailJob = scope.launch {
             val full = try {
-                withContext(Dispatchers.IO) { OpenFoodFacts.byBarcode(p.code) }
+                runInterruptible(Dispatchers.IO) { OpenFoodFacts.byBarcode(p.code) }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e // abgebrochen → nichts öffnen
             } catch (e: Exception) {
                 android.util.Log.w("OpenFoodFacts", "Produkt laden fehlgeschlagen", e); null
+            } finally {
+                detailLoading = false
             }
-            detailLoading = false
             useProduct(full ?: p)
         }
     }
@@ -792,13 +856,15 @@ private fun IngredientPage(store: GymStore, title: String = tr("Zutat wählen", 
     fun lookupCode(code: String) {
         store.foods.firstOrNull { it.barcode == code || it.barcode == "0$code" }?.let { onPick(it); return }
         detailLoading = true
-        scope.launch {
+        detailJob = scope.launch {
             try {
-                val p = withContext(Dispatchers.IO) { OpenFoodFacts.byBarcode(code) }
+                val p = runInterruptible(Dispatchers.IO) { OpenFoodFacts.byBarcode(code) }
                 if (p != null) useProduct(p) else notFound = code
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 android.util.Log.w("OpenFoodFacts", "Barcode-Abfrage fehlgeschlagen", e)
-                barcodeError = tr("Keine Verbindung zu Open Food Facts. Bist du online?", "No connection to Open Food Facts. Are you online?")
+                barcodeError = offErrorText(e)
             } finally {
                 detailLoading = false
             }
@@ -812,10 +878,12 @@ private fun IngredientPage(store: GymStore, title: String = tr("Zutat wählen", 
         offQuery = q; offLoading = true; offError = null; offResults = emptyList()
         scope.launch {
             try {
-                offResults = withContext(Dispatchers.IO) { OpenFoodFacts.search(q) }
+                offResults = runInterruptible(Dispatchers.IO) { OpenFoodFacts.search(q) }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 android.util.Log.w("OpenFoodFacts", "Abfrage fehlgeschlagen", e)
-                offError = tr("Keine Verbindung zu Open Food Facts. Bist du online?", "No connection to Open Food Facts. Are you online?")
+                offError = offErrorText(e)
             } finally {
                 offLoading = false
             }
@@ -950,6 +1018,7 @@ private fun IngredientPage(store: GymStore, title: String = tr("Zutat wählen", 
     // Nährwerte eines Treffers werden geladen
     if (detailLoading) AlertDialog(
         onDismissRequest = {}, confirmButton = {},
+        dismissButton = { TextButton(onClick = { detailJob?.cancel(); detailLoading = false }) { Text(tr("Abbrechen", "Cancel")) } },
         text = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)

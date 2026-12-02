@@ -61,7 +61,8 @@ enum class FoodCategory(private val de: String, private val en: String, val emoj
             READY to listOf("meals", "pizzas", "sandwiches", "prepared-salads", "soups"), // nicht „prepared“ allein: auch „prepared-meats“
             MEAT to listOf("meats", "fishes", "poultr", "seafood", "sausages", "hams", "salmons", "tunas"),
             DAIRY to listOf("dairies", "cheeses", "yogurts", "milks", "eggs", "quark", "skyrs", "dairy-substitutes"),
-            SWEETS to listOf("sweet", "chocolate", "biscuits", "confection", "candies", "snacks", "chips", "crisps", "ice-creams"),
+            // nicht „sweet“ allein: auch sweet-potatoes, sweet-corn, sweeteners
+            SWEETS to listOf("sweets", "sugary", "chocolate", "biscuits", "confection", "candies", "snacks", "chips", "crisps", "ice-creams", "desserts", "pastries"),
             FAT to listOf("nuts", "fats", "oils", "butters", "seeds"),
             GRAIN to listOf("breads", "cereals", "pastas", "rices", "flakes", "oats", "flours", "potatoes", "noodles"),
             FRUIT_VEG to listOf("fruits", "vegetables", "legumes", "salads", "mushrooms")
@@ -246,15 +247,15 @@ fun shiftDay(day: Int, n: Int): Int = dayKey(Calendar.getInstance().apply {
 
 /**
  * Vorschlag für die Tagesziele aus dem aktuellen Gewicht:
- * Eiweiß 1,8 g/kg (auf 5 g gerundet). kcal = Grundumsatz × 1,5 (Alltag + Training) − 500 kcal (≈ 0,5 kg pro Woche),
- * auf 50 gerundet; Grundumsatz nach Mifflin-St-Jeor mit vollständigem Profil, sonst grob 22 kcal/kg.
- * null ohne Gewicht.
+ * Eiweiß 1,8 g/kg (auf 5 g gerundet). kcal = Verbrauch wie in der Bilanz (Grundumsatz × 1,4 + Ø aktive Trainings-kcal
+ * pro Tag der letzten 4 Wochen, Balance.kt) − 500 kcal (≈ 0,5 kg pro Woche), auf 50 gerundet;
+ * Grundumsatz nach Mifflin-St-Jeor mit vollständigem Profil, sonst grob 22 kcal/kg. null ohne Gewicht.
  */
 fun suggestedNutritionGoal(store: GymStore): NutritionGoal? {
     val kg = store.weights.lastOrNull()?.kg ?: return null
     val now = System.currentTimeMillis()
     val bmr = bmrKcalPerDay(store.profile, kg, now) ?: (22.0 * kg)
-    val kcal = Math.round((bmr * 1.5 - 500) / 50.0).toInt() * 50
+    val kcal = Math.round((bmr * ACTIVITY_FACTOR + avgTrainingKcalPerDay(store) - 500) / 50.0).toInt() * 50
     val protein = Math.round(kg * 1.8 / 5.0).toInt() * 5
     return NutritionGoal(kcal.coerceAtLeast(1200), protein)
 }

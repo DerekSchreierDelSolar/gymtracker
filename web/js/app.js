@@ -13,7 +13,7 @@ import { settingsScreen } from './screens/settings.js';
 import { trainingScreen, summaryScreen, trainingBar, restWatch, keepScreenOn, unlockAudio } from './screens/training.js';
 import { isDeload, deloadTarget } from './cycle.js';
 import { FREE_WORKOUT_ID, freeWorkout, addFree, resetFreePage } from './free.js';
-import { foodPickerScreen, mealEditorScreen, ingredientScreen, ingredientsClosed, resetFoodPicker, resetMealDraft } from './nutrition.js';
+import { foodPickerScreen, mealEditorScreen, ingredientScreen, ingredientsClosed, resetFoodPicker, mealDraftCanLeave } from './nutrition.js';
 
 const root = document.getElementById('app');
 
@@ -126,7 +126,7 @@ setBackHandler(() => {
   if (nav.pick) { update({ pick: false, pickDetail: null, pickGroup: null }); return true; }
   if (nav.workoutId != null) { update({ workoutId: null }); return true; }
   if (nav.ingredientPick) { update({ ingredientPick: false }); ingredientsClosed(); return true; }
-  if (nav.mealEdit != null) { resetMealDraft(); update({ mealEdit: null }); return true; }
+  if (nav.mealEdit != null) { if (!mealDraftCanLeave()) return false; update({ mealEdit: null }); return true; }
   if (nav.foodSlot != null) { resetFoodPicker(); update({ foodSlot: null }); return true; }
   if (closeCategory('catalog')) return true;
   if (nav.catalog) { update({ catalog: false }); return true; }

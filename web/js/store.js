@@ -41,6 +41,8 @@ export const FOOD_CATEGORIES = {
 export const NUTRITION_LIMITS = { kcal100: 900, protein100: 100, grams: 5000, factor: 10, entryKcal: 5000, entryProtein: 500 };
 const fin = x => (typeof x === 'number' && Number.isFinite(x) ? x : null);
 const between = (x, lo, hi) => fin(x) != null && x >= lo && x <= hi;
+/** IDs nur als ganze Zahlen (Android liest sie als Long – Kommazahlen würden dort gekürzt und könnten kollidieren) */
+const isId = x => Number.isSafeInteger(x);
 /** Uhrzeit → Mahlzeit (wie MealSlot.at): bis 11 Frühstück, bis 15 Mittag, bis 17 Snack, danach Abendessen */
 export function slotAt(time) {
   const hour = new Date(time).getHours();
@@ -48,7 +50,7 @@ export function slotAt(time) {
 }
 function readFood(o) {
   const name = typeof o.name === 'string' ? o.name.trim() : '';
-  if (fin(o.id) == null || !name || !between(o.kcal, 0, NUTRITION_LIMITS.kcal100) || !between(o.protein, 0, NUTRITION_LIMITS.protein100)) return null;
+  if (!isId(o.id) || !name || !between(o.kcal, 0, NUTRITION_LIMITS.kcal100) || !between(o.protein, 0, NUTRITION_LIMITS.protein100)) return null;
   const barcode = typeof o.barcode === 'string' ? o.barcode.replace(/\D/g, '') : '';
   return {
     id: o.id, name, kcal: o.kcal, protein: o.protein,
@@ -59,22 +61,22 @@ function readFood(o) {
 }
 function readMeal(o) {
   const name = typeof o.name === 'string' ? o.name.trim() : '';
-  if (fin(o.id) == null || !name) return null;
-  const items = (Array.isArray(o.items) ? o.items : []).filter(it => it && typeof it === 'object' && fin(it.food) != null
+  if (!isId(o.id) || !name) return null;
+  const items = (Array.isArray(o.items) ? o.items : []).filter(it => it && typeof it === 'object' && isId(it.food)
     && fin(it.grams) > 0 && it.grams <= NUTRITION_LIMITS.grams).map(it => ({ food: it.food, grams: it.grams }));
   // Mahlzeit, unter der die Vorlage erscheint (fehlt = überall, ältere Vorlagen)
   return { id: o.id, name, items, ...(MEAL_SLOTS.includes(o.slot) ? { slot: o.slot } : {}) };
 }
 function readFoodEntry(o) {
   const L = NUTRITION_LIMITS;
-  if (fin(o.id) == null || fin(o.time) == null || !between(o.kcal, 0, L.entryKcal * L.factor) || !between(o.protein, 0, L.entryProtein * L.factor)) return null;
+  if (!isId(o.id) || fin(o.time) == null || !between(o.kcal, 0, L.entryKcal * L.factor) || !between(o.protein, 0, L.entryProtein * L.factor)) return null;
   const grams = fin(o.grams) > 0 && o.grams <= L.grams ? o.grams : null;
   const factor = fin(o.factor) > 0 && o.factor <= L.factor ? o.factor : null;
   const name = typeof o.name === 'string' && o.name.trim() ? o.name.trim() : tr('Schnelleintrag', 'Quick entry');
   return {
     id: o.id, time: o.time, slot: MEAL_SLOTS.includes(o.slot) ? o.slot : slotAt(o.time), name, kcal: o.kcal, protein: o.protein,
-    ...(fin(o.food) != null && grams != null ? { food: o.food, grams } : {}),
-    ...(fin(o.meal) != null && factor != null ? { meal: o.meal, factor } : {}),
+    ...(isId(o.food) && grams != null ? { food: o.food, grams } : {}),
+    ...(isId(o.meal) && factor != null ? { meal: o.meal, factor } : {}),
   };
 }
 /** Neue ID: Zeitstempel, aber größer als alle vorhandenen (wie nextId in Nutrition.kt) */
@@ -771,11 +773,15 @@ class GymStore {
     this.#save();
     return saved;
   }
-  /** Löscht das Lebensmittel und entfernt es aus allen Vorlagen (Tagebuch behält seine Kopie); Rückgabe für „Rückgängig“ */
+  /**
+   * Löscht das Lebensmittel und entfernt es aus allen Vorlagen (Tagebuch behält seine Kopie); Rückgabe für „Rückgängig“ =
+   * Lebensmittel + entfernte Zutaten { meal, pos, item } – nur diese kommen zurück, spätere Vorlagen-Änderungen bleiben (wie GymStore.kt)
+   */
   deleteFood(id) {
     const index = this.foods.findIndex(f => f.id === id);
     if (index < 0) return null;
-    const snap = { food: this.foods[index], index, meals: this.meals };
+    const removed = this.meals.flatMap(m => m.items.map((item, pos) => ({ meal: m.id, pos, item })).filter(r => r.item.food === id));
+    const snap = { food: this.foods[index], index, removed };
     this.foods = this.foods.filter(f => f.id !== id);
     this.meals = this.meals.map(m => (m.items.some(it => it.food === id) ? { ...m, items: m.items.filter(it => it.food !== id) } : m));
     this.#save();
@@ -783,7 +789,14 @@ class GymStore {
   }
   restoreFood(s) {
     if (!this.food(s.food.id)) this.foods.splice(Math.min(s.index, this.foods.length), 0, s.food);
-    this.meals = s.meals;
+    for (const r of [...s.removed].sort((a, b) => a.pos - b.pos)) {
+      this.meals = this.meals.map(m => {
+        if (m.id !== r.meal) return m;
+        const items = [...m.items];
+        items.splice(Math.min(r.pos, items.length), 0, r.item);
+        return { ...m, items };
+      });
+    }
     this.#save();
   }
   saveMeal(m) {

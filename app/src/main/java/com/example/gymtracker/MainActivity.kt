@@ -94,10 +94,11 @@ fun GymApp(store: GymStore) {
     var showSettings by rememberSaveable { mutableStateOf(false) } // Einstellungen (SettingsScreen.kt)
     var showBot by rememberSaveable { mutableStateOf(false) }   // „Fragen“ (Knopf in der Navigation unten, Wiki)
     var showFree by rememberSaveable { mutableStateOf(false) }  // „Freies Training“ = eigene Übungen (früher Tab „Übungen“)
-    // Ernährung (NutritionScreens.kt): angezeigter Tag der Karte im Tab Körper, offener „Hinzufügen“-Bildschirm
-    // (Mahlzeit als Name, null = zu) und bearbeitete Vorlage (0 = neu, null = zu)
-    var nutritionDay by rememberSaveable { mutableIntStateOf(dayKey(System.currentTimeMillis())) }
+    // Ernährung (NutritionScreens.kt): angezeigter Tag der Karte im Tab Körper (null = heute, wechselt um Mitternacht mit),
+    // offener „Hinzufügen“-Bildschirm (Mahlzeit als Name, null = zu) samt seinem Tag und bearbeitete Vorlage (0 = neu, null = zu)
+    var nutritionDay by rememberSaveable { mutableStateOf<Int?>(null) }
     var foodSlot by rememberSaveable { mutableStateOf<String?>(null) }
+    var foodDay by rememberSaveable { mutableIntStateOf(dayKey(System.currentTimeMillis())) }
     var mealEdit by rememberSaveable { mutableStateOf<Long?>(null) }
     var workoutId by rememberSaveable { mutableStateOf<Long?>(null) }
     // Reiter im Workout (0 = Übungen, 1 = Überblick); liegt hier, damit er beim Zurückkehren aus Übung/Training erhalten bleibt
@@ -305,7 +306,7 @@ fun GymApp(store: GymStore) {
                 foodSlot != null -> {
                     BackHandler { foodSlot = null }
                     FoodPickerScreen(
-                        store, nutritionDay, MealSlot.parse(foodSlot) ?: MealSlot.SNACK,
+                        store, foodDay, MealSlot.parse(foodSlot) ?: MealSlot.SNACK,
                         onEditMeal = { mealEdit = it },
                         onBack = { foodSlot = null }
                     )
@@ -363,7 +364,7 @@ fun GymApp(store: GymStore) {
                     onStartWorkout = { id -> startTraining(id) },
                     nutritionDay = nutritionDay,
                     onNutritionDay = { nutritionDay = it },
-                    onAddFood = { day, slot -> nutritionDay = day; foodSlot = slot.name },
+                    onAddFood = { day, slot -> foodDay = day; foodSlot = slot.name },
                     trainingBar = if (showBar) bar else null
                 )
             }

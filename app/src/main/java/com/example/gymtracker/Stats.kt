@@ -143,6 +143,18 @@ fun estimateKcal(store: GymStore, t: TrainingSession, results: List<ExerciseResu
     return Math.round(cardioKcal + strengthKcal).toInt()
 }
 
+/**
+ * Trainings-kcal ohne den Ruheumsatz (1 MET) während des Trainings – der steckt schon im Grundumsatz (Bilanz, Balance.kt).
+ * Freies Training hat keine echte Dauer → geschätzt aus den kcal bei Ø 5 MET. null ohne kcal/Körpergewicht.
+ */
+fun activeKcal(store: GymStore, t: TrainingSession): Double? {
+    val total = sessionStats(store, t).kcal ?: return null
+    val kg = store.weightAt(t.start) ?: return null
+    val perHour = kcalPerMetHour(store, kg, t.start)
+    val hours = if (t.id >= 0) (t.end - t.start) / 3_600_000.0 else total / (STRENGTH_MET * perHour)
+    return (total - perHour * hours).coerceAtLeast(0.0)
+}
+
 fun sessionStats(store: GymStore, t: TrainingSession): SessionStats = store.memo("sessionStats" to t) {
     // Ältere Trainings ohne gespeicherte Ziele bekommen den Standard
     val results = t.exercises.map {

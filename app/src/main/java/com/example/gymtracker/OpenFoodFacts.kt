@@ -26,7 +26,18 @@ data class OffProduct(
     val displayName: String get() = (if (brand.isNullOrBlank() || name.contains(brand, ignoreCase = true)) name else "$name ($brand)").take(80)
 }
 
+/** Open Food Facts ist überlastet bzw. drosselt (HTTP 429/5xx) – eigene Meldung statt „keine Verbindung“ */
+class OffBusyException(code: Int) : IOException("HTTP $code")
+
+/** Fehlertext für die Oberfläche (Android + Web gleich) */
+fun offErrorText(e: Throwable): String =
+    if (e is OffBusyException) tr("Open Food Facts ist gerade überlastet. Versuch es gleich nochmal.", "Open Food Facts is busy right now. Please try again in a moment.")
+    else tr("Keine Verbindung zu Open Food Facts. Bist du online?", "No connection to Open Food Facts. Are you online?")
+
 object OpenFoodFacts {
+    /** Höchstgröße einer Antwort (Schutz vor riesigen/fehlerhaften Antworten) */
+    private const val MAX_RESPONSE_CHARS = 2_000_000
+
     private const val BASE = "https://world.openfoodfacts.org"
     /** Neue Such-API („search-a-licious“); die alte cgi/search.pl antwortet oft mit 503 (überlastet/Rate-Limit) */
     private const val SEARCH = "https://search.openfoodfacts.org/search"
@@ -115,9 +126,20 @@ object OpenFoodFacts {
             c.setRequestProperty("User-Agent", USER_AGENT)
             c.setRequestProperty("Accept", "application/json")
             val code = c.responseCode
+            if (code == 429 || code >= 500) throw OffBusyException(code)
             // 404 = Produkt unbekannt (Antwort trotzdem JSON mit status 0)
             val stream = if (code in 200..299) c.inputStream else c.errorStream ?: throw IOException("HTTP $code")
-            val text = stream.bufferedReader().use { it.readText() }
+            val text = stream.bufferedReader().use { r ->
+                val sb = StringBuilder()
+                val buf = CharArray(8192)
+                while (true) {
+                    val k = r.read(buf)
+                    if (k < 0) break
+                    sb.append(buf, 0, k)
+                    if (sb.length > MAX_RESPONSE_CHARS) throw IOException("Antwort zu groß")
+                }
+                sb.toString()
+            }
             return runCatching { JSONObject(text) }.getOrElse { throw IOException("HTTP $code") }
         } finally {
             c.disconnect()

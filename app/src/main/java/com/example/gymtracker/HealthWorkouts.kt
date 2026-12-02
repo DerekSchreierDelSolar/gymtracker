@@ -275,7 +275,8 @@ object HealthWorkouts {
                 .apply { if (withSegments) setSegments(segments) }
                 .build()
 
-        // Aktiver Verbrauch = Schätzung minus Grundumsatz in dieser Zeit (1 MET)
+        // Aktiver Verbrauch = Schätzung minus Grundumsatz in dieser Zeit (1 MET); hier mit der geschätzten Dauer
+        // auch fürs freie Training (ähnlich activeKcal in Stats.kt)
         val active = stats.kcal?.let { total ->
             val kg = store.weightAt(t.start) ?: return@let null
             val rest = kcalPerMetHour(store, kg, t.start) * (end - start) / 3_600_000.0

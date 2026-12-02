@@ -65,8 +65,8 @@ fun HomeScreen(
     onOpenSession: (Long) -> Unit,
     onStartWorkout: (Long) -> Unit,
     /** Ernährung (NutritionScreens.kt): angezeigter Tag im Tab Körper, „+“ einer Mahlzeit */
-    nutritionDay: Int,
-    onNutritionDay: (Int) -> Unit,
+    nutritionDay: Int?, // null = heute
+    onNutritionDay: (Int?) -> Unit,
     onAddFood: (Int, MealSlot) -> Unit,
     /** Leiste „Training läuft“ (minimiertes Training) – sitzt über der Navigationsleiste */
     trainingBar: (@Composable () -> Unit)? = null
@@ -178,7 +178,7 @@ fun HomeScreen(
         ) { page ->
             val modifier = Modifier.fillMaxSize()
             when (page) {
-                0 -> DashboardTab(store, modifier, onStartWorkout, onOpenWorkout, onOpenSession, onGoTo = onTab, onNewWorkout = { showNewWorkout = true }, onNutrition = { onNutritionDay(dayKey(System.currentTimeMillis())); onTab(3) })
+                0 -> DashboardTab(store, modifier, onStartWorkout, onOpenWorkout, onOpenSession, onGoTo = onTab, onNewWorkout = { showNewWorkout = true }, onNutrition = { onNutritionDay(null); onTab(3) })
                 1 -> WorkoutList(store, modifier, onOpenWorkout, onNew = { showNewWorkout = true }, onStart = onStartWorkout, onFree = onFree)
                 2 -> CalendarTab(store, modifier, calMonth, onCalMonth, calDay, onCalDay, onOpenSession)
                 else -> BodyTab(store, modifier, nutritionDay, onNutritionDay, onAddFood)

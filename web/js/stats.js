@@ -71,6 +71,19 @@ export function estimateKcal(store, t, results) {
   return Math.round(cardioKcal + (strengthMinutes * STRENGTH_MET * kg) / 60);
 }
 
+/**
+ * Trainings-kcal ohne den Ruheumsatz (1 MET) während des Trainings – der steckt schon im Grundumsatz (Bilanz, balance.js).
+ * Freies Training hat keine echte Dauer → geschätzt aus den kcal bei Ø 5 MET. null ohne kcal/Körpergewicht (wie activeKcal in Stats.kt).
+ */
+export function activeKcal(store, t) {
+  const total = sessionStats(store, t).kcal;
+  const kg = store.weightAt(t.start);
+  if (total == null || kg == null) return null;
+  const perHour = kcalPerMetHour(store, kg, t.start);
+  const hours = t.id >= 0 ? (t.end - t.start) / 3600000 : total / (STRENGTH_MET * perHour);
+  return Math.max(0, total - perHour * hours);
+}
+
 /** Kennzahlen eines Trainings – einmal pro Datenstand berechnet (store.memo, Schlüssel = das Trainings-Objekt). */
 export function sessionStats(store, t) {
   return store.memo(t, () => computeSessionStats(store, t));
