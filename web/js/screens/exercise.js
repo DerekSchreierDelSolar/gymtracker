@@ -1,6 +1,5 @@
 // Übungs-Bausteine und Übungsdetail – entspricht ExerciseDetail.kt, Progression.kt (UI) und ExerciseTile.
 
-import { setHelpers } from '../warmup.js';
 import { rirLabel, rirChips, rirPrompt, oneRmTable } from '../effort.js';
 import { wikiFor, wikiContent } from '../wiki.js';
 import { musclesOf, muscleEditDialog, muscleSideCard, levelsOf } from '../bodymap.js';
@@ -193,8 +192,6 @@ export function setInput(name, onAdded = () => {}, warmupKey = null) {
     st.tried ? h('small', { class: 'input-error' }, cardio ? tr('Bitte Minuten eintragen.', 'Please enter minutes.')
       : timed ? tr('Bitte Sekunden eintragen (oder Stoppuhr nutzen).', 'Please enter seconds (or use the stopwatch).')
         : tr('Bitte Gewicht und Wiederholungen eintragen.', 'Please enter weight and reps.')) : null,
-    // Aufwärm-Rampe (warmup.js)
-    showWeight && !timed ? setHelpers(name, st.weight, (w, r) => { st.weight = fmtWU(w); st.reps = String(r); st.type = 'WARMUP'; rerender(); }) : null,
     st.rirFor != null ? rirPrompt(n => { store.setRir(st.rirFor, n); st.rirFor = null; rerender(); }, () => { st.rirFor = null; rerender(); }) : null);
 }
 

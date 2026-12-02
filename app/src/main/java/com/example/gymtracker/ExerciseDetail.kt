@@ -198,10 +198,6 @@ fun SetInput(
         }
         Spacer(Modifier.width(56.dp + 8.dp)) // unter dem ＋
     }
-    // Aufwärm-Rampe (Warmup.kt)
-    if (showWeight && !timed) SetHelpers(exercise, weightText) { w, r ->
-        weightText = fmtWU(w); repsText = r.toString(); type = SetType.WARMUP
-    }
     if (tried) Text(
         when {
             cardio -> tr("Bitte Minuten eintragen.", "Please enter minutes.")
