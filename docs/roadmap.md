@@ -222,3 +222,10 @@ Prüfen
 89. **Einheitliche Ansprache in den Übersetzungen** (FR/IT/ES/TR: du vs. Sie, tu/vous …) – dort wechselt es ständig; Regel in `docs/uebersetzen.md`.
 Bewusst nicht übernehmen: Sperren/Bevormundung (12-h-Sperre, Überspringen-Limit, Abo-Sperren), viele Rückfrage-Dialoge (bei uns Undo),
 Bewertungs-Nachfragen.
+
+*Berechnungen* (02.12.2026; bei FitnessOnline rechnet der Server kcal und Berichte – Formel nicht in der App, App liefert nur
+Summen, Ø-Pause, Erfüllung in % und Werte der Uhr; unsere lokale MET/Keytel-Berechnung ist transparenter)
+90. **Schritte während des Trainings** (nur Android): `StepsRecord` aus Health Connect im Trainingszeitraum (neue Erlaubnis READ_STEPS),
+    Kennzahl im Summary v. a. bei Cardio/Zirkel; passt zur HC-Idee „Schritte/Tagesaktivität“. Speichern wie `hr` an der `TrainingSession`.
+91. **Erfüllung über Wiederholungen statt nur Sätze:** `goalCompletion` optional aus erreichten vs. Ziel-Wdh. (nur bei Übungen mit
+    Wdh.-Ziel, sonst wie bisher Sätze) – setzt 29 (Satzschema / Wdh.-Ziel pro Übung) voraus.
