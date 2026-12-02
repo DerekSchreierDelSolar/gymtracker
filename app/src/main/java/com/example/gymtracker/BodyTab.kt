@@ -48,6 +48,8 @@ fun BodyTab(store: GymStore, modifier: Modifier, nutritionDay: Int, onNutritionD
     ) {
         // Ernährung (NutritionScreens.kt) ganz oben: wird täglich mehrmals benutzt
         item { NutritionCard(store, nutritionDay, onNutritionDay, onAddFood) }
+        // Bilanz (gegessen vs. Verbrauch) + Gewichtstrend mit Prognose (Balance.kt)
+        item { BalanceCard(store) }
 
         // Aktuelles Gewicht groß
         item {

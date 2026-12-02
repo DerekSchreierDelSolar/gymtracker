@@ -175,6 +175,17 @@ fun HomeNutritionCard(store: GymStore, onOpen: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             NutrientBar(total.kcal, goal.kcal, protein = false)
             NutrientBar(total.protein, goal.protein, protein = true)
+            // Bilanz der letzten 7 Tage (Balance.kt), sobald ein abgeschlossener Tag erfasst ist
+            val done = recentBalances(store).filter { !it.today }
+            if (done.isNotEmpty()) {
+                val sum = done.sumOf { it.diff }
+                Text(
+                    tr("⚖️ Letzte 7 Tage: ${fmtSignedKcal(sum)} kcal ≈ ${fmtSignedKg(sum / KCAL_PER_KG)}",
+                        "⚖️ Last 7 days: ${fmtSignedKcal(sum)} kcal ≈ ${fmtSignedKg(sum / KCAL_PER_KG)}"),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (sum < 0) Color(0xFF43A047) else OVER_COLOR
+                )
+            }
         }
     }
 }
@@ -452,7 +463,8 @@ private fun SectionTitle(text: String) {
 
 /**
  * Vorlagen einer Mahlzeit eintragen (vom „+“ der Mahlzeit in der Karte): nur die Vorlagen dieser Mahlzeit
- * (ohne Mahlzeit = überall); mit Suche alle passenden Vorlagen. Runder ＋ = neue Vorlage für diese Mahlzeit.
+ * (ohne Mahlzeit = überall); mit Suche alle passenden Vorlagen. Runder ＋ = Auswahl: neue Vorlage für diese Mahlzeit,
+ * einzelnes Lebensmittel (Zutaten-Seite mit Suche/Scanner → Menge → eintragen) oder Schnelleintrag (nur kcal + Eiweiß).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -466,12 +478,33 @@ fun FoodPickerScreen(
     var query by rememberSaveable { mutableStateOf("") }
     var factorFor by remember { mutableStateOf<Pair<Meal, Double>?>(null) }
     var editEntry by remember { mutableStateOf<FoodEntry?>(null) }
+    var addMenu by remember { mutableStateOf(false) }
+    var pickingFood by rememberSaveable { mutableStateOf(false) }   // Zutaten-Seite für ein einzelnes Lebensmittel
+    var amountFor by remember { mutableStateOf<Food?>(null) }
+    var quick by remember { mutableStateOf(false) }
     val added = dayEntries(store, day).filter { it.slot == slot }
 
+    fun logged(e: FoodEntry) {
+        val saved = store.addFoodEntry(e)
+        Undo.show(tr("„${e.name}“ hinzugefügt", "“${e.name}” added")) { store.deleteFoodEntry(saved) }
+    }
     fun logMeal(m: Meal, factor: Double) {
         val t = mealTotals(store, m.items) * factor
-        val saved = store.addFoodEntry(FoodEntry(0, timeForDay(day), slot, m.name, t.kcal, t.protein, meal = m.id, factor = factor))
-        Undo.show(tr("„${m.name}“ hinzugefügt", "“${m.name}” added")) { store.deleteFoodEntry(saved) }
+        logged(FoodEntry(0, timeForDay(day), slot, m.name, t.kcal, t.protein, meal = m.id, factor = factor))
+    }
+    /** Letzte Menge dieses Lebensmittels, sonst Portion, sonst 100 g */
+    fun lastGrams(f: Food) = store.foodLog.lastOrNull { it.food == f.id }?.grams ?: f.portion ?: 100.0
+
+    // Einzelnes Lebensmittel: Zutaten-Seite liegt über „Hinzufügen“, Zurück schließt nur sie
+    BackHandler(enabled = pickingFood) { pickingFood = false }
+    if (pickingFood) {
+        IngredientPage(store, onPick = { pickingFood = false; amountFor = it }, onBack = { pickingFood = false })
+        amountFor?.let { f ->
+            FoodAmountDialog(f, lastGrams(f), tr("Hinzufügen", "Add"),
+                onConfirm = { g -> logged(FoodEntry(0, timeForDay(day), slot, f.name, f.kcalFor(g), f.proteinFor(g), food = f.id, grams = g)) },
+                onDismiss = { amountFor = null })
+        }
+        return
     }
 
     Scaffold(
@@ -486,7 +519,7 @@ fun FoodPickerScreen(
                 navigationIcon = { IconAction(Ico.BACK, onClick = onBack) }
             )
         },
-        floatingActionButton = { RoundAddButton { onEditMeal(0L) } }
+        floatingActionButton = { RoundAddButton { addMenu = true } }
     ) { padding ->
         // ohne Suche: Vorlagen dieser Mahlzeit; mit Suche: alle passenden (andere Mahlzeit steht dann dahinter)
         val meals = store.meals
@@ -518,8 +551,8 @@ fun FoodPickerScreen(
             if (meals.isEmpty()) item {
                 Text(
                     if (query.isNotBlank()) tr("Keine Vorlage gefunden.", "No template found.")
-                    else tr("Noch keine Vorlagen für ${slot.label}. Tippe unten rechts auf ＋, um eine anzulegen – z. B. „Haferflocken mit Quark“.",
-                        "No templates for ${slot.label} yet. Tap ＋ at the bottom right to create one – e.g. “Oats with quark”."),
+                    else tr("Noch keine Vorlagen für ${slot.label}. Tippe unten rechts auf ＋, um eine anzulegen – z. B. „Haferflocken mit Quark“. Dort kannst du auch einzelne Lebensmittel oder nur kcal eintragen.",
+                        "No templates for ${slot.label} yet. Tap ＋ at the bottom right to create one – e.g. “Oats with quark”. There you can also log single foods or just calories."),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 16.dp, end = 8.dp)
                 )
@@ -531,6 +564,64 @@ fun FoodPickerScreen(
         MealFactorDialog(m.name, mealTotals(store, m.items), factor, onConfirm = { logMeal(m, it) }, onDismiss = { factorFor = null })
     }
     editEntry?.let { e -> EntryEditDialog(store, e) { editEntry = null } }
+    if (quick) QuickEntryDialog(onConfirm = { name, n -> logged(FoodEntry(0, timeForDay(day), slot, name, n.kcal, n.protein)) }, onDismiss = { quick = false })
+    // Auswahl am runden ＋
+    if (addMenu) ModalBottomSheet(onDismissRequest = { addMenu = false }) {
+        Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
+            AddOption("🍱", tr("Neue Vorlage", "New template"), tr("Mahlzeit aus Zutaten, danach mit einem Tipp eintragen", "Meal from ingredients, then log it with one tap")) {
+                addMenu = false; onEditMeal(0L)
+            }
+            AddOption("🥚", tr("Einzelnes Lebensmittel", "Single food"), tr("z. B. eine Banane – suchen, scannen oder neu anlegen", "e.g. a banana – search, scan or create")) {
+                addMenu = false; pickingFood = true
+            }
+            AddOption("⚡", tr("Nur kcal", "Calories only"), tr("Schnelleintrag ohne Lebensmittel, z. B. im Restaurant", "Quick entry without a food, e.g. at a restaurant")) {
+                addMenu = false; quick = true
+            }
+        }
+    }
+}
+
+/** Zeile in der Auswahl am runden ＋ */
+@Composable
+private fun AddOption(emoji: String, title: String, subtitle: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(onClick = onClick).padding(vertical = 12.dp, horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(emoji, style = MaterialTheme.typography.headlineSmall)
+        Spacer(Modifier.width(16.dp))
+        Column {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** Schnelleintrag ohne Lebensmittel (z. B. Restaurant): Name optional, kcal + Eiweiß */
+@Composable
+private fun QuickEntryDialog(onConfirm: (String, Nutrients) -> Unit, onDismiss: () -> Unit) {
+    var name by remember { mutableStateOf("") }
+    var kcal by remember { mutableStateOf("") }
+    var protein by remember { mutableStateOf("") }
+    val v = quickValues(kcal, protein)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(tr("Schnelleintrag", "Quick entry")) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(name, { name = it }, singleLine = true, label = { Text(tr("Bezeichnung (optional)", "Name (optional)")) },
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences), modifier = Modifier.fillMaxWidth())
+                DecimalField(kcal, { kcal = it }, tr("Kalorien (kcal)", "Calories (kcal)"), error = v == null && kcal.isNotEmpty())
+                DecimalField(protein, { protein = it }, tr("Eiweiß (g)", "Protein (g)"), error = v == null && protein.isNotEmpty())
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = v != null, onClick = { v?.let { onConfirm(name.trim().ifEmpty { tr("Schnelleintrag", "Quick entry") }, it) }; onDismiss() }) {
+                Text(tr("Hinzufügen", "Add"))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Abbrechen", "Cancel")) } }
+    )
 }
 
 // ---------- Vorlage bearbeiten ----------
