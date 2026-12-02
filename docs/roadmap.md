@@ -123,3 +123,13 @@ Bereits vorhanden und daher nicht aufgenommen: Supersätze, Alternativen, Favori
 *Teilen*
 47. **Trainingsbericht als Bild teilen** (Story-Format 9:16, Kennzahlen + Erfolge; Canvas → PNG → Share-Intent, offline, ohne Bibliothek;
     Web: `<canvas>` + Web Share API).
+
+*3D-Körperfigur* (besprochen 02.12.2026, Entscheidung offen). FitnessOnline nutzt `man.glb`/`woman.glb` (Muskeln als einzelne Meshes,
+L/R getrennt, 3 Detailstufen, Heatmap über Textur-Masken) mit Google Filament – Modelle **nicht übernehmbar** (Urheberrecht, keine Lizenz)
+und Filament/three.js wären große Dependencies. Optionen:
+48. **A) 2D-Figur ausbauen** (klein, empfohlen): Seitenansicht und/oder weicher Dreh-Übergang vorne ↔ hinten in `BodyFigure` / bodymap.js.
+49. **B) „Falsches 3D“** (mittel): Figur aus 8–12 Winkeln, Wischen = Drehteller; Muskelflächen je Winkel als Pfade (viel Zeichenarbeit).
+50. **C) Echtes 3D ohne Bibliothek** (groß): eigenes Meerschweinchen-Modell (Blender, Muskeln als eigene Meshes), selbst gerendert mit
+    OpenGL ES (Android) bzw. WebGL (Web): eigener glb-Leser, Shader, Drehen per Geste – getrennt für beide Plattformen.
+51. **D) Freies Modell + Engine** (mittel): frei lizenziertes Anatomie-Modell (z. B. Z-Anatomy, CC-BY-SA) – Mensch statt Meerschweinchen,
+    sehr detailliert, braucht trotzdem eine Engine (= Ausnahme von „keine Dependencies“).
