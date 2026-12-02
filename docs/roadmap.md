@@ -133,3 +133,12 @@ und Filament/three.js wären große Dependencies. Optionen:
     OpenGL ES (Android) bzw. WebGL (Web): eigener glb-Leser, Shader, Drehen per Geste – getrennt für beide Plattformen.
 51. **D) Freies Modell + Engine** (mittel): frei lizenziertes Anatomie-Modell (z. B. Z-Anatomy, CC-BY-SA) – Mensch statt Meerschweinchen,
     sehr detailliert, braucht trotzdem eine Engine (= Ausnahme von „keine Dependencies“).
+
+*Muskel-Daten*
+52. **Abgleich unserer Muskel-Zuordnung mit FitnessOnline** (besprochen 02.12.2026): deren Handbuch-DB
+    (`fitnessonline-src/app/src/main/assets/db/handbook_de.db`, Tabelle `exercises`, 787 Übungen) hat je Übung
+    `analytics_muscles_values` (Einzelmuskel-ID → % relativ zum Hauptmuskel, IDs = `muscle_XX`-Texte) und
+    `analytics_pie_chart_values` (Gruppen-Verteilung in %). Nur als **Prüfliste für uns**: Skript vergleicht unsere
+    `primary`/`secondary`/`regions` (assets/wiki/*.json) und listet Übungen, bei denen bei uns ein Muskel ganz fehlt →
+    mit eigenem Fachwissen prüfen und ergänzen (wie Muskel-Review in 1.27). **Nichts aus deren DB übernehmen**
+    (EU-Datenbankherstellerrecht); deren Gewichtung ist eigen (z. B. Kniebeuge: Gesäß 100 %, Quadrizeps ~45 %).
