@@ -97,6 +97,14 @@ Bereits vorhanden und daher nicht aufgenommen: Supersätze, Alternativen, Favori
 neue gerätegebundene Prefs in `backup_rules.xml`/`data_extraction_rules.xml` prüfen; Antwort in `assets/bot.json` ergänzen; Dateitabelle in
 CLAUDE.md nachziehen; Punkt hier abhaken (✅ + Datum). **„Offen:“** = vor dem Umsetzen mit dem Nutzer klären.
 
+**Empfohlene Reihenfolge** (Vorschlag vom 02.12.2026, Nutzer entscheidet):
+1. **67** Debug-Menü (Uhr verstellen, Testdaten) – macht alles Weitere schneller testbar.
+2. Schnelle Gewinne ohne offene Fragen: **34** Ø-Pause, **60** Video-Knopf, **96** Eiweiß-Ampel (Ziel Abnehmen), **92** Mess-Anleitung,
+   **97** Trainingstage, **79** Fortschrittsbalken, **64** Sprüche-Schalter.
+3. Training spürbar besser: **28 + 81** Pause pro Übung, **78 + 33** Auto-Wechsel mit Countdown, **80** „letzte Übung – beenden?“, **75** Eingabe-Hinweis.
+4. Motivation: **88** Pause-Modus, **84** Kennzahlen erklärbar.
+5. Größer, erst Fragen klären: **29** Satzschema (dann 35, 76, 91), **41/70/86** Startseite anpassen, **47 + 71** Bericht teilen, **43** Wissensartikel.
+
 #### Training
 28. **Pause pro Übung.** Heute gibt es nur die globale Standard-Pause `store.restSeconds` (Einstellungen → Pausen-Timer, `RestSettings`;
     im Training `TrainingScreen.kt` ~Z. 146/519, Pausen-Kreis antippen = Länge ändern, Web `training.js`).

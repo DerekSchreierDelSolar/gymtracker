@@ -241,5 +241,8 @@ Homescreen-Widget. (Automatisches Backup: umgesetzt in 1.1, nur Android. Notizen
 - **Roadmap (22.11.2026):** Feature-Ideen + Motivation/Belohnung (Ziele im Profil, Feier im Summary, Meilensteine, Morgen-Zeile,
   Level, Abzeichen, Serie-Joker, Scheibenrechner, Supersätze, Körpermaße, Jahresrückblick, Widget …) in sinnvoller Reihenfolge
   in `docs/roadmap.md` (Phase 0–5). Neue Ideen dort einsortieren, Erledigtes abhaken. Vergleich mit anderen/Bevölkerungsstatistiken bewusst verworfen.
+  **Backlog 28–98** (02.12.2026) = Ideen aus der Analyse der Konkurrenz-App FitnessOnline (dekompiliert unter
+  `C:\Users\derek\Documents\apps\fitnessonline\fitnessonline-src`): jeder Punkt mit Dateien, JSON-Feldern, Regeln und „Offen:“-Fragen;
+  empfohlene Reihenfolge steht oben im Abschnitt. Nur Ideen übernehmen, nie Inhalte (Texte, DB, Bilder, Töne, Modelle).
 - **Play-Store-Veröffentlichung** (besprochen 22.11.2026, nicht umgesetzt): Anforderungen und To-dos in `docs/play-store.md`
   (u. a. Package-Name statt `com.example`, `.aab`, Datenschutzerklärung, 12 Tester × 14 Tage, Bildrechte).
