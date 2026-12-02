@@ -84,3 +84,42 @@ Weiterhin separat geplant (siehe CLAUDE.md): KI-Coach, weitere Health-Connect-Id
       umsortieren (`groupOrder`); bei aktivem Filter/Suche gesperrt. Ohne Bibliothek: `detectDragGestures` + Treffer über
       `gridState.layoutInfo.visibleItemsInfo`, Auto-Scroll wie in WorkoutScreens.kt; Web: `enableDrag` aufs Raster erweitern.
     - Empfehlung: erst Umschalter + Anheften, Drag & Drop als „Eigene“ nachziehen. Eigene Ordner verworfen (überschneidet sich mit Workouts).
+
+### Ideen aus der Analyse von FitnessOnline (02.12.2026)
+Nur Ideen übernehmen, keine Inhalte (Texte, Datenbank, Icons sind urheberrechtlich geschützt).
+Bereits vorhanden und daher nicht aufgenommen: Supersätze, Alternativen, Favoriten, Heatmap, Körpermaße, Puls, Ernährung.
+
+*Training*
+28. **Pause pro Übung** (bisher nur global `restSeconds`), z. B. Kniebeuge 3 min, Seitheben 60 s; Standard = globaler Wert.
+29. **Satzschema / Wdh.-Ziel pro Übung im Workout:** „Konstant“ (3 × 10) oder „Pyramide“ (12/10/8 mit steigendem Gewicht), Ziel-Wdh. je Satz
+    (bisher nur Ziel-Sätze, `repsGoal` aus dem Verlauf geschätzt).
+30. **Frühere Ergebnisse antippen = Felder füllen / „Letzten Satz wiederholen“** (Felder bleiben standardmäßig leer, nur auf Wunsch).
+31. **Einseitige Übungen im Training:** Timer/Eingabe „Arm 1 / Arm 2“ bzw. „Bein 1 / Bein 2“, Hinweis „Wdh. pro Arm eintragen“.
+32. **Geschätzte Workout-Dauer** („~ 55 min“) in der Workout-Liste aus Ziel-Sätzen × (Ø-Satzdauer aus Verlauf + Pause).
+33. **Schalter „Automatisch zur nächsten Übung“**, sobald das Satzziel einer Übung erreicht ist (wie bei Supersätzen schon).
+
+*Auswertung*
+34. **Tatsächliche Ø-Pause zwischen Sätzen** aus den Zeitstempeln (Summary + Rückblick), passt zu „⚠ Pause evtl. zu kurz“.
+35. **„Anspruchsvollste Übungen“:** wo die Wdh. am häufigsten unter dem Ziel lagen (Rückblick).
+36. **„Top-Übungen nach Fortschritt“:** Arbeitsgewicht in % vom Start bis heute (Rückblick / Jahresrückblick).
+37. **Ø Ruhetage zwischen Trainings** + **Trainings-Zeitfenster als Diagramm** (Text gibt es schon in „Über dich“).
+38. **Muskelverteilung pro Übung in %** (Torte/Balken aus den Wiki-Stufen) – fraglich, ob es neben der Heatmap etwas bringt.
+
+*Plan & Erinnerung*
+39. **Zyklischer Trainingsplan:** „N Tage Training, M Tage Pause“ unabhängig vom Wochentag, als Alternative zu `Workout.days`.
+40. **Erinnerung „Körpermaße aktualisieren“** (z. B. alle 4 Wochen, nur Android).
+41. **Startseiten-Karten anordnen/ausblenden** („Übersicht bearbeiten“ mit Ziehgriff; Startseite ist inzwischen lang).
+
+*Körper*
+42. **Weitere Maße:** Nacken, Schultern, Unterarm, Wade, Handgelenk + **links/rechts getrennt** (Erweiterung von `MeasureType`).
+
+*Wissen / Ernährung*
+43. **Wissensartikel** (Wiki-Reiter oder bot.json): Stagnation, Muskelkater, Pausen, Split-Training, Drop-Satz, negative Wdh.,
+    Training bei Krankheit, Atmung, Grund- vs. Isolationsübungen … – Texte selbst schreiben.
+44. **Sicherheitshinweise pro Übung** („⚠ Achtung“, getrennt von den Tipps), z. B. bei axialer Belastung der Wirbelsäule.
+45. **Katalog-Filter „Zuhause / Studio / Draußen“ und „ohne Geräte“** (Gruppierung über vorhandenes `Equipment`).
+46. **Tags für Mahlzeit-Vorlagen:** proteinreich, schnell, vegetarisch … (Filter im Picker).
+
+*Teilen*
+47. **Trainingsbericht als Bild teilen** (Story-Format 9:16, Kennzahlen + Erfolge; Canvas → PNG → Share-Intent, offline, ohne Bibliothek;
+    Web: `<canvas>` + Web Share API).
