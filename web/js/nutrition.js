@@ -9,6 +9,7 @@ import { h, icon, iconBtn, chip, dialog, textField, muted, undoToast, toast } fr
 import { nav, go, update, rerender, openDialog, closeDialog, goBack } from './nav.js';
 import { screen } from './layout.js';
 import { bmrKcalPerDay } from './stats.js';
+import { offSearch, offByBarcode, offDisplayName } from './off.js';
 
 // ---------- Modell / Berechnungen (wie Nutrition.kt) ----------
 
@@ -256,8 +257,15 @@ function entryDialog(e) {
 }
 
 /** Lebensmittel anlegen/ändern (food = null → neu); Löschen entfernt es auch aus Vorlagen (wie FoodDialog) */
-function foodDialog(food, onSaved = () => {}, initialName = '') {
-  const st = { name: food?.name ?? initialName, kcal: food ? fmtW(food.kcal) : '', protein: food ? fmtW(food.protein) : '', portion: food?.portion ? fmtW(food.portion) : '' };
+function foodDialog(food, onSaved = () => {}, initialName = '', prefill = null) {
+  // prefill = Treffer aus Open Food Facts (off.js): Felder vorausgefüllt, Barcode wird mitgespeichert
+  const st = {
+    name: food?.name ?? (prefill ? offDisplayName(prefill) : initialName),
+    kcal: food ? fmtW(food.kcal) : prefill?.kcal != null ? fmtW(prefill.kcal) : '',
+    protein: food ? fmtW(food.protein) : prefill?.protein != null ? fmtW(prefill.protein) : '',
+    portion: (food?.portion ?? prefill?.serving) ? fmtW(food?.portion ?? prefill.serving) : '',
+  };
+  const barcode = food?.barcode ?? (prefill?.code || null);
   openDialog(() => {
     const k = num(st.kcal), p = num(st.protein), por = st.portion.trim() ? num(st.portion) : null;
     const kOk = inRange(k, 0, L.kcal100), pOk = inRange(p, 0, L.protein100), porOk = !st.portion.trim() || inRange(por, 0, L.grams, true);
@@ -265,7 +273,7 @@ function foodDialog(food, onSaved = () => {}, initialName = '') {
     const save = () => {
       if (!st.name.trim()) { toast(tr('Bitte einen Namen eingeben.', 'Please enter a name.')); document.getElementById('food-name')?.focus(); return; }
       closeDialog();
-      const saved = store.saveFood({ id: food?.id ?? 0, name: st.name.trim(), kcal: k, protein: p, ...(por ? { portion: por } : {}), ...(food?.barcode ? { barcode: food.barcode } : {}) });
+      const saved = store.saveFood({ id: food?.id ?? 0, name: st.name.trim(), kcal: k, protein: p, ...(por ? { portion: por } : {}), ...(barcode ? { barcode } : {}) });
       onSaved(saved);
     };
     const usedIn = food ? store.meals.filter(m => m.items.some(it => it.food === food.id)).length : 0;
@@ -278,6 +286,8 @@ function foodDialog(food, onSaved = () => {}, initialName = '') {
       textField({ id: 'food-portion', label: tr('Portion in g (optional)', 'Portion in g (optional)'), value: st.portion, inputmode: 'decimal', error: porOk ? null : ' ',
         oninput: x => { st.portion = x; rerender(); } }),
       muted(tr('z. B. 1 Ei = 60 g – dann kannst du in Portionen eintragen', 'e.g. 1 egg = 60 g – then you can log in portions'), 'small'),
+      prefill ? h('small', { class: 'accent' }, tr('🌍 Aus Open Food Facts (Werte von der Community) – bitte kurz mit der Packung vergleichen.',
+        '🌍 From Open Food Facts (community data) – please check against the package.')) : null,
     ], [
       food ? { label: tr('Löschen', 'Delete'), danger: true, onClick: () => {
         closeDialog();
@@ -356,6 +366,85 @@ function openMealEditor(id, slot = null) {
 const addIngredient = f => amountDialog(f, f.portion ?? 100, tr('Hinzufügen', 'Add'), g => { draft.items.push({ food: f.id, grams: g }); rerender(); });
 
 /** Seite „Zutat wählen“: alle angelegten Lebensmittel, ✎ = Nährwerte ändern, runder ＋ = neues Lebensmittel (wie IngredientPage) */
+// Online-Suche (Open Food Facts): Ergebnis gehört zu off.query; ändert sich der Suchbegriff, wird es ausgeblendet
+const off = { query: null, results: [], loading: false, error: null, detail: false };
+const noConnection = () => tr('Keine Verbindung zu Open Food Facts. Bist du online?', 'No connection to Open Food Facts. Are you online?');
+
+async function searchOnline(q) {
+  q = q.trim();
+  if (!q || off.loading) return;
+  document.activeElement?.blur(); // Tastatur zu, damit die Treffer sichtbar sind
+  Object.assign(off, { query: q, results: [], loading: true, error: null });
+  rerender();
+  try { off.results = await offSearch(q); } catch (e) { console.warn('Open Food Facts', e); off.error = noConnection(); }
+  off.loading = false;
+  rerender();
+}
+
+/** Gibt es die EAN schon als Lebensmittel, direkt dieses nehmen – sonst Dialog vorausgefüllt */
+function useProduct(p, pick) {
+  const existing = p.code && store.foods.find(f => f.barcode === p.code);
+  if (existing) pick(existing);
+  else foodDialog(null, pick, '', p);
+}
+
+/** Suchtreffer: genaue Werte (inkl. Portion, Marke) über die EAN nachladen; klappt das nicht, Werte aus der Liste */
+async function takeProduct(p, pick) {
+  if (p.code && store.foods.some(f => f.barcode === p.code)) { useProduct(p, pick); return; }
+  off.detail = true;
+  rerender();
+  let full = null;
+  try { full = await offByBarcode(p.code); } catch (e) { console.warn('Open Food Facts', e); }
+  off.detail = false;
+  rerender();
+  useProduct(full ?? p, pick);
+}
+
+/** EAN eintippen und nachschlagen (wie BarcodeDialog) */
+function barcodeDialog(pick) {
+  const st = { code: '', loading: false, message: null };
+  const lookup = async () => {
+    if (st.code.length < 8 || st.loading) return;
+    st.loading = true; st.message = null; rerender();
+    try {
+      const p = await offByBarcode(st.code);
+      st.loading = false;
+      if (p) { closeDialog(); useProduct(p, pick); return; }
+      st.message = tr('Nicht in Open Food Facts gefunden (oder ohne Nährwerte). Leg es mit ＋ selbst an.', 'Not found in Open Food Facts (or without nutrition data). Create it yourself with ＋.');
+    } catch (e) { console.warn('Open Food Facts', e); st.loading = false; st.message = noConnection(); }
+    rerender();
+  };
+  openDialog(() => dialog(tr('Barcode eingeben', 'Enter barcode'), [
+    textField({ id: 'ean', label: tr('EAN (Zahl unter dem Strichcode)', 'EAN (number below the barcode)'), value: st.code, inputmode: 'numeric',
+      oninput: v => { st.code = v.replace(/\D/g, '').slice(0, 14); st.message = null; rerender(); }, onenter: lookup }),
+    st.loading ? muted(tr('Suche läuft …', 'Searching …')) : null,
+    st.message ? h('p', { class: 'error-text' }, st.message) : null,
+  ], [
+    { label: tr('Abbrechen', 'Cancel'), onClick: closeDialog },
+    { label: tr('Suchen', 'Search'), disabled: st.code.length < 8 || st.loading, onClick: lookup },
+  ], closeDialog));
+}
+
+/** Abschnitt „🌍 Open Food Facts“ unter den eigenen Lebensmitteln (nur mit Suchbegriff, Abfrage erst auf Knopfdruck) */
+function offSection(q, pick) {
+  if (!q.trim()) return null;
+  const shown = off.query != null && off.query === q.trim();
+  let body;
+  if (!shown) body = h('button', { class: 'btn outline self-start', onclick: () => searchOnline(q) }, tr(`„${q.trim()}“ online suchen`, `Search “${q.trim()}” online`));
+  else if (off.loading) body = muted(tr('Suche läuft …', 'Searching …'));
+  else if (off.error) body = [h('p', { class: 'error-text' }, off.error), h('button', { class: 'btn text self-start', onclick: () => { off.query = null; searchOnline(q); } }, tr('Nochmal versuchen', 'Try again'))];
+  else if (!off.results.length) body = muted(tr('Nichts gefunden – leg es mit ＋ selbst an.', 'Nothing found – create it yourself with ＋.'));
+  else body = [
+    off.results.map(p => pickRow(offDisplayName(p),
+      p.kcal == null ? tr('Nährwerte beim Antippen', 'Nutrition on tap')
+        : tr('pro 100 g: ', 'per 100 g: ') + `${fmtKcal(p.kcal)} kcal · ` + (p.protein != null ? fmtProtein(p.protein) + tr(' g Eiweiß', ' g protein') : tr('Eiweiß ?', 'protein ?')),
+      () => takeProduct(p, pick))),
+    h('small', { class: 'muted' }, tr('Daten: Open Food Facts (ODbL). Gesendet wird nur der Suchbegriff.', 'Data: Open Food Facts (ODbL). Only the search term is sent.')),
+  ];
+  return [h('h4', { class: 'section-title' }, '🌍 Open Food Facts'), body];
+}
+
+/** Seite „Zutat wählen“: alle angelegten Lebensmittel, ✎ = Nährwerte ändern, runder ＋ = neues Lebensmittel, Online-Suche + Barcode (wie IngredientPage) */
 export function ingredientScreen() {
   const q = ingredientUi.query;
   const foods = store.foods.filter(f => matches(f.name, q)).sort(byName);
@@ -364,11 +453,14 @@ export function ingredientScreen() {
   return screen({
     title: tr('Zutat wählen', 'Choose ingredient'), back: true, key: 'ingredients',
     content: h('div', { class: 'stack pad' },
-      textField({ id: 'ingredient-search', label: tr('Suchen', 'Search'), value: q, oninput: v => { ingredientUi.query = v; rerender(); } }),
+      textField({ id: 'ingredient-search', label: tr('Suchen', 'Search'), value: q, oninput: v => { ingredientUi.query = v; rerender(); },
+        onenter: () => searchOnline(ingredientUi.query) }),
+      h('button', { class: 'btn text self-start', onclick: () => barcodeDialog(pick) }, tr('🔢 Barcode (EAN) eingeben', '🔢 Enter barcode (EAN)')),
       foods.map(f => pickRow(f.name, tr('pro 100 g: ', 'per 100 g: ') + fmtNutrients(f.kcal, f.protein), () => pick(f), () => foodDialog(f))),
-      foods.length ? null : muted(q.trim() ? tr('Keine Lebensmittel gefunden.', 'No foods found.')
-        : tr('Noch keine Zutaten. Tippe unten rechts auf ＋ und leg ein Lebensmittel mit den Nährwerten pro 100 g von der Packung an.',
-          'No ingredients yet. Tap ＋ at the bottom right and create a food with the nutrition per 100 g from the package.'))),
+      foods.length || q.trim() ? null : muted(tr('Noch keine Zutaten. Tippe unten rechts auf ＋ und leg ein Lebensmittel mit den Nährwerten pro 100 g von der Packung an.',
+        'No ingredients yet. Tap ＋ at the bottom right and create a food with the nutrition per 100 g from the package.')),
+      offSection(q, pick),
+      off.detail ? h('div', { class: 'loading-veil' }, h('span', null, tr('Lade Nährwerte …', 'Loading nutrition …'))) : null),
     // Name aus der Suche vorbelegen, danach direkt als Zutat übernehmen
     fab: roundAdd(() => foodDialog(null, pick, q.trim()), tr('Neues Lebensmittel', 'New food')),
   });
@@ -383,6 +475,7 @@ function closeIngredients(then = null) {
 /** app.js: Zutatenseite wurde per Zurück geschlossen */
 export function ingredientsClosed() {
   ingredientUi.query = '';
+  Object.assign(off, { query: null, results: [], loading: false, error: null, detail: false });
   const fn = afterClose;
   afterClose = null;
   fn?.();

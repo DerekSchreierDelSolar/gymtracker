@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Nur für Open Food Facts (Lebensmittel suchen, OpenFoodFacts.kt) – sonst arbeitet die App offline -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <!-- Für den Pausen-Timer (normale Berechtigung, wird ohne Nachfrage erteilt) -->
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Trainings-Erinnerung: Benachrichtigung (ab Android 13 fragt die App nach) und nach Neustart neu planen -->

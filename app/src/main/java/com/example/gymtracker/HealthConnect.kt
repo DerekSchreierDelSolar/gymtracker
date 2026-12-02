@@ -532,7 +532,7 @@ class HealthPrivacyActivity : ComponentActivity() {
                                 "• Trainings und kcal eintragen: deine Trainings (Übungen, Sätze, Dauer) und der geschätzte Verbrauch erscheinen in anderen Fitness-Apps.\n" +
                                 "• Puls lesen: Pulswerte während deiner Trainings (z. B. von einer Smartwatch) erscheinen in der Trainingsübersicht und machen die Kalorien genauer.\n" +
                                 "• Ruhepuls, HRV und Schlaf lesen: daraus zeigt die Startseite, wie gut du heute erholt bist.\n\n" +
-                                "GymTracker hat keinen Server und sendet nichts ins Internet. Welche anderen Apps die Daten in Health Connect sehen, legst du dort selbst fest. " +
+                                "GymTracker hat keinen Server, deine Gesundheitsdaten verlassen das Gerät nicht. Ins Internet geht nur die Lebensmittelsuche (Open Food Facts) – und dabei nur der Suchbegriff bzw. Barcode. Welche anderen Apps die Daten in Health Connect sehen, legst du dort selbst fest. " +
                                 "Du kannst die Berechtigungen jederzeit in Health Connect entziehen oder den Abgleich in den Einstellungen ausschalten.",
                             "GymTracker uses Health Connect only for body weight, workouts, heart rate and recovery.\n\n" +
                                 "• Read weight: values from other apps (e.g. a smart scale) appear in the \"Body\" tab and improve the calorie estimate.\n" +
@@ -540,7 +540,7 @@ class HealthPrivacyActivity : ComponentActivity() {
                                 "• Write workouts and calories: your workouts (exercises, sets, duration) and the estimated calories appear in other fitness apps.\n" +
                                 "• Read heart rate: heart rate during your workouts (e.g. from a smartwatch) appears in the workout summary and makes calories more accurate.\n" +
                                 "• Read resting heart rate, HRV and sleep: the home screen uses them to show how well recovered you are today.\n\n" +
-                                "GymTracker has no server and sends nothing to the internet. You decide in Health Connect which other apps can see the data. " +
+                                "GymTracker has no server; your health data never leaves the device. Only the food search (Open Food Facts) goes online – and it only sends the search term or barcode. You decide in Health Connect which other apps can see the data. " +
                                 "You can revoke the permissions in Health Connect at any time or turn off syncing in the settings."
                         ))
                         Button(onClick = { finish() }) { Text("OK") }

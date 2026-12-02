@@ -62,7 +62,7 @@ Entscheidungen: im Tab „Körper“ (kein eigener Tab), nur kcal + Eiweiß (kei
 Mahlzeit-Vorlagen aus Zutaten, Barcode-Scan nur in Android (Bibliothek dafür ausnahmsweise erlaubt), Web nur Suche/EAN eintippen.
 23. ✅ (02.12.2026) **Ernährungstagebuch offline:** Lebensmittel (pro 100 g, Portion), Vorlagen, Tagebuch mit Kopie der Nährwerte,
     Schnelleintrag, Tagesziele mit Vorschlag, Karte im Tab Körper + Startseite, Bot-Antwort (Nutrition.kt, nutrition.js).
-24. **Open Food Facts:** Suche nach Name und eingetipptem EAN (`world.openfoodfacts.org/api/v2/product/<ean>` bzw. Suche),
+24. ✅ (02.12.2026, Suche über search.openfoodfacts.org mit Land der App-Sprache, Werte per EAN nachgeladen; OpenFoodFacts.kt / off.js) **Open Food Facts:** Suche nach Name und eingetipptem EAN (`world.openfoodfacts.org/api/v2/product/<ean>` bzw. Suche),
     Treffer als `Food` lokal speichern (danach offline, Werte änderbar). Erste Netzwerk-Funktion → `INTERNET`-Berechtigung,
     eigener User-Agent „GymTracker/<version>“, nur Suchbegriff/EAN wird gesendet; Android `HttpURLConnection` + `org.json`, Web `fetch` (CORS erlaubt).
 25. **Barcode-Scanner (nur Android):** Kamera → EAN → Schritt 24. Vermutlich Google Code Scanner (`play-services-code-scanner`,

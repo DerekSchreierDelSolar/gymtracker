@@ -22,6 +22,9 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 // ---------- Ernährung: Oberfläche (Modell in Nutrition.kt) ----------
 // NutritionCard (Tab „Körper“, oben): Tag wählen, Balken kcal/Eiweiß, Einträge nach Mahlzeit, „+“ je Mahlzeit.
@@ -344,13 +347,16 @@ fun EntryEditDialog(store: GymStore, e: FoodEntry, onDismiss: () -> Unit) {
     )
 }
 
-/** Lebensmittel anlegen/ändern (food = null → neu). Löschen entfernt es auch aus den Vorlagen (mit Undo). */
+/**
+ * Lebensmittel anlegen/ändern (food = null → neu). Löschen entfernt es auch aus den Vorlagen (mit Undo).
+ * prefill = Treffer aus Open Food Facts: Felder vorausgefüllt, Barcode wird mitgespeichert.
+ */
 @Composable
-fun FoodDialog(store: GymStore, food: Food?, initialName: String = "", onSaved: (Food) -> Unit, onDismiss: () -> Unit) {
-    var name by remember { mutableStateOf(food?.name ?: initialName) }
-    var kcal by remember { mutableStateOf(food?.let { fmtW(it.kcal) } ?: "") }
-    var protein by remember { mutableStateOf(food?.let { fmtW(it.protein) } ?: "") }
-    var portion by remember { mutableStateOf(food?.portion?.let { fmtW(it) } ?: "") }
+fun FoodDialog(store: GymStore, food: Food?, initialName: String = "", prefill: OffProduct? = null, onSaved: (Food) -> Unit, onDismiss: () -> Unit) {
+    var name by remember { mutableStateOf(food?.name ?: prefill?.displayName ?: initialName) }
+    var kcal by remember { mutableStateOf(food?.let { fmtW(it.kcal) } ?: prefill?.kcal?.let { fmtW(it) } ?: "") }
+    var protein by remember { mutableStateOf(food?.let { fmtW(it.protein) } ?: prefill?.protein?.let { fmtW(it) } ?: "") }
+    var portion by remember { mutableStateOf((food?.portion ?: prefill?.serving)?.let { fmtW(it) } ?: "") }
     val k = parseAmount(kcal)?.takeIf { Food.validKcal(it) }
     val p = parseAmount(protein)?.takeIf { Food.validProtein(it) }
     val por = if (portion.isBlank()) null else parseAmount(portion)?.takeIf { Food.validPortion(it) }
@@ -373,11 +379,16 @@ fun FoodDialog(store: GymStore, food: Food?, initialName: String = "", onSaved: 
                 DecimalField(portion, { portion = it }, tr("Portion in g (optional)", "Portion in g (optional)"), error = !portionOk)
                 Text(tr("z. B. 1 Ei = 60 g – dann kannst du in Portionen eintragen", "e.g. 1 egg = 60 g – then you can log in portions"),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (prefill != null) Text(
+                    tr("🌍 Aus Open Food Facts (Werte von der Community) – bitte kurz mit der Packung vergleichen.",
+                        "🌍 From Open Food Facts (community data) – please check against the package."),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary
+                )
             }
         },
         confirmButton = {
             TextButton(enabled = ok, onClick = {
-                val saved = store.saveFood(Food(food?.id ?: 0L, name.trim(), k!!, p!!, por, food?.barcode))
+                val saved = store.saveFood(Food(food?.id ?: 0L, name.trim(), k!!, p!!, por, food?.barcode ?: prefill?.code?.ifEmpty { null }))
                 onSaved(saved)
                 onDismiss()
             }) { Text(tr("Speichern", "Save")) }
@@ -619,7 +630,8 @@ fun MealEditorScreen(store: GymStore, mealId: Long, defaultSlot: MealSlot?, onBa
 
 /**
  * Seite „Zutat wählen“: alle bisher angelegten Lebensmittel (Suche, ✎ = Nährwerte ändern), runder ＋ = neues Lebensmittel.
- * onPick → im Editor folgt die Menge.
+ * Mit Suchbegriff zusätzlich „In Open Food Facts suchen“ (erst auf Knopfdruck), oben „Barcode eingeben“.
+ * Treffer → FoodDialog vorausgefüllt → speichern → onPick (im Editor folgt die Menge).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -627,7 +639,58 @@ private fun IngredientPage(store: GymStore, onPick: (Food) -> Unit, onBack: () -
     var query by rememberSaveable { mutableStateOf("") }
     var newFood by remember { mutableStateOf(false) }
     var foodEdit by remember { mutableStateOf<Food?>(null) }
+    var prefill by remember { mutableStateOf<OffProduct?>(null) }
+    var eanDialog by remember { mutableStateOf(false) }
+    // Online-Suche: Ergebnis gehört zu offQuery; ändert sich der Suchbegriff, wird es ausgeblendet
+    var offQuery by remember { mutableStateOf<String?>(null) }
+    var offResults by remember { mutableStateOf<List<OffProduct>>(emptyList()) }
+    var offLoading by remember { mutableStateOf(false) }
+    var offError by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
     val foods = store.foods.filter { matchesQuery(it.name, query) }.sortedBy { it.name.lowercase(appLocale()) }
+    val showOff = offQuery != null && offQuery == query.trim()
+
+    var detailLoading by remember { mutableStateOf(false) }
+
+    /** Gibt es die EAN schon als Lebensmittel, direkt dieses nehmen – sonst Dialog vorausgefüllt */
+    fun useProduct(p: OffProduct) {
+        val existing = store.foods.firstOrNull { p.code.isNotEmpty() && it.barcode == p.code }
+        if (existing != null) onPick(existing) else prefill = p
+    }
+
+    /** Suchtreffer antippen: genaue Werte (inkl. Portion, Marke) über die EAN nachladen; klappt das nicht, Werte aus der Liste */
+    fun takeProduct(p: OffProduct) {
+        if (store.foods.any { p.code.isNotEmpty() && it.barcode == p.code }) { useProduct(p); return }
+        detailLoading = true
+        scope.launch {
+            val full = try {
+                withContext(Dispatchers.IO) { OpenFoodFacts.byBarcode(p.code) }
+            } catch (e: Exception) {
+                android.util.Log.w("OpenFoodFacts", "Produkt laden fehlgeschlagen", e); null
+            }
+            detailLoading = false
+            useProduct(full ?: p)
+        }
+    }
+
+    fun searchOnline() {
+        val q = query.trim()
+        if (q.isEmpty() || offLoading) return
+        focus.clearFocus() // Tastatur zu, damit die Treffer sichtbar sind
+        offQuery = q; offLoading = true; offError = null; offResults = emptyList()
+        scope.launch {
+            try {
+                offResults = withContext(Dispatchers.IO) { OpenFoodFacts.search(q) }
+            } catch (e: Exception) {
+                android.util.Log.w("OpenFoodFacts", "Abfrage fehlgeschlagen", e)
+                offError = tr("Keine Verbindung zu Open Food Facts. Bist du online?", "No connection to Open Food Facts. Are you online?")
+            } finally {
+                offLoading = false
+            }
+        }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -642,22 +705,129 @@ private fun IngredientPage(store: GymStore, onPick: (Food) -> Unit, onBack: () -
             contentPadding = PaddingValues(start = 16.dp, end = 8.dp, bottom = 88.dp)
         ) {
             item { SearchField(query, { query = it }, Modifier.padding(end = 8.dp, bottom = 4.dp)) }
+            item {
+                TextButton(onClick = { eanDialog = true }) { Text(tr("🔢 Barcode (EAN) eingeben", "🔢 Enter barcode (EAN)")) }
+            }
             items(foods, key = { it.id }) { f ->
                 PickRow(f.name, tr("pro 100 g: ", "per 100 g: ") + fmtNutrients(f.kcal, f.protein),
                     onClick = { onPick(f) }, onEdit = { foodEdit = f })
             }
-            if (foods.isEmpty()) item {
+            if (foods.isEmpty() && query.isBlank()) item {
                 Text(
-                    if (query.isNotBlank()) tr("Keine Lebensmittel gefunden.", "No foods found.")
-                    else tr("Noch keine Zutaten. Tippe unten rechts auf ＋ und leg ein Lebensmittel mit den Nährwerten pro 100 g von der Packung an.",
+                    tr("Noch keine Zutaten. Tippe unten rechts auf ＋ und leg ein Lebensmittel mit den Nährwerten pro 100 g von der Packung an.",
                         "No ingredients yet. Tap ＋ at the bottom right and create a food with the nutrition per 100 g from the package."),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 16.dp, end = 8.dp)
                 )
             }
+            // Online in Open Food Facts suchen (nur mit Suchbegriff, nur auf Knopfdruck)
+            if (query.isNotBlank()) {
+                item { SectionTitle("🌍 Open Food Facts") }
+                if (!showOff) item {
+                    OutlinedButton(onClick = { searchOnline() }, modifier = Modifier.padding(vertical = 4.dp)) {
+                        Text(tr("„${query.trim()}“ online suchen", "Search “${query.trim()}” online"), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                when {
+                    !showOff -> {}
+                    offLoading -> item {
+                        Row(Modifier.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                            Spacer(Modifier.width(10.dp))
+                            Text(tr("Suche läuft …", "Searching …"), style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                    offError != null -> item {
+                        Column {
+                            Text(offError ?: "", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+                            TextButton(onClick = { offQuery = null; searchOnline() }) { Text(tr("Nochmal versuchen", "Try again")) }
+                        }
+                    }
+                    offResults.isEmpty() -> item {
+                        Text(tr("Nichts gefunden – leg es mit ＋ selbst an.", "Nothing found – create it yourself with ＋."),
+                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(vertical = 8.dp))
+                    }
+                    else -> items(offResults, key = { "off" + it.code }) { p ->
+                        PickRow(
+                            p.displayName,
+                            if (p.kcal == null) tr("Nährwerte beim Antippen", "Nutrition on tap")
+                            else tr("pro 100 g: ", "per 100 g: ") + "${fmtKcal(p.kcal)} kcal · " +
+                                (p.protein?.let { fmtProtein(it) + tr(" g Eiweiß", " g protein") } ?: tr("Eiweiß ?", "protein ?")),
+                            onClick = { takeProduct(p) }
+                        )
+                    }
+                }
+                if (showOff && !offLoading && offError == null) item {
+                    Text(tr("Daten: Open Food Facts (ODbL). Gesendet wird nur der Suchbegriff.", "Data: Open Food Facts (ODbL). Only the search term is sent."),
+                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 8.dp, end = 8.dp))
+                }
+            }
         }
     }
     // Neues Lebensmittel: Name aus der Suche vorbelegen, danach direkt als Zutat übernehmen
     if (newFood) FoodDialog(store, null, initialName = query.trim(), onSaved = { onPick(it) }, onDismiss = { newFood = false })
+    prefill?.let { p -> FoodDialog(store, null, prefill = p, onSaved = { onPick(it) }, onDismiss = { prefill = null }) }
     foodEdit?.let { f -> FoodDialog(store, f, onSaved = {}, onDismiss = { foodEdit = null }) }
+    if (eanDialog) BarcodeDialog(onFound = { eanDialog = false; useProduct(it) }, onDismiss = { eanDialog = false })
+    // Nährwerte eines Treffers werden geladen
+    if (detailLoading) AlertDialog(
+        onDismissRequest = {}, confirmButton = {},
+        text = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+                Spacer(Modifier.width(12.dp))
+                Text(tr("Lade Nährwerte …", "Loading nutrition …"))
+            }
+        }
+    )
+}
+
+/** EAN eintippen (8–14 Ziffern, steht unter dem Strichcode) und in Open Food Facts nachschlagen */
+@Composable
+private fun BarcodeDialog(onFound: (OffProduct) -> Unit, onDismiss: () -> Unit) {
+    var code by remember { mutableStateOf("") }
+    var loading by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    val valid = code.length in 8..14
+    fun lookup() {
+        if (!valid || loading) return
+        loading = true; message = null
+        scope.launch {
+            try {
+                val p = withContext(Dispatchers.IO) { OpenFoodFacts.byBarcode(code) }
+                if (p != null) onFound(p)
+                else message = tr("Nicht in Open Food Facts gefunden (oder ohne Nährwerte). Leg es mit ＋ selbst an.",
+                    "Not found in Open Food Facts (or without nutrition data). Create it yourself with ＋.")
+            } catch (e: Exception) {
+                android.util.Log.w("OpenFoodFacts", "Abfrage fehlgeschlagen", e)
+                message = tr("Keine Verbindung zu Open Food Facts. Bist du online?", "No connection to Open Food Facts. Are you online?")
+            } finally {
+                loading = false
+            }
+        }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(tr("Barcode eingeben", "Enter barcode")) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    code, { code = it.filter(Char::isDigit).take(14); message = null }, singleLine = true,
+                    label = { Text(tr("EAN (Zahl unter dem Strichcode)", "EAN (number below the barcode)")) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth()
+                )
+                if (loading) Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text(tr("Suche läuft …", "Searching …"), style = MaterialTheme.typography.bodyMedium)
+                }
+                message?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
+            }
+        },
+        confirmButton = { TextButton(enabled = valid && !loading, onClick = { lookup() }) { Text(tr("Suchen", "Search")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Abbrechen", "Cancel")) } }
+    )
 }

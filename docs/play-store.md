@@ -1,7 +1,9 @@
 # Play-Store-Veröffentlichung (Notizen, Stand 22.11.2026)
 
-Noch nicht umgesetzt. Fazit: **Die App dürfte veröffentlicht werden.** Sie hat keine Internet-Berechtigung,
-erfasst keine Daten, zeigt keine Werbung und hat keine In-App-Käufe, ist richtlinienseitig also unkompliziert.
+Noch nicht umgesetzt. Fazit: **Die App dürfte veröffentlicht werden.** Sie erfasst keine Daten, zeigt keine Werbung und hat keine In-App-Käufe, ist richtlinienseitig also unkompliziert.
+**Seit 02.12.2026 mit `INTERNET`-Berechtigung** (nur Open Food Facts: Suchbegriff/EAN an world/search.openfoodfacts.org,
+keine Nutzer- oder Gesundheitsdaten) – in Datenschutzerklärung und Datensicherheits-Formular erwähnen
+(Suchanfragen gehen an einen Dritten, werden aber nicht mit dem Nutzer verknüpft; vermutlich trotzdem „Keine Daten erfasst“).
 
 ## 1. Technische Änderungen
 
@@ -23,7 +25,7 @@ Die Daten kommen per Export/Import in die neue App.
 3. Store-Eintrag: Name, Kurz- und Langbeschreibung, Icon 512×512, Feature-Grafik 1024×500, mindestens 2 Screenshots.
 4. Abschnitt „App-Inhalte“:
    - **Datenschutzerklärung (URL) ist Pflicht**, auch ohne Datenerfassung. Eine einfache Seite auf GitHub Pages reicht
-     („Alle Daten bleiben lokal auf dem Gerät, keine Übertragung“).
+     („Alle Daten bleiben lokal auf dem Gerät; nur Lebensmittel-Suchbegriffe/Barcodes gehen an Open Food Facts“).
    - Datensicherheit: „Keine Daten erfasst oder geteilt“.
    - Gesundheits-Apps-Erklärung: Fitness/Training, keine medizinische App.
    - Inhaltsbewertung (Fragebogen), Zielgruppe (keine Kinder), Werbung: nein.
