@@ -3,7 +3,7 @@
 // Karte „Ernährung“ oben im Tab Körper (nav.nutritionDay), Bildschirm „Hinzufügen“ (nav.foodSlot), Vorlage bearbeiten (nav.mealEdit),
 // kompakte Karte auf der Startseite.
 
-import { store, MEAL_SLOTS, NUTRITION_LIMITS as L } from './store.js';
+import { store, MEAL_SLOTS, NUTRITION_LIMITS as L, FOOD_CATEGORIES } from './store.js';
 import { tr, fmtW, fmtKcal, fmtDate, fmtDateTime, plural, parseNum, dayKey, appLocale } from './core.js';
 import { h, icon, iconBtn, chip, dialog, textField, muted, undoToast, toast } from './ui.js';
 import { nav, go, update, rerender, openDialog, closeDialog, goBack } from './nav.js';
@@ -260,13 +260,18 @@ function entryDialog(e) {
 }
 
 /** Lebensmittel anlegen/ändern (food = null → neu); Löschen entfernt es auch aus Vorlagen (wie FoodDialog) */
-function foodDialog(food, onSaved = () => {}, initialName = '', prefill = null) {
+const catLabel = c => `${FOOD_CATEGORIES[c][0]} ${tr(FOOD_CATEGORIES[c][1], FOOD_CATEGORIES[c][2])}`;
+const catOf = f => f.category ?? 'OTHER';
+
+function foodDialog(food, onSaved = () => {}, initialName = '', prefill = null, initialCategory = null) {
   // prefill = Treffer aus Open Food Facts (off.js): Felder vorausgefüllt, Barcode wird mitgespeichert
   const st = {
     name: food?.name ?? (prefill ? offDisplayName(prefill) : initialName),
     kcal: food ? fmtW(food.kcal) : prefill?.kcal != null ? fmtW(prefill.kcal) : '',
     protein: food ? fmtW(food.protein) : prefill?.protein != null ? fmtW(prefill.protein) : '',
     portion: (food?.portion ?? prefill?.serving) ? fmtW(food?.portion ?? prefill.serving) : '',
+    // Kategorie: vorhandene, aus Open Food Facts erkannte oder die gerade gefilterte
+    category: food?.category ?? prefill?.category ?? initialCategory ?? null,
   };
   const barcode = food?.barcode ?? (prefill?.code || null);
   openDialog(() => {
@@ -276,12 +281,14 @@ function foodDialog(food, onSaved = () => {}, initialName = '', prefill = null) 
     const save = () => {
       if (!st.name.trim()) { toast(tr('Bitte einen Namen eingeben.', 'Please enter a name.')); document.getElementById('food-name')?.focus(); return; }
       closeDialog();
-      const saved = store.saveFood({ id: food?.id ?? 0, name: st.name.trim(), kcal: k, protein: p, ...(por ? { portion: por } : {}), ...(barcode ? { barcode } : {}) });
+      const saved = store.saveFood({ id: food?.id ?? 0, name: st.name.trim(), kcal: k, protein: p, ...(por ? { portion: por } : {}), ...(barcode ? { barcode } : {}), ...(st.category ? { category: st.category } : {}) });
       onSaved(saved);
     };
     const usedIn = food ? store.meals.filter(m => m.items.some(it => it.food === food.id)).length : 0;
     return dialog(food ? tr('Lebensmittel bearbeiten', 'Edit food') : tr('Neues Lebensmittel', 'New food'), [
       textField({ id: 'food-name', label: tr('Name', 'Name'), value: st.name, oninput: x => { st.name = x; } }),
+      h('div', { class: 'chips scroll-chips' }, Object.keys(FOOD_CATEGORIES).map(c =>
+        autoscroll(chip(catLabel(c), st.category === c, () => { st.category = st.category === c ? null : c; rerender(); }), st.category === c))),
       muted(tr('Nährwerte pro 100 g (steht auf der Packung)', 'Nutrition per 100 g (see the package)'), 'small'),
       h('div', { class: 'row' },
         textField({ id: 'food-kcal', label: 'kcal', value: st.kcal, inputmode: 'decimal', error: !kOk && st.kcal ? ' ' : null, oninput: x => { st.kcal = x; rerender(); } }),
@@ -397,7 +404,15 @@ export function resetFoodPicker() { picker.query = ''; }
 // ---------- Vorlage bearbeiten (wie MealEditorScreen) ----------
 
 let draft = null; // { id, name, slot, items: [{ food, grams }] } – Entwurf, erst „Speichern“ übernimmt
-const ingredientUi = { query: '' };
+const ingredientUi = { query: '', cat: null };
+
+/** Zuletzt benutzte Lebensmittel: aus dem Tagebuch (neueste zuerst), danach Zutaten der zuletzt angelegten Vorlagen (wie recentFoods) */
+function recentFoods(limit) {
+  const ids = new Set();
+  for (const e of [...store.foodLog].reverse()) if (e.food != null) ids.add(e.food);
+  for (const m of [...store.meals].reverse()) for (const it of m.items) ids.add(it.food);
+  return [...ids].map(id => store.food(id)).filter(Boolean).slice(0, limit);
+}
 /** Wofür die Seite „Zutat/Lebensmittel wählen“ offen ist: 'meal' = Zutat für die Vorlage, 'log' = einzelnes Lebensmittel eintragen */
 let ingredientMode = 'meal';
 
@@ -502,7 +517,15 @@ function offSection(q, pick) {
 /** Seite „Zutat wählen“: alle angelegten Lebensmittel, ✎ = Nährwerte ändern, runder ＋ = neues Lebensmittel, Online-Suche + Barcode (wie IngredientPage) */
 export function ingredientScreen() {
   const q = ingredientUi.query;
-  const foods = store.foods.filter(f => matches(f.name, q)).sort(byName);
+  // Kategorie-Filter (null = alle); ohne Suche/Filter zuerst „Zuletzt verwendet“, darunter nach Kategorien gegliedert
+  const cat = FOOD_CATEGORIES[ingredientUi.cat] ? ingredientUi.cat : null;
+  const foods = store.foods.filter(f => matches(f.name, q) && (!cat || catOf(f) === cat)).sort(byName);
+  const counts = {};
+  for (const f of store.foods) counts[catOf(f)] = (counts[catOf(f)] ?? 0) + 1;
+  const used = Object.keys(FOOD_CATEGORIES).filter(c => counts[c]);
+  const grouped = !q.trim() && !cat && used.length > 1;
+  const recent = !q.trim() && !cat && store.foods.length > 6 ? recentFoods(5) : [];
+  const row = f => pickRow(f.name, tr('pro 100 g: ', 'per 100 g: ') + fmtNutrients(f.kcal, f.protein), () => pick(f), () => foodDialog(f));
   // gewählt → zurück in den Editor, dort die Menge
   const logMode = ingredientMode === 'log' && nav.mealEdit == null;
   const pick = logMode
@@ -517,13 +540,17 @@ export function ingredientScreen() {
       textField({ id: 'ingredient-search', label: tr('Suchen', 'Search'), value: q, oninput: v => { ingredientUi.query = v; rerender(); },
         onenter: () => searchOnline(ingredientUi.query) }),
       h('button', { class: 'btn text self-start', onclick: () => barcodeDialog(pick) }, tr('🔢 Barcode (EAN) eingeben', '🔢 Enter barcode (EAN)')),
-      foods.map(f => pickRow(f.name, tr('pro 100 g: ', 'per 100 g: ') + fmtNutrients(f.kcal, f.protein), () => pick(f), () => foodDialog(f))),
+      used.length > 1 ? h('div', { class: 'chips scroll-chips' },
+        chip(tr('Alle', 'All') + ' ' + store.foods.length, !cat, () => { ingredientUi.cat = null; rerender(); }),
+        used.map(c => autoscroll(chip(catLabel(c) + ' ' + counts[c], cat === c, () => { ingredientUi.cat = cat === c ? null : c; rerender(); }), cat === c))) : null,
+      recent.length ? [h('h4', { class: 'section-title' }, tr('🕘 Zuletzt verwendet', '🕘 Recently used')), recent.map(row)] : null,
+      grouped ? used.map(c => [h('h4', { class: 'section-title' }, catLabel(c)), foods.filter(f => catOf(f) === c).map(row)]) : foods.map(row),
       foods.length || q.trim() ? null : muted(tr('Noch keine Zutaten. Tippe unten rechts auf ＋ und leg ein Lebensmittel mit den Nährwerten pro 100 g von der Packung an.',
         'No ingredients yet. Tap ＋ at the bottom right and create a food with the nutrition per 100 g from the package.')),
       offSection(q, pick),
       off.detail ? h('div', { class: 'loading-veil' }, h('span', null, tr('Lade Nährwerte …', 'Loading nutrition …'))) : null),
     // Name aus der Suche vorbelegen, danach direkt als Zutat übernehmen
-    fab: roundAdd(() => foodDialog(null, pick, q.trim()), tr('Neues Lebensmittel', 'New food')),
+    fab: roundAdd(() => foodDialog(null, pick, q.trim(), null, cat), tr('Neues Lebensmittel', 'New food')),
   });
 }
 
@@ -536,6 +563,7 @@ function closeIngredients(then = null) {
 /** app.js: Zutatenseite wurde per Zurück geschlossen */
 export function ingredientsClosed() {
   ingredientUi.query = '';
+  ingredientUi.cat = null;
   Object.assign(off, { query: null, results: [], loading: false, error: null, detail: false });
   const fn = afterClose;
   afterClose = null;

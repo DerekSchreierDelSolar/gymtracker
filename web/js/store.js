@@ -25,6 +25,19 @@ const migrateName = n => RENAMED_EXERCISES[n] ?? n;
 
 // ----- Ernährung einlesen (wie Food/Meal/FoodEntry.fromJson in Nutrition.kt) -----
 export const MEAL_SLOTS = ['BREAKFAST', 'LUNCH', 'DINNER', 'SNACK'];
+/** Kategorien der Lebensmittel: Schlüssel → [Emoji, de, en] (wie FoodCategory in Nutrition.kt, Reihenfolge = Anzeige) */
+export const FOOD_CATEGORIES = {
+  DAIRY: ['🥛', 'Milch & Eier', 'Dairy & eggs'],
+  MEAT: ['🍗', 'Fleisch & Fisch', 'Meat & fish'],
+  GRAIN: ['🍞', 'Brot & Getreide', 'Bread & grains'],
+  FRUIT_VEG: ['🥦', 'Obst & Gemüse', 'Fruit & vegetables'],
+  FAT: ['🥜', 'Nüsse & Fette', 'Nuts & fats'],
+  SWEETS: ['🍫', 'Süßes & Snacks', 'Sweets & snacks'],
+  DRINKS: ['🥤', 'Getränke', 'Drinks'],
+  SUPPLEMENT: ['💪', 'Protein & Supplements', 'Protein & supplements'],
+  READY: ['🍕', 'Fertiggerichte', 'Ready meals'],
+  OTHER: ['🧂', 'Sonstiges', 'Other'],
+};
 export const NUTRITION_LIMITS = { kcal100: 900, protein100: 100, grams: 5000, factor: 10, entryKcal: 5000, entryProtein: 500 };
 const fin = x => (typeof x === 'number' && Number.isFinite(x) ? x : null);
 const between = (x, lo, hi) => fin(x) != null && x >= lo && x <= hi;
@@ -41,6 +54,7 @@ function readFood(o) {
     id: o.id, name, kcal: o.kcal, protein: o.protein,
     ...(fin(o.portion) > 0 && o.portion <= NUTRITION_LIMITS.grams ? { portion: o.portion } : {}),
     ...(barcode ? { barcode } : {}),
+    ...(Object.hasOwn(FOOD_CATEGORIES, o.category) ? { category: o.category } : {}),
   };
 }
 function readMeal(o) {

@@ -6,6 +6,30 @@
 import { appLanguage, appLocale } from './core.js';
 import { NUTRITION_LIMITS as L } from './store.js';
 
+/** Reihenfolge = Vorrang (wie FoodCategory.fromTags in Nutrition.kt) */
+const RULES = [
+  ['SUPPLEMENT', ['protein-powders', 'dietary-supplements', 'bodybuilding', 'protein-bars']],
+  ['READY', ['meals', 'pizzas', 'sandwiches', 'prepared-salads', 'soups']], // nicht „prepared“ allein: auch „prepared-meats“
+  ['MEAT', ['meats', 'fishes', 'poultr', 'seafood', 'sausages', 'hams', 'salmons', 'tunas']],
+  ['DAIRY', ['dairies', 'cheeses', 'yogurts', 'milks', 'eggs', 'quark', 'skyrs', 'dairy-substitutes']],
+  ['SWEETS', ['sweet', 'chocolate', 'biscuits', 'confection', 'candies', 'snacks', 'chips', 'crisps', 'ice-creams']],
+  ['FAT', ['nuts', 'fats', 'oils', 'butters', 'seeds']],
+  ['GRAIN', ['breads', 'cereals', 'pastas', 'rices', 'flakes', 'oats', 'flours', 'potatoes', 'noodles']],
+  ['FRUIT_VEG', ['fruits', 'vegetables', 'legumes', 'salads', 'mushrooms']],
+];
+const DRINK_TAGS = new Set(['beverages', 'waters', 'sodas', 'juices', 'coffees', 'teas', 'carbonated-drinks', 'fruit-juices']);
+
+/** Kategorie aus Open-Food-Facts-Tags („en:dairies“ …); null = keine passende */
+export function categoryFromTags(tags) {
+  if (!Array.isArray(tags)) return null;
+  const t = tags.filter(x => typeof x === 'string').map(x => x.replace(/^[a-z]{2}:/, '').toLowerCase());
+  for (const [cat, words] of RULES) {
+    if (cat === 'SWEETS' && t.some(x => DRINK_TAGS.has(x))) return 'DRINKS'; // gesüßte Getränke sind Getränke
+    if (t.some(tag => words.some(w => tag.includes(w)))) return cat;
+  }
+  return t.some(x => DRINK_TAGS.has(x)) ? 'DRINKS' : null;
+}
+
 const BASE = 'https://world.openfoodfacts.org';
 const SEARCH = 'https://search.openfoodfacts.org/search'; // neue Such-API (cgi/search.pl antwortet oft mit 503)
 
@@ -44,7 +68,7 @@ const COUNTRY_OF = { de: 'germany', fr: 'france', it: 'italy', es: 'spain', tr: 
 
 /** Eine Suchanfrage, beliebteste Produkte zuerst (Relevanz allein liefert oft Exoten ohne Nährwerte) */
 async function searchRaw(q) {
-  const f = `code,product_name,product_name_${appLanguage},product_name_en,brands,serving_quantity,nutriscore_data`;
+  const f = `code,product_name,product_name_${appLanguage},product_name_en,brands,serving_quantity,nutriscore_data,categories`;
   const j = await getJson(`${SEARCH}?q=${encodeURIComponent(q)}&page_size=25&langs=${appLanguage}&sort_by=-unique_scans_n&fields=${f}`);
   const seen = new Set();
   return (Array.isArray(j.hits) ? j.hits : []).map(parseHit).filter(p => p && !seen.has(p.code) && seen.add(p.code));
@@ -66,14 +90,15 @@ function parseHit(p) {
     if (c.id === 'proteins') protein = v;
   }
   const serving = fin(p.serving_quantity);
-  return { code, name, brand, kcal: okKcal(kcal) ? r1(kcal) : null, protein: okProtein(protein) ? r1(protein) : null, serving: okPortion(serving) ? serving : null };
+  return { code, name, brand, kcal: okKcal(kcal) ? r1(kcal) : null, protein: okProtein(protein) ? r1(protein) : null, serving: okPortion(serving) ? serving : null,
+    category: categoryFromTags(p.categories) };
 }
 
 /** Produkt zur EAN; null = nicht gefunden (oder ohne kcal). Wirft ohne Verbindung. */
 export async function offByBarcode(ean) {
   const code = String(ean).replace(/\D/g, '');
   if (!code) return null;
-  const j = await getJson(`${BASE}/api/v2/product/${code}?fields=code,product_name,product_name_${appLanguage},product_name_en,brands,nutriments,serving_quantity`);
+  const j = await getJson(`${BASE}/api/v2/product/${code}?fields=code,product_name,product_name_${appLanguage},product_name_en,brands,nutriments,serving_quantity,categories_tags`);
   // UPC-A (12 Ziffern) steht in der Datenbank oft als EAN-13 mit führender 0
   if (j.status !== 1 || !j.product) return code.length === 12 ? offByBarcode('0' + code) : null;
   const p = j.product, n = p.nutriments ?? {};
@@ -83,5 +108,6 @@ export async function offByBarcode(ean) {
   if (!name || !okKcal(kcal)) return null;
   const protein = fin(n.proteins_100g), serving = fin(p.serving_quantity);
   const brand = typeof p.brands === 'string' ? p.brands.split(',').map(s => s.trim()).find(Boolean) ?? null : null;
-  return { code: String(p.code ?? code), name, brand, kcal: r1(kcal), protein: okProtein(protein) ? r1(protein) : null, serving: okPortion(serving) ? serving : null };
+  return { code: String(p.code ?? code), name, brand, kcal: r1(kcal), protein: okProtein(protein) ? r1(protein) : null, serving: okPortion(serving) ? serving : null,
+    category: categoryFromTags(p.categories_tags) };
 }

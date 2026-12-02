@@ -19,7 +19,8 @@ data class OffProduct(
     val brand: String?,
     val kcal: Double?,
     val protein: Double?,
-    val serving: Double?
+    val serving: Double?,
+    val category: FoodCategory? = null
 ) {
     /** Name fürs Lebensmittel: „Speisequark Magerstufe (Milsani)“ */
     val displayName: String get() = (if (brand.isNullOrBlank() || name.contains(brand, ignoreCase = true)) name else "$name ($brand)").take(80)
@@ -31,7 +32,13 @@ object OpenFoodFacts {
     private const val SEARCH = "https://search.openfoodfacts.org/search"
     private const val USER_AGENT = "GymTracker/1.0 (private fitness app; Android)"
 
-    private fun fields() = "code,product_name,product_name_$appLanguage,product_name_en,brands,nutriments,serving_quantity"
+    private fun fields() = "code,product_name,product_name_$appLanguage,product_name_en,brands,nutriments,serving_quantity,categories_tags"
+
+    /** Kategorie aus categories_tags (Produkt) bzw. categories (Suchindex) */
+    private fun categoryOf(p: JSONObject): FoodCategory? {
+        val a = p.optJSONArray("categories_tags") ?: p.optJSONArray("categories") ?: return null
+        return FoodCategory.fromTags((0 until a.length()).map { a.optString(it) })
+    }
 
     /**
      * Suche nach Name (Relevanz). Der Suchindex hat keine `nutriments` – kcal/Eiweiß kommen, falls vorhanden, aus
@@ -54,7 +61,7 @@ object OpenFoodFacts {
     /** Eine Suchanfrage, beliebteste Produkte zuerst (Relevanz allein liefert oft Exoten ohne Nährwerte) */
     private fun searchRaw(query: String): List<OffProduct> {
         val q = URLEncoder.encode(query, "UTF-8")
-        val f = "code,product_name,product_name_$appLanguage,product_name_en,brands,serving_quantity,nutriscore_data"
+        val f = "code,product_name,product_name_$appLanguage,product_name_en,brands,serving_quantity,nutriscore_data,categories"
         val root = get("$SEARCH?q=$q&page_size=25&langs=$appLanguage&sort_by=-unique_scans_n&fields=$f")
         val arr = root.optJSONArray("hits") ?: return emptyList()
         return (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.let(::parseHit) }.distinctBy { it.code }
@@ -85,7 +92,7 @@ object OpenFoodFacts {
         }
         val serving = p.optDouble("serving_quantity", Double.NaN).takeIf { Food.validPortion(it) }
         return OffProduct(code, name, brand, kcal?.takeIf { Food.validKcal(it) }?.let { Math.round(it * 10) / 10.0 },
-            protein?.takeIf { Food.validProtein(it) }?.let { Math.round(it * 10) / 10.0 }, serving)
+            protein?.takeIf { Food.validProtein(it) }?.let { Math.round(it * 10) / 10.0 }, serving, categoryOf(p))
     }
 
     /** Produkt zur EAN; null = nicht gefunden (oder ohne kcal). Wirft IOException ohne Verbindung. */
@@ -128,6 +135,6 @@ object OpenFoodFacts {
         val protein = num("proteins_100g")?.takeIf { Food.validProtein(it) }
         val serving = p.optDouble("serving_quantity", Double.NaN).takeIf { Food.validPortion(it) }
         val brand = p.optString("brands").split(',').map { it.trim() }.firstOrNull { it.isNotEmpty() }
-        return OffProduct(p.optString("code"), name, brand, Math.round(kcal * 10) / 10.0, protein?.let { Math.round(it * 10) / 10.0 }, serving)
+        return OffProduct(p.optString("code"), name, brand, Math.round(kcal * 10) / 10.0, protein?.let { Math.round(it * 10) / 10.0 }, serving, categoryOf(p))
     }
 }

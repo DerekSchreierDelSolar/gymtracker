@@ -363,11 +363,16 @@ fun EntryEditDialog(store: GymStore, e: FoodEntry, onDismiss: () -> Unit) {
  * prefill = Treffer aus Open Food Facts: Felder vorausgefüllt, Barcode wird mitgespeichert.
  */
 @Composable
-fun FoodDialog(store: GymStore, food: Food?, initialName: String = "", prefill: OffProduct? = null, onSaved: (Food) -> Unit, onDismiss: () -> Unit) {
+fun FoodDialog(
+    store: GymStore, food: Food?, initialName: String = "", prefill: OffProduct? = null,
+    initialCategory: FoodCategory? = null, onSaved: (Food) -> Unit, onDismiss: () -> Unit
+) {
     var name by remember { mutableStateOf(food?.name ?: prefill?.displayName ?: initialName) }
     var kcal by remember { mutableStateOf(food?.let { fmtW(it.kcal) } ?: prefill?.kcal?.let { fmtW(it) } ?: "") }
     var protein by remember { mutableStateOf(food?.let { fmtW(it.protein) } ?: prefill?.protein?.let { fmtW(it) } ?: "") }
     var portion by remember { mutableStateOf((food?.portion ?: prefill?.serving)?.let { fmtW(it) } ?: "") }
+    // Kategorie: vorhandene, aus Open Food Facts erkannte oder die gerade gefilterte (initialCategory)
+    var category by remember { mutableStateOf(food?.category ?: prefill?.category ?: initialCategory) }
     val k = parseAmount(kcal)?.takeIf { Food.validKcal(it) }
     val p = parseAmount(protein)?.takeIf { Food.validProtein(it) }
     val por = if (portion.isBlank()) null else parseAmount(portion)?.takeIf { Food.validPortion(it) }
@@ -381,6 +386,8 @@ fun FoodDialog(store: GymStore, food: Food?, initialName: String = "", prefill: 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(name, { name = it }, singleLine = true, label = { Text(tr("Name", "Name")) },
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences), modifier = Modifier.fillMaxWidth())
+                ChipRow(FoodCategory.entries.map { c -> "${c.emoji} ${c.label}" to { category = if (category == c) null else c } },
+                    category?.ordinal ?: -1)
                 Text(tr("Nährwerte pro 100 g (steht auf der Packung)", "Nutrition per 100 g (see the package)"),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -399,7 +406,7 @@ fun FoodDialog(store: GymStore, food: Food?, initialName: String = "", prefill: 
         },
         confirmButton = {
             TextButton(enabled = ok, onClick = {
-                val saved = store.saveFood(Food(food?.id ?: 0L, name.trim(), k!!, p!!, por, food?.barcode ?: prefill?.code?.ifEmpty { null }))
+                val saved = store.saveFood(Food(food?.id ?: 0L, name.trim(), k!!, p!!, por, food?.barcode ?: prefill?.code?.ifEmpty { null }, category))
                 onSaved(saved)
                 onDismiss()
             }) { Text(tr("Speichern", "Save")) }
@@ -745,7 +752,14 @@ private fun IngredientPage(store: GymStore, title: String = tr("Zutat wählen", 
     var offError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val focus = androidx.compose.ui.platform.LocalFocusManager.current
-    val foods = store.foods.filter { matchesQuery(it.name, query) }.sortedBy { it.name.lowercase(appLocale()) }
+    // Kategorie-Filter (null = alle); Chips nur für Kategorien, in denen es Lebensmittel gibt
+    var catName by rememberSaveable { mutableStateOf<String?>(null) }
+    val cat = FoodCategory.parse(catName)
+    val foods = store.foods.filter { matchesQuery(it.name, query) && (cat == null || it.cat == cat) }.sortedBy { it.name.lowercase(appLocale()) }
+    val counts = store.foods.groupingBy { it.cat }.eachCount()
+    // ohne Suche/Filter: zuletzt benutzte Lebensmittel (Tagebuch + Vorlagen) oben, darunter nach Kategorien gegliedert
+    val grouped = query.isBlank() && cat == null
+    val recent = if (grouped && store.foods.size > 6) recentFoods(store, 5) else emptyList()
     val showOff = offQuery != null && offQuery == query.trim()
 
     var detailLoading by remember { mutableStateOf(false) }
@@ -831,7 +845,25 @@ private fun IngredientPage(store: GymStore, title: String = tr("Zutat wählen", 
                     TextButton(onClick = { eanDialog = true }) { Text(tr("🔢 EAN eingeben", "🔢 Enter EAN")) }
                 }
             }
-            items(foods, key = { it.id }) { f ->
+            if (counts.size > 1) item {
+                ChipRow(listOf(tr("Alle", "All") + " ${store.foods.size}" to { catName = null }) +
+                    FoodCategory.entries.filter { counts.containsKey(it) }.map { c -> "${c.emoji} ${c.label} ${counts[c]}" to { catName = if (cat == c) null else c.name } },
+                    if (cat == null) 0 else 1 + FoodCategory.entries.filter { counts.containsKey(it) }.indexOf(cat))
+            }
+            if (recent.isNotEmpty()) {
+                item { SectionTitle(tr("🕘 Zuletzt verwendet", "🕘 Recently used")) }
+                items(recent, key = { "r" + it.id }) { f ->
+                    PickRow(f.name, tr("pro 100 g: ", "per 100 g: ") + fmtNutrients(f.kcal, f.protein), onClick = { onPick(f) }, onEdit = { foodEdit = f })
+                }
+            }
+            if (grouped && counts.size > 1) {
+                foods.groupBy { it.cat }.toSortedMap().forEach { (c, list) ->
+                    item(key = "h" + c.name) { SectionTitle("${c.emoji} ${c.label}") }
+                    items(list, key = { it.id }) { f ->
+                        PickRow(f.name, tr("pro 100 g: ", "per 100 g: ") + fmtNutrients(f.kcal, f.protein), onClick = { onPick(f) }, onEdit = { foodEdit = f })
+                    }
+                }
+            } else items(foods, key = { it.id }) { f ->
                 PickRow(f.name, tr("pro 100 g: ", "per 100 g: ") + fmtNutrients(f.kcal, f.protein),
                     onClick = { onPick(f) }, onEdit = { foodEdit = f })
             }
@@ -890,7 +922,7 @@ private fun IngredientPage(store: GymStore, title: String = tr("Zutat wählen", 
         }
     }
     // Neues Lebensmittel: Name aus der Suche vorbelegen, danach direkt als Zutat übernehmen
-    if (newFood) FoodDialog(store, null, initialName = query.trim(), onSaved = { onPick(it) }, onDismiss = { newFood = false })
+    if (newFood) FoodDialog(store, null, initialName = query.trim(), initialCategory = cat, onSaved = { onPick(it) }, onDismiss = { newFood = false })
     prefill?.let { p -> FoodDialog(store, null, prefill = p, onSaved = { onPick(it) }, onDismiss = { prefill = null }) }
     foodEdit?.let { f -> FoodDialog(store, f, onSaved = {}, onDismiss = { foodEdit = null }) }
     if (eanDialog) BarcodeDialog(onCode = { eanDialog = false; lookupCode(it) }, onDismiss = { eanDialog = false })

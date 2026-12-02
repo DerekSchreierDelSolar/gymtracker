@@ -34,6 +34,52 @@ enum class MealSlot(private val de: String, private val en: String, val emoji: S
     }
 }
 
+/**
+ * Kategorie eines Lebensmittels (Gliederung der Zutaten-Seite). JSON "category" nur wenn gesetzt; fehlt = Sonstiges.
+ * Aus Open Food Facts automatisch über categories_tags (fromTags), sonst im Lebensmittel-Dialog wählbar. Reihenfolge = Anzeige.
+ */
+enum class FoodCategory(private val de: String, private val en: String, val emoji: String) {
+    DAIRY("Milch & Eier", "Dairy & eggs", "🥛"),
+    MEAT("Fleisch & Fisch", "Meat & fish", "🍗"),
+    GRAIN("Brot & Getreide", "Bread & grains", "🍞"),
+    FRUIT_VEG("Obst & Gemüse", "Fruit & vegetables", "🥦"),
+    FAT("Nüsse & Fette", "Nuts & fats", "🥜"),
+    SWEETS("Süßes & Snacks", "Sweets & snacks", "🍫"),
+    DRINKS("Getränke", "Drinks", "🥤"),
+    SUPPLEMENT("Protein & Supplements", "Protein & supplements", "💪"),
+    READY("Fertiggerichte", "Ready meals", "🍕"),
+    OTHER("Sonstiges", "Other", "🧂");
+
+    val label: String get() = tr(de, en)
+
+    companion object {
+        fun parse(s: String?): FoodCategory? = entries.firstOrNull { it.name == s }
+
+        /** Reihenfolge = Vorrang (Whey ist auch „beverages“, Skyr auch „desserts“) */
+        private val RULES: List<Pair<FoodCategory, List<String>>> = listOf(
+            SUPPLEMENT to listOf("protein-powders", "dietary-supplements", "bodybuilding", "protein-bars"),
+            READY to listOf("meals", "pizzas", "sandwiches", "prepared-salads", "soups"), // nicht „prepared“ allein: auch „prepared-meats“
+            MEAT to listOf("meats", "fishes", "poultr", "seafood", "sausages", "hams", "salmons", "tunas"),
+            DAIRY to listOf("dairies", "cheeses", "yogurts", "milks", "eggs", "quark", "skyrs", "dairy-substitutes"),
+            SWEETS to listOf("sweet", "chocolate", "biscuits", "confection", "candies", "snacks", "chips", "crisps", "ice-creams"),
+            FAT to listOf("nuts", "fats", "oils", "butters", "seeds"),
+            GRAIN to listOf("breads", "cereals", "pastas", "rices", "flakes", "oats", "flours", "potatoes", "noodles"),
+            FRUIT_VEG to listOf("fruits", "vegetables", "legumes", "salads", "mushrooms")
+        )
+        private val DRINK_TAGS = setOf("beverages", "waters", "sodas", "juices", "coffees", "teas", "carbonated-drinks", "fruit-juices")
+
+        /** Kategorie aus Open-Food-Facts-Tags („en:dairies“ …); null = keine passende */
+        fun fromTags(tags: List<String>): FoodCategory? {
+            val t = tags.map { it.substringAfter(':').lowercase() }
+            for ((cat, words) in RULES) {
+                if (cat == SWEETS && t.any { it in DRINK_TAGS }) return DRINKS // gesüßte Getränke sind Getränke
+                if (t.any { tag -> words.any { tag.contains(it) } }) return cat
+            }
+            return if (t.any { it in DRINK_TAGS }) DRINKS else null
+        }
+    }
+}
+
 /** Grenzen für Eingaben (Tippfehler-Schutz) */
 object NutritionLimits {
     const val MAX_KCAL_100 = 900.0      // reines Fett ≈ 900 kcal / 100 g
@@ -51,14 +97,18 @@ data class Food(
     val kcal: Double,
     val protein: Double,
     val portion: Double? = null,
-    val barcode: String? = null
+    val barcode: String? = null,
+    val category: FoodCategory? = null
 ) {
+    val cat: FoodCategory get() = category ?: FoodCategory.OTHER
+
     fun kcalFor(grams: Double) = kcal * grams / 100.0
     fun proteinFor(grams: Double) = protein * grams / 100.0
 
     fun toJson(): JSONObject = JSONObject().put("id", id).put("name", name).put("kcal", kcal).put("protein", protein).apply {
         portion?.let { put("portion", it) }
         barcode?.let { put("barcode", it) }
+        category?.let { put("category", it.name) }
     }
 
     companion object {
@@ -74,7 +124,8 @@ data class Food(
             return Food(
                 o.getLong("id"), name, kcal, protein,
                 o.optDouble("portion", Double.NaN).takeIf { validPortion(it) },
-                o.optString("barcode").filter { it.isDigit() }.ifEmpty { null }
+                o.optString("barcode").filter { it.isDigit() }.ifEmpty { null },
+                FoodCategory.parse(o.optString("category"))
             )
         }
     }
@@ -227,6 +278,14 @@ fun fmtProtein(p: Double): String = if (p < 10) fmtW(Math.round(p * 10) / 10.0) 
 
 /** Eingabe als Zahl (Komma oder Punkt), null wenn leer/ungültig */
 fun parseAmount(s: String): Double? = s.trim().replace(',', '.').toDoubleOrNull()
+
+/** Zuletzt benutzte Lebensmittel: aus dem Tagebuch (neueste zuerst), danach Zutaten der zuletzt angelegten Vorlagen */
+fun recentFoods(store: GymStore, limit: Int): List<Food> {
+    val ids = LinkedHashSet<Long>()
+    store.foodLog.asReversed().forEach { e -> e.food?.let { ids += it } }
+    store.meals.asReversed().forEach { m -> m.items.forEach { ids += it.food } }
+    return ids.mapNotNull { store.food(it) }.take(limit)
+}
 
 /** Neue ID: Zeitstempel, aber garantiert größer als alle vorhandenen (schnelles Anlegen hintereinander). */
 fun nextId(existing: Iterable<Long>): Long = maxOf(System.currentTimeMillis(), (existing.maxOrNull() ?: 0L) + 1)
