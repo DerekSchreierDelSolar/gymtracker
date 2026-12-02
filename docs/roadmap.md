@@ -229,3 +229,15 @@ Summen, Ø-Pause, Erfüllung in % und Werte der Uhr; unsere lokale MET/Keytel-Be
     Kennzahl im Summary v. a. bei Cardio/Zirkel; passt zur HC-Idee „Schritte/Tagesaktivität“. Speichern wie `hr` an der `TrainingSession`.
 91. **Erfüllung über Wiederholungen statt nur Sätze:** `goalCompletion` optional aus erreichten vs. Ziel-Wdh. (nur bei Übungen mit
     Wdh.-Ziel, sonst wie bisher Sätze) – setzt 29 (Satzschema / Wdh.-Ziel pro Übung) voraus.
+
+*Sinnvolle Zusatz-Infos für den Nutzer* (02.12.2026, angeregt durch die FitnessOnline-Analyse)
+92. **Mess-Anleitung pro Körpermaß** in der Maße-Karte (graue Zeile je `MeasureType`): z. B. „Taille: Höhe Bauchnabel, morgens, ausgeatmet“,
+    „Arm: dickste Stelle, angespannt“ – vergleichbarere Messungen.
+93. **„Δ zur letzten Messung“** zusätzlich zu „Δ seit Beginn“ bei Maßen (und prüfen: Gewicht, Übungsfortschritt).
+94. **BMI + FFMI** im Tab Körper (Größe aus Profil, Gewicht, Körperfett): FFMI = fettfreie Masse / Größe² (+ Korrektur 6,1 × (1,8 − Größe)),
+    nur wenn Körperfett vorhanden; kurze Einordnung per ⓘ, keine Bewertung/Kritik.
+95. **Grund- vs. Isolationsübung kennzeichnen:** Etikett im Übungs-Info-Reiter + Anteil im Workout-Überblick („4 Grund-, 3 Isolationsübungen“);
+    Feld je Grundübung im Wiki-JSON (gen-data prüft).
+96. **Sättigungs-/Eiweiß-Ampel bei Lebensmitteln:** kcal pro Gramm (niedrig = sättigend bei wenig kcal) und Eiweiß pro 100 kcal
+    (Magerquark ≈ 18 g, Nüsse ≈ 3 g) aus den gespeicherten Werten, Farbpunkt in `IngredientPage` und `FoodDialog` (Android + Web).
+97. **„Trainingstage“ getrennt von „Trainings“** im Rückblick/Jahresrückblick (mehrere Trainings an einem Tag = 1 Trainingstag).
