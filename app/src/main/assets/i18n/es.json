@@ -837,7 +837,6 @@
  "Training starten": "Empezar entrenamiento",
  "Dieses Workout hat noch keine Übungen.": "Esta rutina aún no tiene ejercicios.",
  "Übungen auswählen": "Elegir ejercicios",
- "Tipp: Am Griff rechts ziehen (oder Zeile gedrückt halten), um die Reihenfolge zu ändern.": "Consejo: arrastra el asa de la derecha (o mantén pulsada una fila) para cambiar el orden.",
  "Supersatz aufgelöst": "Superserie deshecha",
  "Übungen hinzufügen / bearbeiten": "Añadir / editar ejercicios",
  "🔗 Supersatz bilden": "🔗 Crear superserie",
@@ -3343,5 +3342,8 @@
  "Ganz oben im Tab „Workouts“ steht „Freies Training“. Mit ▶ startest du es wie ein Workout – mit Dauer, Pausen-Timer und Übersicht am Ende. Es startet leer: Über „＋ Übung“ fügst du Übungen hinzu, vorgeschlagen werden die vom letzten freien Training (auch alle auf einmal) und deine Favoriten. In der Übersicht danach kannst du es „Als Workout speichern“. Sätze, die du ohne gestartetes Training einträgst (Karte antippen → Übung öffnen), werden pro Tag als „Freies Training“ zusammengefasst und zählen mit 100 %.": "Arriba del todo en la pestaña «Rutinas» está «Entrenamiento libre». Con ▶ lo inicias como una rutina – con duración, temporizador de descanso y resumen al final. Empieza vacío: añade ejercicios con «＋ Ejercicio»; se te sugieren los de tu último entrenamiento libre (también todos a la vez) y tus favoritos. En el resumen puedes después «Guardar como rutina». Las series que registras sin un entrenamiento iniciado (toca la tarjeta → abre un ejercicio) se agrupan por día como «Entrenamiento libre» y cuentan al 100 %.",
  "Pausen-Timer": "Temporizador de descanso",
  "Standard: ": "Predeterminado: ",
- "So lange läuft nach jedem Satz der Pausen-Countdown. Im Training lässt er sich über den Pausen-Kreis weiterhin ändern.": "La cuenta atrás del descanso dura este tiempo después de cada serie. Durante el entrenamiento puedes seguir cambiándola con el círculo de descanso."
+ "So lange läuft nach jedem Satz der Pausen-Countdown. Im Training lässt er sich über den Pausen-Kreis weiterhin ändern.": "La cuenta atrás del descanso dura este tiempo después de cada serie. Durante el entrenamiento puedes seguir cambiándola con el círculo de descanso.",
+ "Tipp: Eine Übung lange gedrückt halten, um die Reihenfolge zu ändern.": "Consejo: mantén pulsado un ejercicio para cambiar el orden.",
+ "Ziehe die Übungen an die gewünschte Stelle.": "Arrastra los ejercicios al lugar que quieras.",
+ "Reihenfolge der Übungen ändern: Workout öffnen und eine Übung lange gedrückt halten, bis unten „Speichern“ erscheint. Dann lässt sich jede Übung direkt an die gewünschte Stelle ziehen. „Speichern“ übernimmt die neue Reihenfolge, „Abbrechen“ (oder Zurück) verwirft sie. Ziehst du eine Übung aus einem Supersatz heraus, wird sie daraus gelöst.": "Cambiar el orden de los ejercicios: abre la rutina y mantén pulsado un ejercicio hasta que abajo aparezca «Guardar». Después puedes arrastrar cada ejercicio directamente al lugar que quieras. «Guardar» conserva el nuevo orden, «Cancelar» (o Atrás) lo descarta. Si sacas un ejercicio de una superserie, se desvincula."
 }

@@ -837,7 +837,6 @@
  "Training starten": "Démarrer la séance",
  "Dieses Workout hat noch keine Übungen.": "Ce workout n'a pas encore d'exercices.",
  "Übungen auswählen": "Choisir des exercices",
- "Tipp: Am Griff rechts ziehen (oder Zeile gedrückt halten), um die Reihenfolge zu ändern.": "Astuce : fais glisser la poignée à droite (ou appuie longuement sur une ligne) pour changer l'ordre.",
  "Supersatz aufgelöst": "Superset dissous",
  "Übungen hinzufügen / bearbeiten": "Ajouter / modifier des exercices",
  "🔗 Supersatz bilden": "🔗 Créer un superset",
@@ -3343,5 +3342,8 @@
  "Ganz oben im Tab „Workouts“ steht „Freies Training“. Mit ▶ startest du es wie ein Workout – mit Dauer, Pausen-Timer und Übersicht am Ende. Es startet leer: Über „＋ Übung“ fügst du Übungen hinzu, vorgeschlagen werden die vom letzten freien Training (auch alle auf einmal) und deine Favoriten. In der Übersicht danach kannst du es „Als Workout speichern“. Sätze, die du ohne gestartetes Training einträgst (Karte antippen → Übung öffnen), werden pro Tag als „Freies Training“ zusammengefasst und zählen mit 100 %.": "Tout en haut de l'onglet « Workouts » se trouve « Séance libre ». Avec ▶, tu la lances comme un workout – avec durée, minuteur de repos et récapitulatif à la fin. Elle démarre vide : ajoute des exercices via « ＋ Exercice » ; on te propose ceux de ta dernière séance libre (aussi tous d'un coup) et tes favoris. Dans le récapitulatif, tu peux ensuite « Enregistrer comme workout ». Les séries que tu enregistres sans séance lancée (toucher la carte → ouvrir un exercice) sont regroupées par jour en « Séance libre » et comptent pour 100 %.",
  "Pausen-Timer": "Minuteur de repos",
  "Standard: ": "Par défaut : ",
- "So lange läuft nach jedem Satz der Pausen-Countdown. Im Training lässt er sich über den Pausen-Kreis weiterhin ändern.": "Le compte à rebours de repos dure ce temps après chaque série. Pendant l'entraînement, tu peux toujours le modifier via le cercle de repos."
+ "So lange läuft nach jedem Satz der Pausen-Countdown. Im Training lässt er sich über den Pausen-Kreis weiterhin ändern.": "Le compte à rebours de repos dure ce temps après chaque série. Pendant l'entraînement, tu peux toujours le modifier via le cercle de repos.",
+ "Tipp: Eine Übung lange gedrückt halten, um die Reihenfolge zu ändern.": "Astuce : maintiens un exercice appuyé pour changer l'ordre.",
+ "Ziehe die Übungen an die gewünschte Stelle.": "Fais glisser les exercices à l'endroit voulu.",
+ "Reihenfolge der Übungen ändern: Workout öffnen und eine Übung lange gedrückt halten, bis unten „Speichern“ erscheint. Dann lässt sich jede Übung direkt an die gewünschte Stelle ziehen. „Speichern“ übernimmt die neue Reihenfolge, „Abbrechen“ (oder Zurück) verwirft sie. Ziehst du eine Übung aus einem Supersatz heraus, wird sie daraus gelöst.": "Changer l'ordre des exercices : ouvre le workout et maintiens un exercice appuyé jusqu'à ce que « Enregistrer » apparaisse en bas. Tu peux alors faire glisser chaque exercice directement à l'endroit voulu. « Enregistrer » garde le nouvel ordre, « Annuler » (ou Retour) l'abandonne. Si tu sors un exercice d'un superset, il en est détaché."
 }

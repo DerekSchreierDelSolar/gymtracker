@@ -12,12 +12,17 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.PointerId
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.VisibilityThreshold
@@ -224,7 +229,14 @@ fun WorkoutScreen(
     var selecting by rememberSaveable(workout.id) { mutableStateOf(false) }
     var selected by remember(workout.id) { mutableStateOf(setOf<String>()) }
     BackHandler(enabled = selecting) { selecting = false }
-    val groups = supersetGroups(workout)
+
+    // ----- Reihenfolge ändern: Sortiermodus -----
+    // Zeile lange gedrückt halten (SORT_PRESS_MS) → Sortiermodus: alle Zeilen sofort ziehbar, unten Abbrechen / Speichern.
+    // Umsortiert wird nur im Entwurf (draft); erst „Speichern“ schreibt ihn ins Workout.
+    var sorting by remember(workout.id) { mutableStateOf(false) }
+    var draft by remember(workout.id) { mutableStateOf(workout) }
+    val shown = if (sorting) draft else workout
+    val groups = supersetGroups(shown)
 
     // ----- Drag & Drop zum Umsortieren (Liste) -----
     val listState = rememberLazyListState()
@@ -245,8 +257,13 @@ fun WorkoutScreen(
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
 
-    /** Aktuelle Übungsliste direkt aus dem Store (die Gesten-Coroutine überdauert Recompositions). */
-    fun liveExercises(): List<String> = store.workouts.firstOrNull { it.id == workout.id }?.exercises ?: emptyList()
+    /** Aktuelle Übungsliste des Entwurfs (die Gesten-Coroutine überdauert Recompositions). */
+    fun liveExercises(): List<String> = draft.exercises
+
+    fun startSorting() {
+        draft = store.workouts.firstOrNull { it.id == workout.id } ?: workout
+        sorting = true
+    }
 
     /** Verschiebung der Zeile gegenüber ihrem Platz im aktuellen Layout. */
     fun dragShift(name: String): Float {
@@ -255,11 +272,11 @@ fun WorkoutScreen(
     }
 
     fun startDrag(name: String) {
-        if (selecting) return // im Auswahlmodus wird nicht umsortiert
+        if (selecting || !sorting) return // im Auswahlmodus wird nicht umsortiert
         val cur = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == name } ?: return
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         settleKey = null
-        dragOrigin = store.workouts.firstOrNull { it.id == workout.id }
+        dragOrigin = draft
         dragStart = cur.offset.toFloat()
         dragDelta = 0f
         dragKey = name
@@ -293,7 +310,7 @@ fun WorkoutScreen(
         val order = exercises.toMutableList().apply { add(target, removeAt(idx)) }
         val from = origin.exercises.indexOf(name)
         val links = if (from < 0) origin.links else movedLinks(origin, from, target)
-        store.reorderWorkout(workout.id, order, links)
+        draft = draft.copy(exercises = order, links = links)
         if (firstKey == name || firstKey == neighbor) listState.requestScrollToItem(firstIndex, firstOffset)
     }
 
@@ -307,7 +324,6 @@ fun WorkoutScreen(
         // onDragCancel kommt auch, wenn Compose die Gesten-Coroutine abbricht (z. B. Bildschirm verlassen),
         // ohne dass gezogen wurde → nur nach echtem Ziehen als „benutzt“ merken
         val name = dragKey ?: return
-        Hints.used(Hints.DRAG)
         val shift = dragShift(name)
         dragKey = null
         dragOrigin = null
@@ -317,8 +333,28 @@ fun WorkoutScreen(
             settle.animateTo(0f, spring(stiffness = Spring.StiffnessMediumLow))
             settleKey = null
         }
-        store.saveNow()
     }
+
+    fun stopSorting(save: Boolean) {
+        if (save) {
+            if (draft.exercises != workout.exercises || draft.links != workout.links) {
+                store.reorderWorkout(workout.id, draft.exercises, draft.links)
+                store.saveNow()
+            }
+            Hints.used(Hints.DRAG)
+        }
+        // Die Liste hält ihre Position an der obersten sichtbaren Übung fest – nach Abbrechen steht die woanders
+        // → Bildschirm-Position beibehalten (der Tipp-Hinweis oben kommt ggf. als Zeile dazu)
+        val hint = if (Hints.show(Hints.DRAG)) 1 else 0
+        listState.requestScrollToItem(listState.firstVisibleItemIndex + hint, listState.firstVisibleItemScrollOffset)
+        dragKey = null
+        dragOrigin = null
+        sorting = false
+    }
+
+    BackHandler(enabled = sorting) { stopSorting(save = false) }
+    // Reiter gewechselt → Sortieren abbrechen
+    LaunchedEffect(tab) { if (tab != 0 && sorting) stopSorting(save = false) }
 
     // Auto-Scroll: liegt die gezogene Zeile am oberen/unteren Rand, schiebt eine Schleife (einmal pro Bild)
     // die Liste weiter – je tiefer im Randbereich, desto schneller. LaunchedEffect startet die Schleife,
@@ -327,7 +363,6 @@ fun WorkoutScreen(
     LaunchedEffect(dragKey) {
         val name = dragKey ?: return@LaunchedEffect
         val zone = with(density) { 72.dp.toPx() }
-        val fab = with(density) { 72.dp.toPx() }   // der schwebende Start-Button verdeckt den unteren Rand
         val maxSpeed = with(density) { 6.dp.toPx() } // Pixel pro Bild
         while (true) {
             withFrameNanos { }
@@ -336,7 +371,7 @@ fun WorkoutScreen(
             val top = dragStart + dragDelta   // die Zeile bleibt unter dem Finger, auch wenn die Liste scrollt
             val bottom = top + cur.size
             val start = info.viewportStartOffset.toFloat()
-            val end = info.viewportEndOffset - fab
+            val end = info.viewportEndOffset.toFloat()
             val speed = when {
                 top < start + zone -> -maxSpeed * ((start + zone - top) / zone).coerceAtMost(1f)
                 bottom > end - zone -> maxSpeed * ((bottom - end + zone) / zone).coerceAtMost(1f)
@@ -371,6 +406,21 @@ fun WorkoutScreen(
             }
         },
         bottomBar = {
+            // Sortiermodus: Abbrechen / Speichern fest unten
+            if (sorting && tab == 0) Surface(tonalElevation = 3.dp) {
+              Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp)) {
+                Text(
+                    tr("Ziehe die Übungen an die gewünschte Stelle.", "Drag the exercises to where you want them."),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Spacer(Modifier.height(10.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedButton(onClick = { stopSorting(save = false) }, modifier = Modifier.weight(1f)) { Text(tr("Abbrechen", "Cancel")) }
+                    Button(onClick = { stopSorting(save = true) }, modifier = Modifier.weight(1f)) { Text(tr("Speichern", "Save")) }
+                }
+              }
+            }
             // Auswahlmodus: Abbrechen / Verbinden fest unten
             if (selecting && tab == 0) Surface(tonalElevation = 3.dp) {
               Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp)) {
@@ -398,7 +448,7 @@ fun WorkoutScreen(
             }
         },
         floatingActionButton = {
-            if (workout.exercises.isNotEmpty() && !(selecting && tab == 0)) {
+            if (workout.exercises.isNotEmpty() && !((selecting || sorting) && tab == 0)) {
                 ExtendedFloatingActionButton(
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -431,22 +481,22 @@ fun WorkoutScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 // Bedienhinweis nur, bis einmal umsortiert wurde
-                if (!selecting && Hints.show(Hints.DRAG)) item {
+                if (!selecting && !sorting && Hints.show(Hints.DRAG)) item {
                     Text(
                         tr(
-                            "Tipp: Am Griff rechts ziehen (oder Zeile gedrückt halten), um die Reihenfolge zu ändern.",
-                            "Tip: drag the handle on the right (or long-press a row) to change the order."
+                            "Tipp: Eine Übung lange gedrückt halten, um die Reihenfolge zu ändern.",
+                            "Tip: press and hold an exercise to change the order."
                         ),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 4.dp)
                     )
                 }
-                workout.exercises.forEach { name ->
+                shown.exercises.forEach { name ->
                 // Über einer Gruppe: „🔗 Supersatz · Auflösen“ (beim Ziehen/Auswählen ausgeblendet)
                 val group = groups.firstOrNull { it.first() == name }
                 if (group != null) item(key = "grp_$name") {
-                    if (dragKey == null && !selecting) SupersetHeader(group.size) {
+                    if (!sorting && !selecting) SupersetHeader(group.size) {
                         val old = workout.links
                         store.setLinks(workout.id, old - group.toSet())
                         Undo.show(tr("Supersatz aufgelöst", "Superset unlinked")) { store.setLinks(workout.id, old) }
@@ -459,9 +509,14 @@ fun WorkoutScreen(
                     // sonst würde Compose den pointerInput-Knoten neu anlegen und die Geste abbrechen.
                     WorkoutExerciseRow(
                         store, workout, name,
-                        onClick = { if (selecting) selected = if (name in selected) selected - name else selected + name else onOpen(name) },
+                        onClick = {
+                            if (sorting) Unit
+                            else if (selecting) selected = if (name in selected) selected - name else selected + name
+                            else onOpen(name)
+                        },
                         inSuperset = groups.any { name in it },
                         selection = if (selecting) name in selected else null,
+                        sorting = sorting,
                         modifier = Modifier
                             // Andere Zeilen gleiten animiert an ihren neuen Platz; die gezogene folgt dem Finger
                             .animateItem(
@@ -480,29 +535,38 @@ fun WorkoutScreen(
                                 scaleX = s; scaleY = s
                                 shadowElevation = if (lifted) 24f else 0f
                             }
-                            // ganze Zeile: erst gedrückt halten, dann ziehen
+                            // Eine Geste für beide Fälle (der Schlüssel bleibt gleich, sonst bräche der Wechsel
+                            // in den Sortiermodus das laufende Ziehen ab): im Sortiermodus sofort ziehen,
+                            // sonst erst lange gedrückt halten → Sortiermodus an und die Zeile gleich mitnehmen
                             .pointerInput(name) {
-                                detectDragGesturesAfterLongPress(
-                                    onDragStart = { startDrag(name) },
-                                    onDrag = { change, amount -> change.consume(); dragBy(name, amount.y) },
-                                    onDragEnd = { endDrag() },
-                                    onDragCancel = { endDrag() }
-                                )
-                            },
-                        // Griff: sofort ziehen
-                        handleModifier = Modifier.pointerInput(name) {
-                            detectDragGestures(
-                                onDragStart = { startDrag(name) },
-                                onDrag = { change, amount -> change.consume(); dragBy(name, amount.y) },
-                                onDragEnd = { endDrag() },
-                                onDragCancel = { endDrag() }
-                            )
-                        }
+                                awaitEachGesture {
+                                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                                    if (selecting) return@awaitEachGesture
+                                    val pointer = if (sorting) {
+                                        awaitVerticalSlopEarly(down)
+                                    } else if (awaitSlowLongPress(down)) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        startSorting()
+                                        down.id
+                                    } else null
+                                    if (pointer == null) return@awaitEachGesture
+                                    startDrag(name)
+                                    // im Initial-Pass vor dem Antippen der Zeile und dem Scrollen der Liste verbrauchen
+                                    // → kein Öffnen der Übung beim Loslassen, kein Mitscrollen
+                                    while (true) {
+                                        val c = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == pointer } ?: break
+                                        if (!c.pressed) { c.consume(); break }
+                                        dragBy(name, c.positionChange().y)
+                                        c.consume()
+                                    }
+                                    endDrag()
+                                }
+                            }
                     )
                 }
                 }
                 // Beschrifteter Knopf statt nur Stift oben: öffnet WorkoutPickerScreen
-                if (!selecting) item {
+                if (!selecting && !sorting) item {
                     OutlinedButton(onClick = onEdit, modifier = Modifier.fillMaxWidth()) {
                         AppIcon(Ico.ADD)
                         Spacer(Modifier.width(8.dp))
@@ -510,7 +574,7 @@ fun WorkoutScreen(
                     }
                 }
                 // Supersatz bilden → Auswahlmodus (Supersets.kt)
-                if (!selecting && workout.exercises.size >= 2) item {
+                if (!selecting && !sorting && workout.exercises.size >= 2) item {
                     OutlinedButton(
                         onClick = { selected = emptySet(); selecting = true },
                         modifier = Modifier.fillMaxWidth(),
@@ -629,7 +693,36 @@ private fun WorkoutOverview(
     }
 }
 
-/** Eine Übung im Workout als Listenzeile: Bild, Name, letzter Satz + Ziel-Sätze, rechts der Griff zum Ziehen. */
+/** Lange drücken, bis der Sortiermodus startet (länger als der System-Standard von ~0,4 s, damit es nicht versehentlich passiert). */
+private const val SORT_PRESS_MS = 700L
+
+/** Wartet, ob der Finger SORT_PRESS_MS liegen bleibt (ohne Bewegung/Loslassen). true = lange gedrückt. */
+private suspend fun AwaitPointerEventScope.awaitSlowLongPress(down: PointerInputChange): Boolean {
+    val ended = withTimeoutOrNull(SORT_PRESS_MS) {
+        while (true) {
+            val c = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
+            if (!c.pressed || c.isConsumed || (c.position - down.position).getDistance() > viewConfiguration.touchSlop) break
+        }
+        true
+    }
+    return ended == null
+}
+
+/**
+ * Sortiermodus: wartet, bis der Finger senkrecht über die Berührungsschwelle gewandert ist – im Initial-Pass,
+ * also bevor die Liste daraus ein Scrollen macht. Rückgabe: Zeiger-ID zum Ziehen, null = losgelassen.
+ */
+private suspend fun AwaitPointerEventScope.awaitVerticalSlopEarly(down: PointerInputChange): PointerId? {
+    var dy = 0f
+    while (true) {
+        val c = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: return null
+        if (!c.pressed) return null
+        dy += c.positionChange().y
+        if (kotlin.math.abs(dy) > viewConfiguration.touchSlop) { c.consume(); return c.id }
+    }
+}
+
+/** Eine Übung im Workout als Listenzeile: Bild, Name, letzter Satz + Ziel-Sätze, im Sortiermodus rechts der Griff. */
 @Composable
 fun WorkoutExerciseRow(
     store: GymStore,
@@ -637,11 +730,12 @@ fun WorkoutExerciseRow(
     name: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    handleModifier: Modifier = Modifier,
     /** Teil eines Supersatzes → orangefarbener Rahmen */
     inSuperset: Boolean = false,
     /** Auswahlmodus „Supersatz bilden“: angehakt ja/nein, null = kein Auswahlmodus (Griff) */
-    selection: Boolean? = null
+    selection: Boolean? = null,
+    /** Sortiermodus: Griff zeigen, Ziel-Pille nicht antippbar */
+    sorting: Boolean = false
 ) {
     val group = store.groupOf(name)
     val last = store.setsFor(name).firstOrNull()
@@ -683,6 +777,7 @@ fun WorkoutExerciseRow(
                 Spacer(Modifier.height(4.dp))
                 Surface(
                     onClick = { editTarget = true },
+                    enabled = !sorting,
                     shape = RoundedCornerShape(50),
                     color = MaterialTheme.colorScheme.primaryContainer,
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -701,11 +796,13 @@ fun WorkoutExerciseRow(
                     colors = CheckboxDefaults.colors(checkedColor = SUPERSET_COLOR),
                     modifier = Modifier.padding(end = 4.dp)
                 )
-            } else {
-                // Griff: große Tippfläche (48 dp), sofort ziehbar
-                Box(handleModifier.size(48.dp), contentAlignment = Alignment.Center) {
+            } else if (sorting) {
+                // Griff als Zeichen, dass die Zeile ziehbar ist (gezogen wird an der ganzen Zeile)
+                Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
                     AppIcon(Ico.DRAG, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+            } else {
+                Spacer(Modifier.width(12.dp))
             }
         }
     }

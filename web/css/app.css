@@ -761,6 +761,9 @@ button.card:active, .card[onclick]:active { filter: brightness(.97); }
 .btn.outline.superset-btn { color: #ff9800; margin-top: 8px; }
 .link-bar { background: var(--container); gap: 10px; }
 .link-hint { margin: 0; color: #ff9800; font-size: 14px; }
+.link-hint.sort-hint { color: var(--primary); }
+/* Sortiermodus: Finger auf einer Zeile zieht sie, statt die Liste zu scrollen */
+.ex-list.sorting .ex-row { touch-action: none; }
 .link-buttons { display: flex; gap: 12px; }
 .link-buttons .btn { flex: 1; height: 48px; }
 .superset-hint { padding: 8px 12px; border-radius: 12px; background: rgba(255, 152, 0, .15); font-size: 14px; }

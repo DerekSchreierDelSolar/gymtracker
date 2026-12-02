@@ -76,6 +76,11 @@
             "In a workout you can set target sets per exercise: open the workout → tap \"Goal: …\" below an exercise → adjust with − / + (or via \"Add / edit exercises\" → tap an exercise). 0 means \"optional\". A session's percentage shows how many target sets you completed (extra sets don't count beyond the target)."]
     },
     {
+      "keys": ["reihenfolge aendern", "reihenfolge der uebungen", "uebungen sortieren", "umsortieren", "uebung verschieben", "reorder", "change order", "sort exercises", "move exercise", "changer l ordre", "reordonner", "cambiare ordine", "riordinare", "cambiar orden", "reordenar", "sirayi degistir", "yeniden sirala"],
+      "a": ["Reihenfolge der Übungen ändern: Workout öffnen und eine Übung lange gedrückt halten, bis unten „Speichern“ erscheint. Dann lässt sich jede Übung direkt an die gewünschte Stelle ziehen. „Speichern“ übernimmt die neue Reihenfolge, „Abbrechen“ (oder Zurück) verwirft sie. Ziehst du eine Übung aus einem Supersatz heraus, wird sie daraus gelöst.",
+            "Change the order of exercises: open the workout and press and hold an exercise until \"Save\" appears at the bottom. Then you can drag any exercise straight to where you want it. \"Save\" keeps the new order, \"Cancel\" (or Back) discards it. Dragging an exercise out of a superset unlinks it."]
+    },
+    {
       "keys": ["weiter mit", "naechstes workout", "reihenfolge", "continue with", "next workout", "continuer avec", "prochain workout", "continua con", "prossimo workout", "continuar con", "siguiente rutina", "devam et", "sonraki program"],
       "a": ["„Weiter mit“ auf der Startseite schlägt das Workout vor, das in deiner Workout-Liste nach dem zuletzt trainierten kommt – nach dem letzten wieder das erste. Die Reihenfolge änderst du in der Workout-Liste.",
             "\"Continue with\" on the home screen suggests the workout after the one you trained last in your workout list – after the last one it starts over. Change the order in the workout list."]

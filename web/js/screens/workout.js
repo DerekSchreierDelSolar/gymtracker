@@ -105,6 +105,11 @@ function daysRow(w) {
 // Auswahlmodus „Supersatz bilden“: { id: Workout, sel: Set der angehakten Übungen } oder null
 let linking = null;
 
+// Sortiermodus (wie sorting/draft in WorkoutScreens.kt): { id: Workout, exercises, links } = Entwurf oder null.
+// Zeile lange gedrückt halten (SORT_PRESS_MS) → Sortiermodus, dann sofort ziehbar; erst „Speichern“ übernimmt den Entwurf.
+let sorting = null;
+const SORT_PRESS_MS = 700;
+
 // Gewählter Reiter je Workout (0 = Übungen, 1 = Überblick), übersteht das Neuzeichnen (wie workoutTab in GymApp)
 const workoutTabOf = {};
 
@@ -150,6 +155,15 @@ export function workoutScreen(w, onStart, running = false) {
 
   const tab = workoutTabOf[w.id] ?? 0;
   const sel = linking?.id === w.id && tab === 0 ? linking.sel : null; // Auswahlmodus aktiv?
+  if (sorting && (sorting.id !== w.id || tab !== 0)) sorting = null; // anderes Workout / Reiter gewechselt → abbrechen
+  const draft = sorting; // Sortiermodus aktiv?
+  const stopSorting = save => {
+    if (save && draft) {
+      hintUsed('drag');
+      sorting = null;
+      store.linkSuperset(w.id, { exercises: [...draft.exercises], links: [...draft.links] }); // speichert + zeichnet neu
+    } else { sorting = null; rerender(); }
+  };
   let content, bottom = null;
   if (tab === 1) {
     content = workoutOverview(w, history);
@@ -158,9 +172,20 @@ export function workoutScreen(w, onStart, running = false) {
       h('p', null, tr('Dieses Workout hat noch keine Übungen.', 'This workout has no exercises yet.')),
       h('div', null, h('button', { class: 'btn', onclick: () => go({ pick: true }) }, tr('Übungen auswählen', 'Choose exercises'))));
   } else {
-    const groups = supersetGroups(w);
-    const list = h('div', { class: 'ex-list' }, w.exercises.map(name => exerciseRow(w, name, groups, sel)));
-    if (!sel) enableDrag(list, w);
+    const shown = draft ? { ...w, exercises: draft.exercises, links: draft.links } : w;
+    const groups = supersetGroups(shown);
+    const list = h('div', { class: ['ex-list', draft && 'sorting'] }, shown.exercises.map(name => exerciseRow(w, name, groups, sel, !!draft)));
+    if (draft) enableDrag(list, draft);
+    else if (!sel) enableLongPress(list, () => {
+      sorting = { id: w.id, exercises: [...w.exercises], links: [...(w.links ?? [])] };
+      navigator.vibrate?.(20);
+      rerender();
+    });
+    if (draft) bottom = h('div', { class: 'pick-bar link-bar' },
+      h('p', { class: 'link-hint sort-hint' }, tr('Ziehe die Übungen an die gewünschte Stelle.', 'Drag the exercises to where you want them.')),
+      h('div', { class: 'link-buttons' },
+        h('button', { class: 'btn outline', onclick: () => stopSorting(false) }, tr('Abbrechen', 'Cancel')),
+        h('button', { class: 'btn', onclick: () => stopSorting(true) }, tr('Speichern', 'Save'))));
     if (sel) bottom = h('div', { class: 'pick-bar link-bar' },
       h('p', { class: 'link-hint' }, tr('Tippe die Übungen an, die du abwechselnd machen willst (mind. 2). Sie rücken in der Liste zusammen.',
         'Tap the exercises you want to alternate (at least 2). They will be moved next to each other.')),
@@ -172,13 +197,13 @@ export function workoutScreen(w, onStart, running = false) {
         }, tr('Verbinden', 'Link') + (sel.size ? ` (${sel.size})` : ''))));
     content = h('div', { class: 'pad list-bottom' },
       // Bedienhinweis nur, bis einmal umsortiert wurde (Hints)
-      !sel && showHint('drag') ? muted(tr('Tipp: Am Griff rechts ziehen (oder Zeile gedrückt halten), um die Reihenfolge zu ändern.',
-        'Tip: drag the handle on the right (or long-press a row) to change the order.'), 'small') : null,
+      !sel && !draft && showHint('drag') ? muted(tr('Tipp: Eine Übung lange gedrückt halten, um die Reihenfolge zu ändern.',
+        'Tip: press and hold an exercise to change the order.'), 'small') : null,
       list,
       // Beschrifteter Knopf statt nur Stift oben (wie WorkoutScreen.kt)
-      sel ? null : h('button', { class: 'btn outline wide add-exercises', onclick: () => go({ pick: true }) }, icon('add'), tr('Übungen hinzufügen / bearbeiten', 'Add / edit exercises')),
+      sel || draft ? null : h('button', { class: 'btn outline wide add-exercises', onclick: () => go({ pick: true }) }, icon('add'), tr('Übungen hinzufügen / bearbeiten', 'Add / edit exercises')),
       // Supersatz bilden → Auswahlmodus (wie in WorkoutScreens.kt)
-      !sel && w.exercises.length >= 2
+      !sel && !draft && w.exercises.length >= 2
         ? h('button', { class: 'btn outline wide add-exercises superset-btn', onclick: () => { linking = { id: w.id, sel: new Set() }; rerender(); } },
           tr('🔗 Supersatz bilden', '🔗 Create superset'))
         : null);
@@ -186,8 +211,8 @@ export function workoutScreen(w, onStart, running = false) {
 
   return screen({
     title: w.name, back: true, key: `workout-${w.id}-${tab}`,
-    // Zurück beendet zuerst den Auswahlmodus
-    onBack: () => { if (sel) { linking = null; rerender(); } else goBack(); },
+    // Zurück beendet zuerst den Auswahl- bzw. Sortiermodus (ohne zu speichern)
+    onBack: () => { if (sel) { linking = null; rerender(); } else if (draft) stopSorting(false); else goBack(); },
     bottom,
     top: h('div', { class: 'tab-row' }, [tr('Übungen', 'Exercises'), tr('Überblick', 'Overview')].map((label, i) =>
       h('button', { class: ['tab', i === tab && 'selected'], onclick: () => { workoutTabOf[w.id] = i; rerender(); } }, label))),
@@ -196,12 +221,12 @@ export function workoutScreen(w, onStart, running = false) {
       iconBtn('delete', deleteDialog, { label: tr('Löschen', 'Delete') }),
     ],
     content,
-    fab: w.exercises.length && !sel ? fab(running ? tr('Training fortsetzen', 'Resume workout') : tr('Training starten', 'Start workout'), 'play', onStart) : null,
+    fab: w.exercises.length && !sel && !draft ? fab(running ? tr('Training fortsetzen', 'Resume workout') : tr('Training starten', 'Start workout'), 'play', onStart) : null,
   });
 }
 
-/** Eine Übung im Workout als Listenzeile: Bild, Name, letzter Satz, Ziel-Pille (antippbar), Griff (wie WorkoutExerciseRow in WorkoutScreens.kt) */
-function exerciseRow(w, name, groups, sel) {
+/** Eine Übung im Workout als Listenzeile: Bild, Name, letzter Satz, Ziel-Pille (antippbar), im Sortiermodus Griff (wie WorkoutExerciseRow in WorkoutScreens.kt) */
+function exerciseRow(w, name, groups, sel, sortMode = false) {
   const g = store.groupOf(name), last = store.setsFor(name)[0], target = store.targetFor(w, name);
   const sub = last ? tr('Zuletzt ', 'Last ') + fmtSet(last, isCardio(g)) : '–';
   const group = groups.find(gr => gr.includes(name));
@@ -209,7 +234,7 @@ function exerciseRow(w, name, groups, sel) {
     class: ['ex-row', group && !sel && 'superset', sel?.has(name) && 'selected'], 'data-name': name, style: `--tint:${groupColor(g)}`,
     onclick: e => {
       if (sel) { sel.has(name) ? sel.delete(name) : sel.add(name); rerender(); return; } // Auswahlmodus: an-/abhaken
-      if (e.currentTarget.dataset.justDragged || e.target.closest('.drag-handle')) return; // nach dem Ziehen / am Griff nicht öffnen
+      if (sortMode || e.currentTarget.dataset.justDragged) return; // Sortiermodus / nach dem Ziehen nicht öffnen
       if (e.target.closest('.target-pill')) { targetDialog(w, name); return; }
       if (e.target.closest('.superset-unlink')) { // Supersatz auflösen, mit Rückgängig
         const old = [...(w.links ?? [])];
@@ -221,13 +246,13 @@ function exerciseRow(w, name, groups, sel) {
     },
   },
   // Kopf „🔗 Supersatz · Auflösen“ oben in der ersten Zeile der Gruppe (nicht als eigenes Element, sonst stört es das Ziehen)
-  group && group[0] === name && !sel ? supersetHead(group.length) : null,
+  group && group[0] === name && !sel && !sortMode ? supersetHead(group.length) : null,
   h('span', { html: exerciseIconHtml(name, g, 44) }),
   h('div', { class: 'grow' }, h('b', null, exName(name)), h('small', null, sub),
     // Ziel-Sätze immer sichtbar („Ziel: –“ = optional) und direkt antippbar (span, da die Zeile selbst ein button ist)
     h('span', { class: 'target-pill', role: 'button' }, tr('Ziel: ', 'Goal: ') + (target === 0 ? '–' : targetLabel(target, g)) + ' ✎')),
   sel ? h('span', { class: ['select-box', sel.has(name) && 'on'] }, sel.has(name) ? '✓' : '')
-    : h('span', { class: 'drag-handle', 'aria-label': tr('Ziehen', 'Drag') }, icon('drag')));
+    : sortMode ? h('span', { class: 'drag-handle', 'aria-label': tr('Ziehen', 'Drag') }, icon('drag')) : null);
 }
 
 /** Ziel-Sätze einer Übung direkt aus der Workout-Liste ändern (wie der Ziel-Dialog in WorkoutExerciseRow) */
@@ -248,13 +273,31 @@ function targetStepper(w, name, target, g) {
       h('button', { class: 'step tonal', onclick: () => store.setTarget(w.id, name, target + 1), disabled: target >= 20 }, '+')));
 }
 
+/** Außerhalb des Sortiermodus: Zeile SORT_PRESS_MS gedrückt halten (ohne Bewegung) → onLongPress (Sortiermodus starten). */
+function enableLongPress(list, onLongPress) {
+  for (const row of list.querySelectorAll('.ex-row')) {
+    let timer = null, sx = 0, sy = 0;
+    const stop = () => { clearTimeout(timer); timer = null; };
+    row.addEventListener('pointerdown', e => {
+      if (e.target.closest('.target-pill, .superset-unlink')) return;
+      sx = e.clientX; sy = e.clientY;
+      stop();
+      timer = setTimeout(() => { timer = null; onLongPress(); }, SORT_PRESS_MS);
+    });
+    row.addEventListener('pointermove', e => { if (timer && Math.hypot(e.clientX - sx, e.clientY - sy) > 8) stop(); });
+    row.addEventListener('pointerup', stop);
+    row.addEventListener('pointercancel', stop);
+    row.addEventListener('contextmenu', e => e.preventDefault());
+  }
+}
+
 /**
- * Drag & Drop in der Liste: am Griff sofort, sonst Zeile 350 ms gedrückt halten. Die Zeile folgt dem Finger
+ * Drag & Drop im Sortiermodus: Zeile sofort ziehbar (nach 8 px senkrecht). Die Zeile folgt dem Finger
  * senkrecht; überdeckt sie den Nachbarn zur Hälfte, tauschen beide im DOM die Plätze und der Nachbar gleitet
  * animiert an seinen neuen Platz (FLIP). Am Rand scrollt die Liste automatisch mit.
- * Erst beim Loslassen wird die neue Reihenfolge gespeichert.
+ * Beim Loslassen landet die neue Reihenfolge im Entwurf (draft), gespeichert wird erst mit „Speichern“.
  */
-function enableDrag(list, workout) {
+function enableDrag(list, draft) {
   const rows = () => [...list.querySelectorAll('.ex-row')];
   /** Nachbarzeile weich verschieben: alte Position merken, im DOM umhängen, Sprung per transform zurück und auf 0 animieren */
   const slide = (el, move) => {
@@ -285,7 +328,7 @@ function enableDrag(list, workout) {
     const autoScroll = () => {
       if (!dragging) return;
       const sc = scroller(), r = sc.getBoundingClientRect(), zone = 80;
-      const bottom = r.bottom - 72; // der schwebende Start-Button verdeckt den unteren Rand
+      const bottom = r.bottom;
       let v = 0;
       if (lastY < r.top + zone) v = -Math.min(1, (r.top + zone - lastY) / zone) * 14;
       else if (lastY > bottom - zone) v = Math.min(1, (lastY - bottom + zone) / zone) * 14;
@@ -310,33 +353,31 @@ function enableDrag(list, workout) {
       clearTimeout(timer); timer = null;
       if (!dragging) return;
       dragging = false;
-      hintUsed('drag');
       row.style.transition = 'transform .15s ease-out';
       row.style.transform = '';
       row.classList.remove('dragging');
-      const old = [...workout.exercises];
-      workout.exercises.splice(0, workout.exercises.length, ...rows().map(r => r.dataset.name));
-      workout.links = keepLinks(old, workout.exercises, workout.links); // Supersätze: nur unveränderte Paare bleiben
+      const old = [...draft.exercises];
+      draft.exercises = rows().map(r => r.dataset.name);
+      draft.links = keepLinks(old, draft.exercises, draft.links); // Supersätze: nur unveränderte Paare bleiben
       row.dataset.justDragged = '1';
-      setTimeout(() => { delete row.dataset.justDragged; store.saveNow(); }, 160);
+      setTimeout(rerender, 160); // Supersatz-Rahmen aus dem Entwurf neu zeichnen
     };
     row.addEventListener('pointerdown', e => {
       sx = e.clientX; sy = e.clientY; pointerId = e.pointerId;
-      if (e.target.closest('.drag-handle')) { e.preventDefault(); begin(); return; }
-      timer = setTimeout(begin, 350);
+      timer = 1; // wartet auf die ersten 8 px Bewegung
     });
     row.addEventListener('pointermove', e => {
       if (!dragging) {
-        if (timer && Math.hypot(e.clientX - sx, e.clientY - sy) > 8) { clearTimeout(timer); timer = null; }
-        return;
+        if (timer && Math.abs(e.clientY - sy) > 8) { timer = null; begin(); }
+        else return;
       }
       lastY = e.clientY;
       update();
     });
     row.addEventListener('pointerup', end);
     row.addEventListener('pointercancel', end);
-    // Während des Ziehens nicht (von Hand) scrollen
-    row.addEventListener('touchmove', e => { if (dragging) e.preventDefault(); }, { passive: false });
+    // Im Sortiermodus scrollt der Finger auf einer Zeile nicht die Liste (zusätzlich touch-action: none in app.css)
+    row.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
     row.addEventListener('contextmenu', e => e.preventDefault());
   }
 }

@@ -837,7 +837,6 @@
  "Training starten": "Inizia allenamento",
  "Dieses Workout hat noch keine Übungen.": "Questo workout non ha ancora esercizi.",
  "Übungen auswählen": "Scegli esercizi",
- "Tipp: Am Griff rechts ziehen (oder Zeile gedrückt halten), um die Reihenfolge zu ändern.": "Suggerimento: trascina la maniglia a destra (o tieni premuta la riga) per cambiare l'ordine.",
  "Supersatz aufgelöst": "Superserie sciolta",
  "Übungen hinzufügen / bearbeiten": "Aggiungi / modifica esercizi",
  "🔗 Supersatz bilden": "🔗 Crea superserie",
@@ -3343,5 +3342,8 @@
  "Ganz oben im Tab „Workouts“ steht „Freies Training“. Mit ▶ startest du es wie ein Workout – mit Dauer, Pausen-Timer und Übersicht am Ende. Es startet leer: Über „＋ Übung“ fügst du Übungen hinzu, vorgeschlagen werden die vom letzten freien Training (auch alle auf einmal) und deine Favoriten. In der Übersicht danach kannst du es „Als Workout speichern“. Sätze, die du ohne gestartetes Training einträgst (Karte antippen → Übung öffnen), werden pro Tag als „Freies Training“ zusammengefasst und zählen mit 100 %.": "In cima alla scheda «Workout» c'è «Allenamento libero». Con ▶ lo avvii come un workout – con durata, timer di recupero e riepilogo alla fine. Parte vuoto: aggiungi esercizi con «＋ Esercizio»; ti vengono proposti quelli dell'ultimo allenamento libero (anche tutti insieme) e i tuoi preferiti. Nel riepilogo puoi poi «Salvare come workout». Le serie che registri senza aver avviato un allenamento (tocca la scheda → apri un esercizio) vengono raggruppate per giorno come «Allenamento libero» e contano al 100 %.",
  "Pausen-Timer": "Timer di recupero",
  "Standard: ": "Predefinito: ",
- "So lange läuft nach jedem Satz der Pausen-Countdown. Im Training lässt er sich über den Pausen-Kreis weiterhin ändern.": "Il conto alla rovescia del recupero dura così tanto dopo ogni serie. Durante l'allenamento puoi ancora modificarlo tramite il cerchio del recupero."
+ "So lange läuft nach jedem Satz der Pausen-Countdown. Im Training lässt er sich über den Pausen-Kreis weiterhin ändern.": "Il conto alla rovescia del recupero dura così tanto dopo ogni serie. Durante l'allenamento puoi ancora modificarlo tramite il cerchio del recupero.",
+ "Tipp: Eine Übung lange gedrückt halten, um die Reihenfolge zu ändern.": "Suggerimento: tieni premuto un esercizio per cambiare l'ordine.",
+ "Ziehe die Übungen an die gewünschte Stelle.": "Trascina gli esercizi nella posizione desiderata.",
+ "Reihenfolge der Übungen ändern: Workout öffnen und eine Übung lange gedrückt halten, bis unten „Speichern“ erscheint. Dann lässt sich jede Übung direkt an die gewünschte Stelle ziehen. „Speichern“ übernimmt die neue Reihenfolge, „Abbrechen“ (oder Zurück) verwirft sie. Ziehst du eine Übung aus einem Supersatz heraus, wird sie daraus gelöst.": "Cambiare l'ordine degli esercizi: apri il workout e tieni premuto un esercizio finché in basso compare « Salva ». Poi puoi trascinare ogni esercizio direttamente dove vuoi. « Salva » mantiene il nuovo ordine, « Annulla » (o Indietro) lo scarta. Se trascini un esercizio fuori da una superserie, viene scollegato."
 }
