@@ -4,6 +4,7 @@
 // erfasst (partial), zählt auch nicht. 7.700 kcal ≈ 1 kg. Zielvorschlag (nutrition.js) nutzt denselben Verbrauch.
 // Trend = zeitabhängig geglättetes Gewicht (10 % pro Tag), Tempo = Regressionsgerade der Messungen der letzten 3 Wochen.
 
+import { nowMs } from './core.js';
 import { store } from './store.js';
 import { tr, fmtKcal, fmtKg, fmtDate, fmtShortDate, plural, dayKey } from './core.js';
 import { h, iconBtn, dialog, muted } from './ui.js';
@@ -30,13 +31,13 @@ function burnedOn(day) {
 
 /** Ø aktive Trainings-kcal pro Tag der letzten 4 Wochen (Zielvorschlag, wie avgTrainingKcalPerDay) */
 export function avgTrainingKcalPerDay() {
-  const since = Date.now() - 28 * DAY;
+  const since = nowMs() - 28 * DAY;
   return allSessions(store).filter(s => s.start >= since).reduce((a, s) => a + (activeKcal(store, s) ?? 0), 0) / 28;
 }
 
 /** Die letzten `days` Tage (heute zuerst) mit Einträgen und bekanntem Verbrauch: { day, eaten, burned, today, diff, partial, counts } */
 export function recentBalances(days = 7) {
-  const today = dayKey(Date.now());
+  const today = dayKey(nowMs());
   const out = [];
   for (let i = 0; i < days; i++) {
     const day = shiftDay(today, -i);
@@ -78,7 +79,7 @@ export function weightTrend() {
   let eta = null;
   if (target != null && perWeek != null && Math.abs(perWeek) >= 0.05 && (target - trend) / perWeek > 0) {
     const daysLeft = (target - trend) / perWeek * 7;
-    if (daysLeft < 3 * 365) eta = Date.now() + daysLeft * DAY;
+    if (daysLeft < 3 * 365) eta = nowMs() + daysLeft * DAY;
   }
   return { trend, perWeek, target, eta, lastWeighed: last };
 }
@@ -138,7 +139,7 @@ export function balanceCard() {
       h('p', { class: 'balance-trend' }, tr(`📉 Gewichtstrend: ${fmtKg(kgR)}`, `📉 Weight trend: ${fmtKg(kgR)}`) +
         (trend.perWeek != null ? tr(` · ${fmtSignedKg(trend.perWeek)} pro Woche`, ` · ${fmtSignedKg(trend.perWeek)} per week`) : '')),
       trend.perWeek == null ? muted(tr('Für das Tempo braucht es mindestens 3 Messungen über eine Woche.', 'The pace needs at least 3 weigh-ins over one week.'), 'small') : null,
-      Date.now() - trend.lastWeighed > 7 * DAY ? muted(tr(`Zuletzt gewogen am ${fmtDate(trend.lastWeighed)} – am besten 2–3× pro Woche morgens wiegen.`,
+      nowMs() - trend.lastWeighed > 7 * DAY ? muted(tr(`Zuletzt gewogen am ${fmtDate(trend.lastWeighed)} – am besten 2–3× pro Woche morgens wiegen.`,
         `Last weighed on ${fmtDate(trend.lastWeighed)} – ideally weigh yourself 2–3 times a week in the morning.`), 'small') : null,
       trend.target != null ? h('small', { class: 'accent' }, trend.eta != null
         ? tr(`🎯 ${fmtKg(trend.target)} etwa am ${fmtDate(trend.eta)} – bei diesem Tempo`, `🎯 ${fmtKg(trend.target)} around ${fmtDate(trend.eta)} – at this pace`)

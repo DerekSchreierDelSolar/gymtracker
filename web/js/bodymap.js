@@ -1,6 +1,7 @@
 // Körperdiagramm (Meerschweinchen) – entspricht MuscleMap in BodyMap.kt.
 // Die Formen kommen aus body-data.js (erzeugt aus BodyMap.kt); hier wird nur ein <svg> daraus gebaut.
 
+import { nowMs } from './core.js';
 import { MUSCLES, REGION_NAMES, BODY, BODY_SHAPES } from './body-data.js';
 import { tr, isEnglish, CustomMeta, dayKey, fmtW, plural, isWork, groupLabel } from './core.js';
 import { h, chip, dialog, horizontalBars } from './ui.js';
@@ -371,7 +372,7 @@ export const periodLabel = p => ({
   LAST: tr('Letztes Training', 'Last workout'), WEEK: tr('7 Tage', '7 days'), MONTH: tr('30 Tage', '30 days'), ALL: tr('Alle', 'All'),
 })[p];
 export function periodFilter(p, sets) {
-  const day = 24 * 3600 * 1000, now = Date.now();
+  const day = 24 * 3600 * 1000, now = nowMs();
   if (p === 'LAST') {
     if (!sets.length) return [];
     const last = dayKey(Math.max(...sets.map(s => s.time)));

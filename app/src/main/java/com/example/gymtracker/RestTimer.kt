@@ -47,7 +47,8 @@ object RestTimer {
         if (Build.VERSION.SDK_INT >= 26) Notification.Builder(context, channel) else Notification.Builder(context)
 
     /** Countdown bis `end` anzeigen und das Ende planen (ersetzt eine laufende Anzeige, z. B. nach +15 s). */
-    fun show(context: Context, end: Long, exercise: String) {
+    fun show(context: Context, appEnd: Long, exercise: String) {
+        val end = appEnd - clockOffset // App-Uhr (nowMs) → echte Uhr, die der Chronometer der Benachrichtigung nutzt
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
         channels(nm)
         val b = builder(context, CH_RUNNING)

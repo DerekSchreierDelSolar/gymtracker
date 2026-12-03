@@ -41,7 +41,7 @@ fun burnedOn(store: GymStore, day: Int): Double? {
 
 /** Durchschnittliche aktive Trainings-kcal pro Tag der letzten 4 Wochen (für den Zielvorschlag) */
 fun avgTrainingKcalPerDay(store: GymStore): Double {
-    val since = System.currentTimeMillis() - 28 * 86_400_000L
+    val since = nowMs() - 28 * 86_400_000L
     return allSessions(store).filter { it.start >= since }.sumOf { activeKcal(store, it) ?: 0.0 } / 28.0
 }
 
@@ -55,7 +55,7 @@ data class DayBalance(val day: Int, val eaten: Double, val burned: Double, val t
 
 /** Die letzten `days` Tage (heute zuerst) mit Ernährungs-Einträgen und bekanntem Verbrauch */
 fun recentBalances(store: GymStore, days: Int = 7): List<DayBalance> {
-    val today = dayKey(System.currentTimeMillis())
+    val today = dayKey(nowMs())
     return (0 until days).mapNotNull { i ->
         val day = shiftDay(today, -i)
         val entries = dayEntries(store, day)
@@ -103,7 +103,7 @@ fun weightTrend(store: GymStore): WeightTrend? {
     val target = goal?.target
     val eta = if (target != null && perWeek != null && abs(perWeek) >= 0.05 && (target - trend) / perWeek > 0) {
         val daysLeft = (target - trend) / perWeek * 7
-        if (daysLeft < 3 * 365) System.currentTimeMillis() + (daysLeft * 86_400_000L).toLong() else null
+        if (daysLeft < 3 * 365) nowMs() + (daysLeft * 86_400_000L).toLong() else null
     } else null
     return WeightTrend(trend, perWeek, target, eta, weights.last().time)
 }
@@ -186,7 +186,7 @@ fun BalanceCard(store: GymStore) {
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 // Lange nicht gewogen → Trend und Tempo sind veraltet
-                if (System.currentTimeMillis() - trend.lastWeighed > 7 * 86_400_000L) Text(
+                if (nowMs() - trend.lastWeighed > 7 * 86_400_000L) Text(
                     tr("Zuletzt gewogen am ${fmtDate(trend.lastWeighed)} – am besten 2–3× pro Woche morgens wiegen.",
                         "Last weighed on ${fmtDate(trend.lastWeighed)} – ideally weigh yourself 2–3 times a week in the morning."),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant

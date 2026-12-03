@@ -1,6 +1,7 @@
 // Startseite mit 4 Tabs – entspricht HomeScreen.kt, DashboardTab.kt, CalendarTab.kt, BodyTab.kt („Fragen“ = Knopf in der Navigation,
 // eigener Bildschirm; die frühere Übungsliste ist der Bildschirm „Freies Training“ = freeTrainingScreen).
 
+import { nowMs } from '../core.js';
 import { store } from '../store.js';
 import { fmtKg, fmtVol, fmtWU, wUnit, toUnit, parseW, isLb, weightUnit,
   tr, exName, sortByName, fmtSet, fmtW, fmtVolume, fmtKcal, fmtDate, fmtDuration, fmtShortDate, fmtWeek, plural, isCardio, isEnglish, groupLabel,
@@ -98,7 +99,7 @@ function menu() {
 
 /** Export: auf dem iPhone über „Teilen“ (→ „In Dateien sichern“), sonst als Download. */
 export async function exportData() {
-  const d = new Date();
+  const d = new Date(nowMs());
   const name = `gymtracker-backup-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
   const json = store.exportJson();
   const file = new File([json], name, { type: 'application/json' });
@@ -176,7 +177,7 @@ function dashboardTab(onStartWorkout) {
   const kcalWeeks = (k => (k && k.some(v => v[1] > 0) ? k : null))(weeklyKcal(store, 8));
   const records = recordEvents(store).slice(0, 10);
   const weekKcal = weekStats.reduce((a, s) => a + (s.kcal ?? 0), 0);
-  const backupDue = store.sets.length > 0 && Date.now() - store.lastExport > 14 * 24 * 3600 * 1000;
+  const backupDue = store.sets.length > 0 && nowMs() - store.lastExport > 14 * 24 * 3600 * 1000;
 
   return h('div', { class: 'stack pad' },
     // Hinweis zum Installieren (nur iPhone/iPad im Safari-Browser)
@@ -384,7 +385,7 @@ function calendarTab() {
   const year = Math.floor(month / 12), m = month % 12;
   const offset = (new Date(year, m, 1).getDay() + 6) % 7; // Montag = 0
   const daysInMonth = new Date(year, m + 1, 0).getDate();
-  const todayKey = dayKey(Date.now());
+  const todayKey = dayKey(nowMs());
   const sessions = allSessions(store);
   const stats = new Map(sessions.map(t => [t.id, sessionStats(store, t)]));
   const byDay = new Map();
@@ -474,7 +475,7 @@ function bodyTab() {
     // Plausibilitätsprüfung gegen Tippfehler (z. B. 824 statt 82,4)
     if (kg != null && kg >= 20 && kg <= 400) {
       // gewählter Tag 12:00 Ortszeit (Tag stimmt in jeder Zeitzone), sonst jetzt
-      const t = bodyInput.date && bodyInput.date !== isoDay(Date.now()) ? timeOfIsoDay(bodyInput.date) : Date.now();
+      const t = bodyInput.date && bodyInput.date !== isoDay(nowMs()) ? timeOfIsoDay(bodyInput.date) : nowMs();
       store.addWeight(kg, t);
       bodyInput.value = ''; bodyInput.date = '';
       document.activeElement?.blur();
@@ -497,7 +498,7 @@ function bodyTab() {
       h('button', { class: 'btn', onclick: add }, tr('Eintragen', 'Log'))),
     // Datum (leer = heute), im App-Format; Zukunft gesperrt
     h('label', { class: 'date-row' }, icon('calendar', 18), h('span', null, tr('Datum', 'Date')),
-      dateField({ id: 'body-date', value: bodyInput.date || isoDay(Date.now()), max: isoDay(Date.now()), onchange: v => { bodyInput.date = v; } })),
+      dateField({ id: 'body-date', value: bodyInput.date || isoDay(nowMs()), max: isoDay(nowMs()), onchange: v => { bodyInput.date = v; } })),
     // Wozu das Gewicht dient (kcal-Schätzung). Der Wochen-Verbrauch steht auf der Startseite, die MET-Erklärung hinter ⓘ (wie BodyTab.kt)
     h('div', { class: 'kcal-note' }, h('span', null, '🔥'),
       muted(last == null
@@ -536,7 +537,7 @@ function weightEditDialog(entry) {
       onenter: () => { const kg = valid(); if (kg != null) save(kg); },
     }),
     h('label', { class: 'date-row' }, icon('calendar', 18),
-      dateField({ id: 'weight-edit-date', value: st.day, max: isoDay(Date.now()), onchange: v => { st.day = v; } })),
+      dateField({ id: 'weight-edit-date', value: st.day, max: isoDay(nowMs()), onchange: v => { st.day = v; } })),
   ], [
     { label: tr('Löschen', 'Delete'), danger: true, onClick: () => {
       closeDialog();

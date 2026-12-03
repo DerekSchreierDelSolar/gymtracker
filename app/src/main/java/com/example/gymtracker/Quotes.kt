@@ -68,7 +68,7 @@ data class Quote(val mood: QuoteMood, val text: String)
 fun quoteFor(store: GymStore, t: TrainingSession, wins: List<Achievement>, stats: SessionStats): Quote {
     val rnd = Random(t.id * 31 + t.start)
     val earlier = allSessions(store).filter { it.start < t.start }.maxByOrNull { it.start }
-    val hour = Calendar.getInstance().apply { timeInMillis = t.start }.get(Calendar.HOUR_OF_DAY)
+    val hour = nowCal().apply { timeInMillis = t.start }.get(Calendar.HOUR_OF_DAY)
     val minutes = if (t.id >= 0) (t.end - t.start) / 60_000 else Long.MAX_VALUE
     val streak = wins.firstOrNull { it.kind == AchievementKind.STREAK }
     val mood = when {

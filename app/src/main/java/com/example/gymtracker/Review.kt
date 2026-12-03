@@ -23,10 +23,10 @@ import kotlin.math.roundToInt
 enum class ReviewPeriod { WEEK, MONTH }
 
 /** Beginn des Zeitraums, der `back` Zeiträume vor dem laufenden liegt (back = 1 → letzte Woche bzw. letzter Monat). */
-fun reviewStart(period: ReviewPeriod, back: Int, now: Long = System.currentTimeMillis()): Long =
+fun reviewStart(period: ReviewPeriod, back: Int, now: Long = nowMs()): Long =
     when (period) {
-        ReviewPeriod.WEEK -> Calendar.getInstance().apply { timeInMillis = startOfWeek(now); add(Calendar.DAY_OF_MONTH, -7 * back) }.timeInMillis
-        ReviewPeriod.MONTH -> Calendar.getInstance().apply {
+        ReviewPeriod.WEEK -> nowCal().apply { timeInMillis = startOfWeek(now); add(Calendar.DAY_OF_MONTH, -7 * back) }.timeInMillis
+        ReviewPeriod.MONTH -> nowCal().apply {
             timeInMillis = now
             set(Calendar.DAY_OF_MONTH, 1); set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)
             set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
@@ -70,7 +70,7 @@ data class Review(
 )
 
 /** Rückblick auf den Zeitraum `back` Zeiträume vor dem laufenden (1 = letzte Woche bzw. letzter Monat, 2 = vorletzter …) */
-fun review(store: GymStore, period: ReviewPeriod, back: Int = 1, now: Long = System.currentTimeMillis()): Review {
+fun review(store: GymStore, period: ReviewPeriod, back: Int = 1, now: Long = nowMs()): Review {
     val start = reviewStart(period, back, now)
     val end = reviewStart(period, back - 1, now)
     val prev = reviewStart(period, back + 1, now)
@@ -125,18 +125,18 @@ fun fmtHoursMinutes(ms: Long): String {
  * Wie viele abgeschlossene Monate sich zurückblättern lassen: bis zum Monat des ersten Satzes
  * (mindestens 1 = letzter Monat, höchstens 36). Web: reviewMonths in review.js.
  */
-fun reviewMonths(store: GymStore, now: Long = System.currentTimeMillis()): Int {
+fun reviewMonths(store: GymStore, now: Long = nowMs()): Int {
     val first = store.sets.minOfOrNull { it.time } ?: return 1
-    val a = Calendar.getInstance().apply { timeInMillis = first }
-    val b = Calendar.getInstance().apply { timeInMillis = now }
+    val a = nowCal().apply { timeInMillis = first }
+    val b = nowCal().apply { timeInMillis = now }
     val diff = (b.get(Calendar.YEAR) - a.get(Calendar.YEAR)) * 12 + b.get(Calendar.MONTH) - a.get(Calendar.MONTH)
     return diff.coerceIn(1, 36)
 }
 
 /** Name eines Rückblick-Monats: „Oktober“, aus einem anderen Jahr „Dezember 2025“ */
-fun reviewMonthLabel(start: Long, now: Long = System.currentTimeMillis()): String {
-    val year = Calendar.getInstance().apply { timeInMillis = now }.get(Calendar.YEAR)
-    val c = Calendar.getInstance().apply { timeInMillis = start }
+fun reviewMonthLabel(start: Long, now: Long = nowMs()): String {
+    val year = nowCal().apply { timeInMillis = now }.get(Calendar.YEAR)
+    val c = nowCal().apply { timeInMillis = start }
     // "LLLL" = Monatsname im Nominativ, in der App-Sprache
     return SimpleDateFormat(if (c.get(Calendar.YEAR) == year) "LLLL" else "LLLL yyyy", appLocale()).format(c.time)
 }
@@ -235,7 +235,7 @@ private fun ReviewLine(icon: String, text: String) {
 // Trainingszeit, stärkste Muskelgruppe. Grundlage: die letzten 10 abgeschlossenen Wochen bzw. 90 Tage. Web: review.js.
 
 /** Zeilen (Symbol, Text) für „Über dich“; leer, solange es zu wenig Daten gibt. */
-fun identityLines(store: GymStore, now: Long = System.currentTimeMillis()): List<Pair<String, String>> {
+fun identityLines(store: GymStore, now: Long = nowMs()): List<Pair<String, String>> {
     val out = mutableListOf<Pair<String, String>>()
     val sessions = allSessions(store)
     if (sessions.size < 3) return out
@@ -258,7 +258,7 @@ fun identityLines(store: GymStore, now: Long = System.currentTimeMillis()): List
     // Typische Trainingszeit + Lieblings-Wochentag
     val starts = sessions.filter { it.start >= since }.map { it.start }
     if (starts.size >= 3) {
-        fun bucket(t: Long) = when (Calendar.getInstance().apply { timeInMillis = t }.get(Calendar.HOUR_OF_DAY)) {
+        fun bucket(t: Long) = when (nowCal().apply { timeInMillis = t }.get(Calendar.HOUR_OF_DAY)) {
             in 0..10 -> tr("morgens", "in the morning")
             in 11..14 -> tr("mittags", "around midday")
             in 15..17 -> tr("nachmittags", "in the afternoon")

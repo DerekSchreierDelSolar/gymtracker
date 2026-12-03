@@ -41,7 +41,7 @@ private fun frac(prev: Double, cur: Double, next: Double): Float =
  */
 fun nextMilestones(store: GymStore, limit: Int = 3): List<Milestone> {
     val out = mutableListOf<Milestone>()
-    val now = System.currentTimeMillis()
+    val now = nowMs()
     val sessions = allSessions(store)
 
     // Übungen: Ziel-Übungen + die 4 häufigsten Kraftübungen der letzten 60 Tage

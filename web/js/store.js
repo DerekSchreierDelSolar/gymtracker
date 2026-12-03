@@ -2,6 +2,7 @@
 // Gespeichert wird im selben JSON-Format wie die Android-App (Export/Import funktioniert in beide Richtungen),
 // und zwar im localStorage des Browsers.
 
+import { nowMs } from './core.js';
 import { RENAMED_EXERCISES, TEMPLATES } from './data.js';
 import { isLb, setWeightUnit,
   CustomMeta, catalogGroup, isCardio, setAppLanguage, appLanguage, tr, dayKey, SET_TYPES, setTypeOf, isWork,
@@ -80,7 +81,7 @@ function readFoodEntry(o) {
   };
 }
 /** Neue ID: Zeitstempel, aber größer als alle vorhandenen (wie nextId in Nutrition.kt) */
-const nextId = list => Math.max(Date.now(), ...list.map(x => x.id + 1));
+const nextId = list => Math.max(nowMs(), ...list.map(x => x.id + 1));
 
 // Sicherungskopien im localStorage (vor Import/Zurücksetzen, beschädigte Stände). Sie belegen jeweils so viel
 // Platz wie die Daten selbst – ist das Limit (~5 MB) erreicht, werden sie zuerst geopfert.
@@ -144,7 +145,7 @@ class GymStore {
   #memoDay = -1;
   /** Ergebnis von fn für key (String oder Objekt, z. B. ein Training), einmal pro Datenstand berechnet. */
   memo(key, fn) {
-    const day = dayKey(Date.now());
+    const day = dayKey(nowMs());
     if (this.#memoRev !== this.#rev || this.#memoDay !== day) { this.#memo.clear(); this.#memoRev = this.#rev; this.#memoDay = day; }
     if (this.#memo.has(key)) return this.#memo.get(key);
     const v = fn();
@@ -383,7 +384,7 @@ class GymStore {
     this.weeklyGoal = 3; // Sicherung ohne „settings“ → Standard statt des alten Werts
   }
 
-  markExported() { this.lastExport = Date.now(); this.#save(); }
+  markExported() { this.lastExport = nowMs(); this.#save(); }
 
   // ----- Einstellungen -----
 
@@ -507,7 +508,7 @@ class GymStore {
   addWorkout(name) {
     const n = name.trim();
     if (!n) return null;
-    const w = { id: Date.now(), name: n, exercises: [], targets: {} };
+    const w = { id: nowMs(), name: n, exercises: [], targets: {} };
     this.workouts.push(w);
     this.#save();
     return w;
@@ -562,7 +563,7 @@ class GymStore {
   duplicateWorkout(id) {
     const w = this.workout(id);
     if (!w) return null;
-    const copy = { id: Date.now(), name: w.name + tr(' (Kopie)', ' (copy)'), exercises: [...w.exercises], targets: { ...w.targets }, days: [] }; // Plan-Tage nicht doppelt belegen
+    const copy = { id: nowMs(), name: w.name + tr(' (Kopie)', ' (copy)'), exercises: [...w.exercises], targets: { ...w.targets }, days: [] }; // Plan-Tage nicht doppelt belegen
     this.workouts.push(copy);
     this.#save();
     return copy;
@@ -574,7 +575,7 @@ class GymStore {
       if (!this.hasExercise(e)) { this.exercises.push(e); const g = catalogGroup(e); if (g) this.groups[e] = g; }
     });
     const w = {
-      id: Date.now(), name: tr(t.de, t.en), exercises: [...t.exercises],
+      id: nowMs(), name: tr(t.de, t.en), exercises: [...t.exercises],
       targets: Object.fromEntries(t.exercises.map(e => [e, isCardio(this.groupOf(e)) ? 1 : 3])),
     };
     this.workouts.push(w);
@@ -591,7 +592,7 @@ class GymStore {
     if (!n || !exercises.length) return null;
     exercises.forEach(e => this.addExercise(e));
     const w = {
-      id: Date.now(), name: n, exercises: [...exercises],
+      id: nowMs(), name: n, exercises: [...exercises],
       targets: Object.fromEntries(Object.entries(targets).map(([e, t]) => [e, Math.max(0, Math.min(20, t))])),
     };
     this.workouts.push(w);
@@ -620,7 +621,7 @@ class GymStore {
   // ----- Sätze -----
 
   addSet(exercise, weight, reps, type = 'NORMAL') {
-    let now = Date.now();
+    let now = nowMs();
     // IDs müssen eindeutig sein (zwei Sätze in derselben Millisekunde)
     while (this.sets.some(s => s.id === now)) now++;
     const s = { id: now, exercise, weight, reps, time: now, ...(type !== 'NORMAL' ? { type } : {}) };
@@ -672,7 +673,7 @@ class GymStore {
   /** Training abschließen; null, wenn kein Satz eingetragen wurde (dann wird nichts gespeichert).
    *  endAt = Ende (letzter Satz, wenn das Beenden vergessen wurde), null = jetzt. */
   finishTraining(workout, start, endAt = null) {
-    const end = Math.max(start, endAt ?? Date.now());
+    const end = Math.max(start, endAt ?? nowMs());
     if (workout.exercises.every(e => this.setsBetween(e, start, end).length === 0)) return null;
     const t = {
       id: start, workoutId: workout.id, workoutName: workout.name, exercises: [...workout.exercises], start, end,
@@ -730,7 +731,7 @@ class GymStore {
   // ----- Körpergewicht -----
 
   /** time = gewählter Tag (Nachtragen); Liste bleibt nach Zeit sortiert */
-  addWeight(kg, time = Date.now()) { this.weights.push({ time, kg }); this.weights.sort((a, b) => a.time - b.time); this.#save(); }
+  addWeight(kg, time = nowMs()) { this.weights.push({ time, kg }); this.weights.sort((a, b) => a.time - b.time); this.#save(); }
   /** Gelöschten Eintrag zurückholen („Rückgängig“) */
   // ----- Ziele (goals.js) -----
   addGoal(g) { this.goals.push(g); this.#save(); }
@@ -740,7 +741,7 @@ class GymStore {
   restoreGoal(g, i) { if (this.goals.some(x => x.id === g.id)) return; this.goals.splice(Math.min(Math.max(i, 0), this.goals.length), 0, g); this.#save(); }
 
   // ----- Körpermaße (measures.js) -----
-  addMeasure(type, value, time = Date.now()) { this.measures.push({ time, type, value }); this.measures.sort((a, b) => a.time - b.time); this.#save(); }
+  addMeasure(type, value, time = nowMs()) { this.measures.push({ time, type, value }); this.measures.sort((a, b) => a.time - b.time); this.#save(); }
   updateMeasure(m, value, time = m.time) {
     const i = this.measures.indexOf(m);
     if (i < 0) return;

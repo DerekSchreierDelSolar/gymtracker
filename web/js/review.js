@@ -1,6 +1,7 @@
 // Wochen-/Monatsrückblick (Karte auf der Startseite) – entspricht Review.kt.
 // Zeigt den letzten ABGESCHLOSSENEN Zeitraum (letzte Woche Mo–So bzw. letzten Kalendermonat) im Vergleich zum Zeitraum davor.
 
+import { nowMs } from './core.js';
 import { fmtVol, appLocale, tr, exName, fmtW, fmtVolume, fmtKcal, fmtDate, plural, startOfWeek, addDays, isWork, groupLabel } from './core.js';
 import { h, chip } from './ui.js';
 import { allSessions, sessionStats, recordEvents, weekdayOf, weekdayPlural } from './stats.js';
@@ -11,7 +12,7 @@ import { store } from './store.js';
 import { yearReviewButton } from './wrapped.js';
 
 /** Beginn des Zeitraums `back` Zeiträume vor dem laufenden (1 = letzte Woche bzw. letzter Monat) */
-export function reviewStart(period, back, now = Date.now()) {
+export function reviewStart(period, back, now = nowMs()) {
   if (period === 'WEEK') return addDays(startOfWeek(now), -7 * back);
   const d = new Date(now);
   return new Date(d.getFullYear(), d.getMonth() - back, 1).getTime();
@@ -32,7 +33,7 @@ function periodSummary(store, start, end) {
 }
 
 /** Rückblick auf den Zeitraum `back` Zeiträume vor dem laufenden (1 = letzte Woche bzw. letzter Monat, 2 = vorletzter …) */
-export function review(store, period, back = 1, now = Date.now()) {
+export function review(store, period, back = 1, now = nowMs()) {
   const start = reviewStart(period, back, now), end = reviewStart(period, back - 1, now);
   const prev = reviewStart(period, back + 1, now), earlier = reviewStart(period, back + 3, now);
   const load = relativeLoad(muscleScoreOf(regionScore(store.sets.filter(s => s.time >= start && s.time < end))));
@@ -64,7 +65,7 @@ const stat = (label, value, delta) => h('div', { class: 'review-stat' },
   h('b', null, value), h('small', { class: 'muted' }, label), h('small', { class: delta?.[1] ?? '' }, delta?.[0] ?? ' '));
 
 /** Wie viele abgeschlossene Monate sich zurückblättern lassen: bis zum Monat des ersten Satzes (1–36), wie reviewMonths in Review.kt */
-export function reviewMonths(store, now = Date.now()) {
+export function reviewMonths(store, now = nowMs()) {
   if (!store.sets.length) return 1;
   const a = new Date(Math.min(...store.sets.map(s => s.time))), b = new Date(now);
   const diff = (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth();
@@ -72,7 +73,7 @@ export function reviewMonths(store, now = Date.now()) {
 }
 
 /** „Oktober“, aus einem anderen Jahr „Dezember 2025“ */
-function reviewMonthLabel(start, now = Date.now()) {
+function reviewMonthLabel(start, now = nowMs()) {
   const d = new Date(start);
   const opts = d.getFullYear() === new Date(now).getFullYear() ? { month: 'long' } : { month: 'long', year: 'numeric' };
   return d.toLocaleDateString(appLocale(), opts);
@@ -128,7 +129,7 @@ export function reviewCard() {
 // ---------- „Über dich“ (Roadmap Schritt 10) – wie identityLines in Review.kt ----------
 
 /** Zeilen [Symbol, Text] für „Über dich“; leer, solange es zu wenig Daten gibt. */
-export function identityLines(now = Date.now()) {
+export function identityLines(now = nowMs()) {
   const out = [];
   const sessions = allSessions(store);
   if (sessions.length < 3) return out;

@@ -205,7 +205,7 @@ export const timeOfIsoDay = iso => new Date(iso + 'T12:00').getTime();
 /**
  * Datumsfeld, das immer im App-Format anzeigt (TT.MM.JJJJ bzw. TT/MM/JJJJ) – das native Feld zeigt sonst das
  * Format des Browsers (z. B. MM/DD/YYYY). Darüber liegt unsichtbar das echte <input type="date">: Antippen öffnet
- * den Kalender des Systems. value/max = „JJJJ-MM-TT“; onchange(iso). Zukunft sperren mit max = isoDay(Date.now()).
+ * den Kalender des Systems. value/max = „JJJJ-MM-TT“; onchange(iso). Zukunft sperren mit max = isoDay(nowMs()).
  */
 export function dateField({ id, value, max, onchange }) {
   return h('span', { class: 'date-field' },

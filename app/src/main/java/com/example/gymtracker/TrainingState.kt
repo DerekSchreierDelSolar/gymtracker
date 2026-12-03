@@ -34,7 +34,7 @@ object TrainingPrefs {
             open = o.optBoolean("open", true),
             swaps = sw?.keys()?.asSequence()?.associateWith { sw.getString(it) }.orEmpty(),
             // Abgelaufene Pause nicht wiederbeleben
-            restEnd = o.optLong("restEnd", 0L).takeIf { it > System.currentTimeMillis() },
+            restEnd = o.optLong("restEnd", 0L).takeIf { it > nowMs() },
             restTotal = o.optLong("restTotal", 0L),
             free = o.optJSONArray("free")?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty()
         )
@@ -64,6 +64,6 @@ const val FORGOTTEN_END_MS = 30 * 60_000L
  * Zeitpunkt des letzten Satzes, wenn er mehr als 30 min zurückliegt („Beenden vergessen“) – sonst null.
  * Ohne diese Korrektur würden Dauer, kcal, Puls und das Abzeichen „> 90 min“ verfälscht. Web: forgottenEnd in training.js.
  */
-fun forgottenEnd(store: GymStore, exercises: List<String>, start: Long, now: Long = System.currentTimeMillis()): Long? =
+fun forgottenEnd(store: GymStore, exercises: List<String>, start: Long, now: Long = nowMs()): Long? =
     exercises.flatMap { store.setsBetween(it, start, now) }.maxOfOrNull { it.time }
         ?.takeIf { now - it > FORGOTTEN_END_MS }

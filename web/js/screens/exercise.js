@@ -1,5 +1,6 @@
 // Übungs-Bausteine und Übungsdetail – entspricht ExerciseDetail.kt, Progression.kt (UI) und ExerciseTile.
 
+import { nowMs } from '../core.js';
 import { rirLabel, rirChips, rirPrompt, oneRmTable } from '../effort.js';
 import { wikiFor, wikiContent } from '../wiki.js';
 import { musclesOf, muscleEditDialog, muscleSideCard, levelsOf } from '../bodymap.js';
@@ -152,18 +153,18 @@ export function setInput(name, onAdded = () => {}, warmupKey = null) {
   let watch = null;
   if (timed) {
     const running = st.watchStart != null;
-    const shown = running ? Math.max(0, Math.floor((Date.now() - st.watchStart) / 1000)) : parseIntStrict(st.reps) ?? 0;
+    const shown = running ? Math.max(0, Math.floor((nowMs() - st.watchStart) / 1000)) : parseIntStrict(st.reps) ?? 0;
     const display = h('div', { class: 'stopwatch-time' }, mmss(shown));
-    if (running) onTick(() => { display.textContent = mmss(Math.max(0, Math.floor((Date.now() - st.watchStart) / 1000))); });
+    if (running) onTick(() => { display.textContent = mmss(Math.max(0, Math.floor((nowMs() - st.watchStart) / 1000))); });
     watch = h('div', { class: 'card stopwatch' },
       h('div', { class: 'grow' }, h('small', { class: 'muted' }, tr('Stoppuhr', 'Stopwatch')), display),
       h('button', {
         class: ['btn', running && 'danger-fill'],
         onclick: () => {
           if (running) {
-            st.reps = String(Math.max(1, Math.floor((Date.now() - st.watchStart) / 1000)));
+            st.reps = String(Math.max(1, Math.floor((nowMs() - st.watchStart) / 1000)));
             st.watchStart = null;
-          } else st.watchStart = Date.now();
+          } else st.watchStart = nowMs();
           rerender();
         },
       }, running ? null : icon('play', 18), running ? tr('Stopp', 'Stop') : 'Start'));
@@ -243,7 +244,7 @@ export function setRow(set, label, cardio) {
 /** Motivierende Zeile mit dem Rekord (wie RecordLine in ExerciseDetail.kt). */
 export function recordLine(allSets, cardio, timed) {
   const history = allSets.filter(isTop); // ohne Aufwärm-/Drop-Sätze
-  const today = dayKey(Date.now());
+  const today = dayKey(nowMs());
   const byTime = cardio || timed;
   const best = history.length ? history.reduce((a, b) =>
     (byTime ? b.reps > a.reps : b.weight > a.weight || (b.weight === a.weight && b.reps > a.reps)) ? b : a) : null;
@@ -328,7 +329,7 @@ export function exerciseDetailScreen(name) {
       recordLine(history, cardio, timed),
       progressionHint(name),
       // Freies Training: Übung heute noch nicht gemacht → erster Satz „Aufwärmen“ (einmal je Tag)
-      setInput(name, () => {}, history.some(s => dayKey(s.time) === dayKey(Date.now())) ? null : 'day-' + dayKey(Date.now())),
+      setInput(name, () => {}, history.some(s => dayKey(s.time) === dayKey(nowMs())) ? null : 'day-' + dayKey(nowMs())),
       noteButton(name),
       days.size ? h('div', null, h('h2', { class: 'section' }, tr('Verlauf', 'History')),
         showHint('set') ? muted(tr('Satz antippen zum Bearbeiten', 'Tap a set to edit'), 'small') : null) : null,
@@ -437,7 +438,7 @@ export function historyDayCard(day, all, cardio, timed) {
 
 /** „📝 Notiz für heute“ (wie NoteButton in ExerciseDetail.kt): antippen öffnet einen Dialog. */
 export function noteButton(name) {
-  const today = dayKey(Date.now());
+  const today = dayKey(nowMs());
   const note = store.noteFor(name, today);
   const open = () => {
     const st = { text: note ?? '' };

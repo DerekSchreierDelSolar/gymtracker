@@ -1,5 +1,6 @@
 // Einstieg: welcher Bildschirm oben liegt (wie GymApp in MainActivity.kt), Neuzeichnen, Design, Takt.
 
+import { nowMs } from './core.js';
 import { store } from './store.js';
 import { tr, translationsReady, appLanguage } from './core.js';
 import { tickers, dialog, h, toast } from './ui.js';
@@ -39,7 +40,7 @@ function startTraining(workoutId) {
     return;
   }
   resetFreePage();
-  go({ trainingWorkoutId: workoutId, trainingOpen: true, trainingStart: Date.now(), trainingIndex: 0, restEnd: null, swaps: {}, freeExercises: [] });
+  go({ trainingWorkoutId: workoutId, trainingOpen: true, trainingStart: nowMs(), trainingIndex: 0, restEnd: null, swaps: {}, freeExercises: [] });
 }
 
 function finishTraining(endAt = null) {
@@ -250,7 +251,7 @@ navigator.storage?.persist?.().catch(() => {});
 // Speichern fehlgeschlagen (localStorage voll) – deutlich melden, sonst wären Änderungen beim Schließen weg
 let saveWarned = 0;
 window.addEventListener('gym-save-failed', () => {
-  if (Date.now() - saveWarned < 10000) return; // nicht bei jedem Tastendruck
-  saveWarned = Date.now();
+  if (nowMs() - saveWarned < 10000) return; // nicht bei jedem Tastendruck
+  saveWarned = nowMs();
   toast(tr('Speichern fehlgeschlagen – Browser-Speicher voll. Bitte exportieren!', 'Saving failed – browser storage full. Please export!'));
 });

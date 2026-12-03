@@ -29,8 +29,8 @@ import java.util.Calendar
 // geplantes Workout noch offen ist, und zeigt dann eine Benachrichtigung. Danach wird der nächste Tag geplant.
 
 /** Wochentag 1 = Montag … 7 = Sonntag */
-fun weekdayOf(time: Long = System.currentTimeMillis()): Int {
-    val dow = Calendar.getInstance().apply { timeInMillis = time }.get(Calendar.DAY_OF_WEEK) // So = 1 … Sa = 7
+fun weekdayOf(time: Long = nowMs()): Int {
+    val dow = nowCal().apply { timeInMillis = time }.get(Calendar.DAY_OF_WEEK) // So = 1 … Sa = 7
     return (dow + 5) % 7 + 1
 }
 
@@ -57,7 +57,7 @@ data class PlanPick(val workout: Workout, val title: String)
 /** Heute geplantes Workout, das heute noch nicht trainiert wurde (null = keins). */
 fun dueToday(store: GymStore): Workout? {
     val today = weekdayOf()
-    val key = dayKey(System.currentTimeMillis())
+    val key = dayKey(nowMs())
     val done = store.sessions.filter { dayKey(it.start) == key }.map { it.workoutId }.toSet()
     return store.workouts.firstOrNull { today in it.days && it.exercises.isNotEmpty() && it.id !in done }
 }

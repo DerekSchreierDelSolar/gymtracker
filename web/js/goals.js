@@ -1,6 +1,7 @@
 // Langfristige Ziele (Roadmap Schritt 1) – entspricht Goals.kt.
 // Im JSON als "goals": [{ id, type, exercise?, target, start, created }].
 
+import { nowMs } from './core.js';
 import { store, GOAL_NEEDS_EXERCISE } from './store.js';
 import { fmtKg, fmtWU, wUnit, fromUnit, isLb, tr, exName, fmtW, fmtDate, isTimed, isCardio, isTop, isWork, startOfWeek, addDays, parseNum, sortByName, favoritesFirst } from './core.js';
 import { nameWithStar, isFav } from './favorites.js';
@@ -185,8 +186,8 @@ export function goalDialog(goal) {
     const keep = goal && goal.type === t && goal.exercise === (st.exercise ?? undefined);
     const start = keep ? goal.start : needsExercise(t) ? bestValue(t, st.exercise) ?? 0 : t === 'BODYWEIGHT' ? currentWeight() : 0;
     const g = {
-      id: goal?.id ?? Date.now(), type: t, ...(needsExercise(t) ? { exercise: st.exercise } : {}),
-      target, start, created: keep ? goal.created : Date.now(),
+      id: goal?.id ?? nowMs(), type: t, ...(needsExercise(t) ? { exercise: st.exercise } : {}),
+      target, start, created: keep ? goal.created : nowMs(),
     };
     closeDialog();
     if (goal) store.updateGoal(g); else store.addGoal(g);

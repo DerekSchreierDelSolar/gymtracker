@@ -796,7 +796,7 @@ enum class StatPeriod(private val de: String, private val en: String) {
 
     /** Sätze in diesem Zeitraum. „Letztes Training“ = alle Sätze des letzten Trainingstags. */
     fun filter(sets: List<GymSet>): List<GymSet> {
-        val now = System.currentTimeMillis()
+        val now = nowMs()
         val day = 24L * 3600 * 1000
         return when (this) {
             LAST -> sets.maxByOrNull { it.time }?.let { last -> sets.filter { dayKey(it.time) == dayKey(last.time) } }.orEmpty()

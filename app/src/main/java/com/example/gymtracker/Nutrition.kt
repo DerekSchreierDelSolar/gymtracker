@@ -25,7 +25,7 @@ enum class MealSlot(private val de: String, private val en: String, val emoji: S
         fun parse(s: String?): MealSlot? = entries.firstOrNull { it.name == s }
 
         /** Vorschlag nach Uhrzeit: bis 11 Uhr Frühstück, bis 15 Uhr Mittag, bis 17 Uhr Snack, danach Abendessen. */
-        fun at(time: Long): MealSlot = when (Calendar.getInstance().apply { timeInMillis = time }.get(Calendar.HOUR_OF_DAY)) {
+        fun at(time: Long): MealSlot = when (nowCal().apply { timeInMillis = time }.get(Calendar.HOUR_OF_DAY)) {
             in 0..10 -> BREAKFAST
             in 11..14 -> LUNCH
             in 15..16 -> SNACK
@@ -231,16 +231,16 @@ fun totalsOf(entries: List<FoodEntry>) = entries.fold(Nutrients()) { acc, e -> a
 
 /** Zeitpunkt für einen neuen Eintrag am Tag `day`: heute = jetzt, sonst 12:00 Ortszeit (wie beim Nachtragen des Gewichts). */
 fun timeForDay(day: Int): Long {
-    val now = System.currentTimeMillis()
+    val now = nowMs()
     if (day == dayKey(now)) return now
-    return Calendar.getInstance().apply {
+    return nowCal().apply {
         clear()
         set(day / 10000, day / 100 % 100 - 1, day % 100, 12, 0, 0)
     }.timeInMillis
 }
 
 /** Tag ± n (dayKey-Arithmetik über den Kalender, Monats-/Jahreswechsel inklusive). */
-fun shiftDay(day: Int, n: Int): Int = dayKey(Calendar.getInstance().apply {
+fun shiftDay(day: Int, n: Int): Int = dayKey(nowCal().apply {
     timeInMillis = timeForDay(day)
     add(Calendar.DAY_OF_MONTH, n)
 }.timeInMillis)
@@ -253,7 +253,7 @@ fun shiftDay(day: Int, n: Int): Int = dayKey(Calendar.getInstance().apply {
  */
 fun suggestedNutritionGoal(store: GymStore): NutritionGoal? {
     val kg = store.weights.lastOrNull()?.kg ?: return null
-    val now = System.currentTimeMillis()
+    val now = nowMs()
     val bmr = bmrKcalPerDay(store.profile, kg, now) ?: (22.0 * kg)
     val kcal = Math.round((bmr * ACTIVITY_FACTOR + avgTrainingKcalPerDay(store) - 500) / 50.0).toInt() * 50
     val protein = Math.round(kg * 1.8 / 5.0).toInt() * 5
@@ -289,4 +289,4 @@ fun recentFoods(store: GymStore, limit: Int): List<Food> {
 }
 
 /** Neue ID: Zeitstempel, aber garantiert größer als alle vorhandenen (schnelles Anlegen hintereinander). */
-fun nextId(existing: Iterable<Long>): Long = maxOf(System.currentTimeMillis(), (existing.maxOrNull() ?: 0L) + 1)
+fun nextId(existing: Iterable<Long>): Long = maxOf(nowMs(), (existing.maxOrNull() ?: 0L) + 1)

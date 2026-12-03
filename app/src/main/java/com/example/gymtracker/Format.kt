@@ -15,6 +15,18 @@ fun fmtW(w: Double): String {
     else String.format(appLocale(), "%.1f", r) // DE: 62,5 – EN: 62.5
 }
 
+// ---------- App-Uhr (im Debug-Menü verstellbar) ----------
+// Wie ein überschreibbares Date.now() in JS: Die App fragt „jetzt“ nur hier ab, damit sich Datum/Uhrzeit
+// zum Testen verschieben lassen (Jahresrückblick am 1.1., Neuanfang …). Echte Uhr bleibt nur dort, wo das
+// System sie braucht: AlarmManager, Benachrichtigungs-Countdown, Health Connect, Auto-Backup.
+
+/** Verschiebung der App-Uhr in ms (0 = echte Zeit; nur im Debug-Build ≠ 0, gesetzt über DebugClock). */
+var clockOffset = 0L
+/** „Jetzt“ der App – statt System.currentTimeMillis(). */
+fun nowMs(): Long = System.currentTimeMillis() + clockOffset
+/** Calendar auf „jetzt“ der App – statt Calendar.getInstance(). */
+fun nowCal(): java.util.Calendar = java.util.Calendar.getInstance().apply { timeInMillis = nowMs() }
+
 // ---------- Gewichtseinheit (kg / lbs) ----------
 // Gespeichert wird IMMER in kg. Nur Anzeige und Eingabe rechnen in die gewählte Einheit um
 // (wie eine View in SQL, die eine Spalte umrechnet – die Tabelle bleibt gleich). Web: core.js.

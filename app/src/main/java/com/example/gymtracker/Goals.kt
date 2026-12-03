@@ -96,7 +96,7 @@ fun goalTitle(store: GymStore, g: Goal): String = when (g.type) {
 private fun way(start: Double, current: Double, target: Double): Float =
     if (target == start) 1f else ((current - start) / (target - start)).toFloat().coerceIn(0f, 1f)
 
-private fun weekEnd(ws: Long): Long = Calendar.getInstance().apply { timeInMillis = ws; add(Calendar.DAY_OF_MONTH, 7) }.timeInMillis
+private fun weekEnd(ws: Long): Long = nowCal().apply { timeInMillis = ws; add(Calendar.DAY_OF_MONTH, 7) }.timeInMillis
 
 /** Cardio-Minuten (Arbeitssätze) im Zeitraum. */
 private fun cardioMinutes(store: GymStore, from: Long, to: Long): Double =
@@ -323,9 +323,9 @@ fun GoalDialog(store: GymStore, goal: Goal?, onDismiss: () -> Unit) {
             tt == GoalType.BODYWEIGHT -> currentWeight ?: 0.0
             else -> 0.0
         }
-        if (goal == null) store.addGoal(Goal(System.currentTimeMillis(), tt, exercise, target, start, System.currentTimeMillis()))
+        if (goal == null) store.addGoal(Goal(nowMs(), tt, exercise, target, start, nowMs()))
         else store.updateGoal(goal.copy(type = tt, exercise = exercise, target = target, start = start,
-            created = if (keepStart) goal.created else System.currentTimeMillis()))
+            created = if (keepStart) goal.created else nowMs()))
         onDismiss()
     }
 

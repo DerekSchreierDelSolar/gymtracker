@@ -1,5 +1,6 @@
 // Trainingsmodus und Trainingsübersicht – entspricht TrainingScreen.kt und SummaryScreen.kt.
 
+import { nowMs } from '../core.js';
 import { wikiButton } from '../wiki.js';
 import { similarExercises } from '../wizard.js';
 import { heatCard, regionScore } from '../bodymap.js';
@@ -66,13 +67,13 @@ function startRest() {
   unlockAudio();
   if (store.restSeconds <= 0) return;
   const total = store.restSeconds * 1000;
-  update({ restEnd: Date.now() + total, restTotal: total });
+  update({ restEnd: nowMs() + total, restTotal: total });
 }
 function adjustRest(delta) {
   if (nav.restEnd == null) return;
   const end = nav.restEnd + delta;
-  if (end <= Date.now()) update({ restEnd: null });
-  else update({ restEnd: end, restTotal: Math.max(nav.restTotal + delta, end - Date.now()) });
+  if (end <= nowMs()) update({ restEnd: null });
+  else update({ restEnd: end, restTotal: Math.max(nav.restTotal + delta, end - nowMs()) });
 }
 
 // ---------- Drei Kreise pro Übung: Wiederholungen · Pause · Sätze (wie CircleStat in TrainingScreen.kt) ----------
@@ -120,7 +121,7 @@ let lastTickSecond = null;
  */
 export function restWatch() {
   if (nav.restEnd == null) return;
-  const remaining = nav.restEnd - Date.now();
+  const remaining = nav.restEnd - nowMs();
   if (remaining <= 0) { // Pause vorbei
     alarm();
     lastTickSecond = null;
@@ -133,11 +134,11 @@ export function restWatch() {
 /** Mittlerer Kreis: eingestellte Pause (antippen = ändern) bzw. Countdown nach einem Satz (antippen = überspringen). */
 function restCircle() {
   const el = circleStat(true, () => {
-    if (nav.restEnd != null && nav.restEnd > Date.now()) update({ restEnd: null });
+    if (nav.restEnd != null && nav.restEnd > nowMs()) update({ restEnd: null });
     else { hintUsed('rest'); store.setRest(REST_OPTIONS.find(o => o > store.restSeconds) ?? 0); }
   });
   const refresh = () => {
-    const now = Date.now();
+    const now = nowMs();
     if (nav.restEnd != null && nav.restEnd > now) { // Ton/Vibration am Ende: restWatch()
       const remaining = nav.restEnd - now;
       el.classList.toggle('final', remaining <= 3000);
@@ -160,7 +161,7 @@ function restCircle() {
 const FORGOTTEN_END_MS = 30 * 60_000;
 
 /** Zeitpunkt des letzten Satzes, wenn er mehr als 30 min zurückliegt („Beenden vergessen“), sonst null. */
-export function forgottenEnd(exercises, start, now = Date.now()) {
+export function forgottenEnd(exercises, start, now = nowMs()) {
   const last = Math.max(-Infinity, ...exercises.flatMap(e => store.setsBetween(e, start, now).map(s => s.time)));
   return Number.isFinite(last) && now - last > FORGOTTEN_END_MS ? last : null;
 }
@@ -169,7 +170,7 @@ export function confirmEndTraining(w, onFinish) {
   const lastSet = forgottenEnd(w.exercises, nav.trainingStart);
   openDialog(() => {
     const start = nav.trainingStart;
-    const now = Date.now();
+    const now = nowMs();
     const total = w.exercises.reduce((a, e) => a + store.setsBetween(e, start, Infinity).filter(isWork).length, 0);
     const goalTotal = w.exercises.reduce((a, e) => a + store.targetFor(w, e), 0);
     const goalDone = w.exercises.reduce((a, e) => a + Math.min(store.setsBetween(e, start, Infinity).filter(isWork).length, store.targetFor(w, e)), 0);
@@ -211,7 +212,7 @@ export function trainingScreen(w, onFinish) {
 
   const name = w.exercises[index];
   const clock = h('span');
-  const updateClock = () => { clock.textContent = '⏱ ' + fmtDuration(Date.now() - start); };
+  const updateClock = () => { clock.textContent = '⏱ ' + fmtDuration(nowMs() - start); };
   updateClock();
   onTick(updateClock);
   const page = h('div', { class: 'stack pad training-page' }, index >= n ? freeAddPage(w, start) : exercisePage(w, start, name));
@@ -304,7 +305,7 @@ function exercisePage(w, start, name) {
 export function trainingBar(w) {
   const clock = h('b'), rest = h('span', { class: 'tb-rest' });
   const refresh = () => {
-    const now = Date.now();
+    const now = nowMs();
     clock.textContent = tr('Training läuft', 'Workout in progress') + ' · ' + fmtDuration(now - nav.trainingStart);
     const left = nav.restEnd != null ? nav.restEnd - now : 0;
     rest.textContent = left > 0 ? tr('Pause ', 'Rest ') + fmtDuration(left + 999) : '';

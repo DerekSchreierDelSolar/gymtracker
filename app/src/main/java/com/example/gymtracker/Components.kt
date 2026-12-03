@@ -205,7 +205,7 @@ fun HistoryBars(values: List<Double>, labels: List<String>, currentLabel: String
 
 /** Kalenderwoche nach ISO 8601 (Woche beginnt Montag, KW 1 = Woche mit dem ersten Donnerstag): „KW 47“ bzw. „W47“. */
 fun fmtWeek(t: Long): String {
-    val c = java.util.Calendar.getInstance().apply {
+    val c = nowCal().apply {
         firstDayOfWeek = java.util.Calendar.MONDAY
         minimalDaysInFirstWeek = 4
         timeInMillis = t

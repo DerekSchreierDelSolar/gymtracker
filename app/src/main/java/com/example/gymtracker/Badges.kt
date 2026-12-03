@@ -49,7 +49,7 @@ val BADGES: List<Badge> get() = listOf(
     Badge("goal1", "🎯", tr("Zielstrebig", "Determined"), tr("Ein langfristiges Ziel erreicht", "Reached a long-term goal"), secret = true)
 )
 
-private fun hourOf(t: Long) = Calendar.getInstance().apply { timeInMillis = t }.get(Calendar.HOUR_OF_DAY)
+private fun hourOf(t: Long) = nowCal().apply { timeInMillis = t }.get(Calendar.HOUR_OF_DAY)
 
 /** Erreichte Abzeichen: ID → Zeitpunkt, an dem es verdient wurde. */
 fun earnedBadges(store: GymStore): Map<String, Long> = store.memo("earnedBadges") {
@@ -115,7 +115,7 @@ fun earnedBadges(store: GymStore): Map<String, Long> = store.memo("earnedBadges"
     earn("weekend", sessions.firstOrNull { t ->
         weekdayOf(t.start) == 7 && dayKey(t.start - 86_400_000L) in days.keys
     }?.start)
-    earn("newyear", sessions.firstOrNull { Calendar.getInstance().apply { timeInMillis = it.start }.let { c -> c.get(Calendar.MONTH) == 0 && c.get(Calendar.DAY_OF_MONTH) == 1 } }?.start)
+    earn("newyear", sessions.firstOrNull { nowCal().apply { timeInMillis = it.start }.let { c -> c.get(Calendar.MONTH) == 0 && c.get(Calendar.DAY_OF_MONTH) == 1 } }?.start)
     earn("comeback", sessions.zipWithNext().firstOrNull { (a, b) -> b.start - a.start > 30L * 86_400_000 }?.second?.start)
     earn("double", days.values.filter { it.size >= 2 }.minOfOrNull { it.sortedBy { s -> s.start }[1].start })
     earn("marathon", sessions.firstOrNull { it.id >= 0 && it.end - it.start >= 90L * 60_000 }?.start)

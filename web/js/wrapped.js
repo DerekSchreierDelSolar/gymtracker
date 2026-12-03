@@ -1,5 +1,6 @@
 // Jahresrückblick „Dein Jahr“ (Roadmap Schritt 17) – entspricht Wrapped.kt.
 
+import { nowMs } from './core.js';
 import { store } from './store.js';
 import { fmtWU, fmtKg, toBig, bigUnit, tr, exName, fmtW, fmtKcal, plural, isTop, isWork, isTimed, isCardio, dayKey, startOfWeek, groupLabel, appLocale } from './core.js';
 import { allSessions, sessionStats, recordEvents, streakFrom } from './stats.js';
@@ -15,11 +16,11 @@ const fmtHoursMinutes = ms => { const m = Math.floor(ms / 60000); return m >= 60
 const count = (items, key) => { const m = new Map(); for (const x of items) m.set(key(x), (m.get(key(x)) ?? 0) + 1); return [...m.entries()].sort((a, b) => b[1] - a[1]); };
 
 /** Abgeschlossene Jahre mit Trainings, neuestes zuerst – das laufende Jahr gibt es erst, wenn es um ist (wie Wrapped.kt). */
-export const reviewYears = (now = Date.now()) =>
+export const reviewYears = (now = nowMs()) =>
   [...new Set(allSessions(store).map(t => yearOf(t.start)))].filter(y => y < yearOf(now)).sort((a, b) => b - a);
 
 /** Standardjahr: das zuletzt abgeschlossene Jahr mit Trainings; null = noch keins (Knopf ausgeblendet). */
-export const defaultReviewYear = (now = Date.now()) => reviewYears(now)[0] ?? null;
+export const defaultReviewYear = (now = nowMs()) => reviewYears(now)[0] ?? null;
 
 /** Zahlen und Höhepunkte eines Jahres (wie yearReview). */
 export function yearReview(year) {

@@ -29,13 +29,13 @@ import java.text.SimpleDateFormat
 
 /** Tag als Zahl JJJJMMTT (z. B. 20261118) – praktisch zum Gruppieren und Vergleichen. */
 fun dayKey(t: Long): Int {
-    val c = Calendar.getInstance().apply { timeInMillis = t }
+    val c = nowCal().apply { timeInMillis = t }
     return c.get(Calendar.YEAR) * 10000 + (c.get(Calendar.MONTH) + 1) * 100 + c.get(Calendar.DAY_OF_MONTH)
 }
 
 /** Monat als fortlaufende Zahl (Jahr * 12 + Monat 0–11), damit ‹ › einfach ±1 rechnen kann. */
 fun monthIndex(t: Long): Int {
-    val c = Calendar.getInstance().apply { timeInMillis = t }
+    val c = nowCal().apply { timeInMillis = t }
     return c.get(Calendar.YEAR) * 12 + c.get(Calendar.MONTH)
 }
 
@@ -90,11 +90,11 @@ fun CalendarTab(
 ) {
     val year = month / 12
     val m = month % 12 // 0 = Januar
-    val first = Calendar.getInstance().apply { clear(); set(year, m, 1) }
+    val first = nowCal().apply { clear(); set(year, m, 1) }
     // Wochentag des 1. als Spalte 0–6 mit Montag = 0 (Calendar: Sonntag = 1, Montag = 2 …)
     val offset = (first.get(Calendar.DAY_OF_WEEK) + 5) % 7
     val daysInMonth = first.getActualMaximum(Calendar.DAY_OF_MONTH)
-    val todayKey = dayKey(System.currentTimeMillis())
+    val todayKey = dayKey(nowMs())
 
     // Daten vorbereiten: gespeicherte Trainings + freie Trainings (Sätze ohne Workout, 1 pro Tag)
     val allSessions = allSessions(store)
@@ -205,7 +205,7 @@ fun CalendarTab(
         val daySessions = (sessionsByDay[selectedDay] ?: emptyList()).sortedBy { it.start }
 
         item {
-            val c = Calendar.getInstance().apply {
+            val c = nowCal().apply {
                 clear(); set(selectedDay / 10000, selectedDay / 100 % 100 - 1, selectedDay % 100)
             }
             Text(

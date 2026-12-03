@@ -82,7 +82,7 @@ data class Profile(val sex: String? = null, val birthYear: Int? = null, val heig
     val isEmpty: Boolean get() = sex == null && birthYear == null && heightCm == null
 
     companion object {
-        fun validYear(y: Int?) = y != null && y in 1900..(Calendar.getInstance().get(Calendar.YEAR) - 10)
+        fun validYear(y: Int?) = y != null && y in 1900..(nowCal().get(Calendar.YEAR) - 10)
         fun validHeight(h: Int?) = h != null && h in 100..250
     }
 }
@@ -90,7 +90,7 @@ data class Profile(val sex: String? = null, val birthYear: Int? = null, val heig
 /** Grundumsatz in kcal pro Tag nach Mifflin-St-Jeor; null, wenn das Profil unvollständig ist. */
 fun bmrKcalPerDay(p: Profile, kg: Double, time: Long): Double? {
     if (!p.isComplete) return null
-    val year = Calendar.getInstance().apply { timeInMillis = time }.get(Calendar.YEAR)
+    val year = nowCal().apply { timeInMillis = time }.get(Calendar.YEAR)
     val age = (year - p.birthYear!!).coerceAtLeast(10)
     return 10 * kg + 6.25 * p.heightCm!! - 5 * age + if (p.sex == "m") 5 else -161
 }
@@ -119,7 +119,7 @@ fun heartRateKcal(store: GymStore, t: TrainingSession): Int? {
     val kg = store.weightAt(t.start) ?: return null
     val sex = p.sex ?: return null
     val year = p.birthYear ?: return null
-    val age = (Calendar.getInstance().apply { timeInMillis = t.start }.get(Calendar.YEAR) - year).coerceAtLeast(10)
+    val age = (nowCal().apply { timeInMillis = t.start }.get(Calendar.YEAR) - year).coerceAtLeast(10)
     val perMin = if (sex == "m") (-55.0969 + 0.6309 * hr.avg + 0.1988 * kg + 0.2017 * age) / 4.184
     else (-20.4022 + 0.4472 * hr.avg - 0.1263 * kg + 0.074 * age) / 4.184
     val minutes = (t.end - t.start) / 60000.0
@@ -191,7 +191,7 @@ fun allSessions(store: GymStore): List<TrainingSession> = store.memo("allSession
 /** Geschätzte maximale Herzfrequenz (220 − Alter) zum Zeitpunkt `time`; null ohne Geburtsjahr im Profil. */
 fun maxHeartRate(store: GymStore, time: Long): Int? {
     val year = store.profile.birthYear ?: return null
-    val age = Calendar.getInstance().apply { timeInMillis = time }.get(Calendar.YEAR) - year
+    val age = nowCal().apply { timeInMillis = time }.get(Calendar.YEAR) - year
     return (220 - age).coerceAtLeast(120)
 }
 

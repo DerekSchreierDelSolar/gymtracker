@@ -98,7 +98,7 @@ fun GymApp(store: GymStore) {
     // offener „Hinzufügen“-Bildschirm (Mahlzeit als Name, null = zu) samt seinem Tag und bearbeitete Vorlage (0 = neu, null = zu)
     var nutritionDay by rememberSaveable { mutableStateOf<Int?>(null) }
     var foodSlot by rememberSaveable { mutableStateOf<String?>(null) }
-    var foodDay by rememberSaveable { mutableIntStateOf(dayKey(System.currentTimeMillis())) }
+    var foodDay by rememberSaveable { mutableIntStateOf(dayKey(nowMs())) }
     var mealEdit by rememberSaveable { mutableStateOf<Long?>(null) }
     var workoutId by rememberSaveable { mutableStateOf<Long?>(null) }
     // Reiter im Workout (0 = Übungen, 1 = Überblick); liegt hier, damit er beim Zurückkehren aus Übung/Training erhalten bleibt
@@ -133,8 +133,8 @@ fun GymApp(store: GymStore) {
     var celebrateId by rememberSaveable { mutableStateOf<Long?>(null) }
     // Kalender: angezeigter Monat und gewählter Tag. Hier oben gespeichert, damit sie erhalten
     // bleiben, wenn man aus dem Kalender eine Trainingsübersicht öffnet und zurückkommt.
-    var calMonth by rememberSaveable { mutableIntStateOf(monthIndex(System.currentTimeMillis())) }
-    var calDay by rememberSaveable { mutableIntStateOf(dayKey(System.currentTimeMillis())) }
+    var calMonth by rememberSaveable { mutableIntStateOf(monthIndex(nowMs())) }
+    var calDay by rememberSaveable { mutableIntStateOf(dayKey(nowMs())) }
     // Filter für Übungsliste (Freies Training) und Katalog (getrennt). Hier oben gehalten, damit sie erhalten
     // bleiben, wenn man eine Übung öffnet und zurückkommt.
     var listFilter by remember { mutableStateOf(ExerciseFilter()) }
@@ -183,7 +183,7 @@ fun GymApp(store: GymStore) {
     fun startTraining(id: Long) {
         when {
             trainingStart == null -> {
-                trainingStart = System.currentTimeMillis()
+                trainingStart = nowMs()
                 trainingWorkoutId = id
                 trainingIndex = 0
                 trainingOpen = true

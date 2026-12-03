@@ -1,6 +1,7 @@
 // Körpermaße + Körperfett (Roadmap Schritt 15) – entspricht Measures.kt.
 // store.measures = [{ time, type, value }], älteste zuerst. Körperfett aus Health Connect gibt es nur auf Android.
 
+import { nowMs } from './core.js';
 import { store, MEASURE_TYPES } from './store.js';
 import { tr, fmtW, fmtDate, fmtShortDate, parseNum } from './core.js';
 import { h, chip, textField, dialog, lineChart, dateField, isoDay, timeOfIsoDay, muted, undoToast, toast } from './ui.js';
@@ -20,7 +21,7 @@ function editDialog(m) {
     return dialog(tr(`${label(m.type)} bearbeiten`, `Edit ${label(m.type)}`), [
       textField({ id: 'measure-edit', label: `${label(m.type)} (${unit(m.type)})`, value: st.text, inputmode: 'decimal', error: ok ? null : ' ',
         oninput: x => { st.text = x; rerender(); } }),
-      h('label', { class: 'date-row' }, dateField({ id: 'measure-edit-date', value: st.day, max: isoDay(Date.now()), onchange: x => { st.day = x; } })),
+      h('label', { class: 'date-row' }, dateField({ id: 'measure-edit-date', value: st.day, max: isoDay(nowMs()), onchange: x => { st.day = x; } })),
     ], [
       { label: tr('Löschen', 'Delete'), danger: true, onClick: () => { closeDialog(); store.deleteMeasure(m); undoToast(tr('Eintrag gelöscht', 'Entry deleted'), () => store.restoreMeasure(m)); } },
       { label: tr('Speichern', 'Save'), disabled: !ok, onClick: () => {

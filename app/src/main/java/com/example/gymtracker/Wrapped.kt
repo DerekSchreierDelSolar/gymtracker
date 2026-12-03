@@ -35,16 +35,16 @@ data class YearReview(
     val levelTo: Int
 )
 
-private fun yearOf(t: Long) = Calendar.getInstance().apply { timeInMillis = t }.get(Calendar.YEAR)
-private fun monthOf(t: Long) = Calendar.getInstance().apply { timeInMillis = t }.get(Calendar.MONTH)
-private fun yearStart(y: Int) = Calendar.getInstance().apply { clear(); set(y, 0, 1) }.timeInMillis
+private fun yearOf(t: Long) = nowCal().apply { timeInMillis = t }.get(Calendar.YEAR)
+private fun monthOf(t: Long) = nowCal().apply { timeInMillis = t }.get(Calendar.MONTH)
+private fun yearStart(y: Int) = nowCal().apply { clear(); set(y, 0, 1) }.timeInMillis
 
 /** Abgeschlossene Jahre mit Trainings, neuestes zuerst – das laufende Jahr gibt es erst, wenn es um ist. */
-fun reviewYears(store: GymStore, now: Long = System.currentTimeMillis()): List<Int> =
+fun reviewYears(store: GymStore, now: Long = nowMs()): List<Int> =
     allSessions(store).map { yearOf(it.start) }.filter { it < yearOf(now) }.distinct().sortedDescending()
 
 /** Standardjahr: das zuletzt abgeschlossene Jahr mit Trainings; null = noch keins (Knopf ausgeblendet). */
-fun defaultReviewYear(store: GymStore, now: Long = System.currentTimeMillis()): Int? = reviewYears(store, now).firstOrNull()
+fun defaultReviewYear(store: GymStore, now: Long = nowMs()): Int? = reviewYears(store, now).firstOrNull()
 
 fun yearReview(store: GymStore, year: Int): YearReview {
     val from = yearStart(year)
@@ -133,7 +133,7 @@ fun YearReviewButton(store: GymStore) {
             r.recordJump?.let { (ex, a, b) -> WrappedLine("🚀", tr("Größter Sprung", "Biggest jump"), "${exName(ex)}: ${fmtWU(a)} → ${fmtKg(b)} (+${fmtWU(b - a)})") }
             r.topGroup?.let { WrappedLine("💪", tr("Am meisten trainiert", "Most trained"), it.label) }
             r.bestMonth?.let { (m, n) ->
-                val name = SimpleDateFormat("LLLL", appLocale()).format(Calendar.getInstance().apply { clear(); set(r.year, m, 1) }.time)
+                val name = SimpleDateFormat("LLLL", appLocale()).format(nowCal().apply { clear(); set(r.year, m, 1) }.time)
                 WrappedLine("📅", tr("Stärkster Monat", "Best month"), "$name · " + plural(n, "Training", tr("Trainings", "workouts")))
             }
             if (r.longestStreak >= 2) WrappedLine("🔥", tr("Längste Serie", "Longest streak"), tr("${r.longestStreak} Wochen in Folge", "${r.longestStreak} weeks in a row"))

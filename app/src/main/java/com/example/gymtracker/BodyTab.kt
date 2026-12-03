@@ -19,8 +19,8 @@ import androidx.compose.ui.unit.dp
 // ---------- Tab „Körper“: Gewicht & Kalorienverbrauch ----------
 
 /** Montag 00:00 der Woche, in der `t` liegt (Standard: jetzt). */
-fun startOfWeek(t: Long = System.currentTimeMillis()): Long {
-    val c = Calendar.getInstance().apply { timeInMillis = t }
+fun startOfWeek(t: Long = nowMs()): Long {
+    val c = nowCal().apply { timeInMillis = t }
     // Tage seit Montag (Calendar: Sonntag = 1, Montag = 2 …)
     val sinceMonday = (c.get(Calendar.DAY_OF_WEEK) + 5) % 7
     c.add(Calendar.DAY_OF_MONTH, -sinceMonday)
@@ -98,7 +98,7 @@ fun BodyTab(store: GymStore, modifier: Modifier, nutritionDay: Int?, onNutrition
                         val kg = parseW(input)
                         // Plausibilitätsprüfung gegen Tippfehler (z. B. 824 statt 82,4)
                         if (kg != null && kg in 20.0..400.0) {
-                            store.addWeight(kg, day ?: System.currentTimeMillis())
+                            store.addWeight(kg, day ?: nowMs())
                             input = ""
                             day = null
                             focus.clearFocus()
@@ -182,8 +182,8 @@ fun BodyTab(store: GymStore, modifier: Modifier, nutritionDay: Int?, onNutrition
 
     // Datum fürs Nachtragen; heute = null
     if (pickDay) DayPickerDialog(
-        initial = day ?: System.currentTimeMillis(),
-        onPicked = { t -> day = t.takeIf { dayKey(it) != dayKey(System.currentTimeMillis()) } },
+        initial = day ?: nowMs(),
+        onPicked = { t -> day = t.takeIf { dayKey(it) != dayKey(nowMs()) } },
         onDismiss = { pickDay = false }
     )
 }
@@ -197,7 +197,7 @@ fun BodyTab(store: GymStore, modifier: Modifier, nutritionDay: Int?, onNutrition
 @Composable
 fun DayPickerDialog(initial: Long, onPicked: (Long) -> Unit, onDismiss: () -> Unit) {
     // Ortsdatum von initial als UTC-Mitternacht (so erwartet es der DatePicker)
-    val local = Calendar.getInstance().apply { timeInMillis = initial }
+    val local = nowCal().apply { timeInMillis = initial }
     val initialUtc = Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC")).apply {
         clear()
         set(local.get(Calendar.YEAR), local.get(Calendar.MONTH), local.get(Calendar.DAY_OF_MONTH))
@@ -209,7 +209,7 @@ fun DayPickerDialog(initial: Long, onPicked: (Long) -> Unit, onDismiss: () -> Un
         val state = rememberDatePickerState(
             initialSelectedDateMillis = initialUtc,
             selectableDates = object : SelectableDates {
-                override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis <= System.currentTimeMillis()
+                override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis <= nowMs()
             }
         )
         DatePickerDialog(
@@ -218,7 +218,7 @@ fun DayPickerDialog(initial: Long, onPicked: (Long) -> Unit, onDismiss: () -> Un
                 TextButton(onClick = {
                     state.selectedDateMillis?.let { utc ->
                         val u = Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC")).apply { timeInMillis = utc }
-                        onPicked(Calendar.getInstance().apply {
+                        onPicked(nowCal().apply {
                             set(u.get(Calendar.YEAR), u.get(Calendar.MONTH), u.get(Calendar.DAY_OF_MONTH), 12, 0, 0)
                             set(Calendar.MILLISECOND, 0)
                         }.timeInMillis)
@@ -232,7 +232,7 @@ fun DayPickerDialog(initial: Long, onPicked: (Long) -> Unit, onDismiss: () -> Un
             // Ohne Stift-Umschalter, weil auch die Texteingabe das System-Datumsformat erwartet.
             val selectedLocal = state.selectedDateMillis?.let { utc ->
                 val u = Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC")).apply { timeInMillis = utc }
-                Calendar.getInstance().apply { set(u.get(Calendar.YEAR), u.get(Calendar.MONTH), u.get(Calendar.DAY_OF_MONTH), 12, 0, 0) }.timeInMillis
+                nowCal().apply { set(u.get(Calendar.YEAR), u.get(Calendar.MONTH), u.get(Calendar.DAY_OF_MONTH), 12, 0, 0) }.timeInMillis
             }
             DatePicker(
                 state,

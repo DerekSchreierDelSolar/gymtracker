@@ -19,7 +19,7 @@ data class TrainingCycle(val start: Long, val weeks: Int) {
 }
 
 /** Position im Block: Woche 1..length (length = Deload); null = kein Block oder Start in der Zukunft. */
-fun cycleWeek(c: TrainingCycle?, now: Long = System.currentTimeMillis()): Int? {
+fun cycleWeek(c: TrainingCycle?, now: Long = nowMs()): Int? {
     if (c == null) return null
     val diff = startOfWeek(now) - c.start
     if (diff < 0) return null
@@ -27,7 +27,7 @@ fun cycleWeek(c: TrainingCycle?, now: Long = System.currentTimeMillis()): Int? {
     return n % c.length + 1
 }
 
-fun isDeload(store: GymStore, now: Long = System.currentTimeMillis()): Boolean =
+fun isDeload(store: GymStore, now: Long = nowMs()): Boolean =
     store.cycle?.let { cycleWeek(it, now) == it.length } == true
 
 /** Ziel-Sätze in der Deload-Woche: halbiert, aufgerundet (optional bleibt optional). */

@@ -31,7 +31,7 @@ class GymStore(context: Context) {
      */
     fun <T> memo(key: Any, compute: () -> T): T {
         val rev = revision
-        val day = dayKey(System.currentTimeMillis())
+        val day = dayKey(nowMs())
         if (rev != memoRev || day != memoDay) { memoCache.clear(); memoRev = rev; memoDay = day }
         if (memoCache.containsKey(key)) {
             @Suppress("UNCHECKED_CAST")
@@ -78,7 +78,7 @@ class GymStore(context: Context) {
         private set
 
     fun markExported() {
-        lastExport = System.currentTimeMillis()
+        lastExport = nowMs()
         save()
     }
 
@@ -589,7 +589,7 @@ class GymStore(context: Context) {
     fun addWorkout(name: String): Workout? {
         val n = name.trim()
         if (n.isEmpty()) return null
-        val w = Workout(System.currentTimeMillis(), n, emptyList())
+        val w = Workout(nowMs(), n, emptyList())
         workouts.add(w)
         save()
         return w
@@ -681,7 +681,7 @@ class GymStore(context: Context) {
     /** Kopie eines Workouts (gleiche Übungen, Reihenfolge und Ziele) mit Namenszusatz. */
     fun duplicateWorkout(id: Long): Workout? {
         val w = workout(id) ?: return null
-        val copy = w.copy(id = System.currentTimeMillis(), name = w.name + tr(" (Kopie)", " (copy)"), days = emptySet()) // Plan-Tage nicht doppelt belegen
+        val copy = w.copy(id = nowMs(), name = w.name + tr(" (Kopie)", " (copy)"), days = emptySet()) // Plan-Tage nicht doppelt belegen
         workouts.add(copy)
         save()
         return copy
@@ -694,7 +694,7 @@ class GymStore(context: Context) {
     fun addWorkoutFromTemplate(t: WorkoutTemplate): Workout {
         t.exercises.forEach { addExercise(it) }
         val w = Workout(
-            id = System.currentTimeMillis(),
+            id = nowMs(),
             name = t.label,
             exercises = t.exercises,
             targets = t.exercises.associateWith { if (groupOf(it).isCardio) 1 else 3 }
@@ -712,7 +712,7 @@ class GymStore(context: Context) {
         val n = name.trim()
         if (n.isEmpty() || exercises.isEmpty()) return null
         exercises.forEach { addExercise(it) }
-        val w = Workout(System.currentTimeMillis(), n, exercises, targets.mapValues { it.value.coerceIn(0, 20) })
+        val w = Workout(nowMs(), n, exercises, targets.mapValues { it.value.coerceIn(0, 20) })
         workouts.add(w)
         save()
         return w
@@ -741,7 +741,7 @@ class GymStore(context: Context) {
     }
 
     fun addSet(exercise: String, weight: Double, reps: Int, type: SetType = SetType.NORMAL): GymSet {
-        val now = System.currentTimeMillis()
+        val now = nowMs()
         val s = GymSet(now, exercise, weight, reps, now, type)
         sets.add(s)
         save()
@@ -792,7 +792,7 @@ class GymStore(context: Context) {
 
     /** `endAt` = Ende des Trainings; null = jetzt (früher = letzter Satz, wenn das Beenden vergessen wurde). */
     fun finishTraining(workout: Workout, start: Long, endAt: Long? = null): TrainingSession? {
-        val end = (endAt ?: System.currentTimeMillis()).coerceAtLeast(start)
+        val end = (endAt ?: nowMs()).coerceAtLeast(start)
         if (workout.exercises.all { setsBetween(it, start, end).isEmpty() }) return null
         val t = TrainingSession(
             start, workout.id, workout.name, workout.exercises, start, end,
@@ -850,7 +850,7 @@ class GymStore(context: Context) {
     var onWeightChange: ((WeightEntry?, WeightEntry?) -> Unit)? = null
 
     /** Gewicht eintragen; `time` = gewählter Tag (Nachtragen), Liste bleibt nach Zeit sortiert. */
-    fun addWeight(kg: Double, time: Long = System.currentTimeMillis()) {
+    fun addWeight(kg: Double, time: Long = nowMs()) {
         val e = WeightEntry(time, kg)
         weights.add(e)
         weights.sortBy { it.time }
@@ -860,7 +860,7 @@ class GymStore(context: Context) {
 
     // ----- Körpermaße (Measures.kt) -----
 
-    fun addMeasure(type: MeasureType, value: Double, time: Long = System.currentTimeMillis()) {
+    fun addMeasure(type: MeasureType, value: Double, time: Long = nowMs()) {
         measures.add(Measure(time, type, value)); measures.sortBy { it.time }; save()
     }
 

@@ -4,6 +4,7 @@
 // Zusätzlich hängt jede „Vorwärts“-Navigation einen Eintrag an die Browser-History,
 // damit die Zurück-Geste / der Zurück-Button des Browsers wie BackHandler funktioniert.
 
+import { nowMs } from './core.js';
 import { monthIndex, dayKey } from './core.js';
 
 export const emptyFilter = () => ({ groups: new Set(), equipment: new Set(), query: '' });
@@ -38,8 +39,8 @@ export const nav = {
   restTotal: 0,
   summaryId: null,
   celebrateId: null,     // Übersicht direkt nach dem Training → feiern (celebration.js), wie GymApp.celebrateId
-  calMonth: monthIndex(Date.now()),
-  calDay: dayKey(Date.now()),
+  calMonth: monthIndex(nowMs()),
+  calDay: dayKey(nowMs()),
   listFilter: emptyFilter(),
   catalogFilter: emptyFilter(),
   pickFilter: emptyFilter(),

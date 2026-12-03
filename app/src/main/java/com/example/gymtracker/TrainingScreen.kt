@@ -90,12 +90,12 @@ fun TrainingScreen(
     // Sie wird automatisch beendet, wenn der Bildschirm verlassen wird.
     // Weitergegeben wird nur die Lese-Funktion `now`: neu gezeichnet wird dann nur, wer sie aufruft
     // (Dauer in der Kopfzeile, Pausen-Kreis) – nicht der ganze Bildschirm 5× pro Sekunde.
-    val nowState = remember { mutableLongStateOf(System.currentTimeMillis()) }
+    val nowState = remember { mutableLongStateOf(nowMs()) }
     val now: () -> Long = remember { { nowState.longValue } }
     LaunchedEffect(Unit) {
         while (true) {
             delay(200)
-            nowState.longValue = System.currentTimeMillis()
+            nowState.longValue = nowMs()
         }
     }
 
@@ -145,7 +145,7 @@ fun TrainingScreen(
     fun startRest() {
         if (store.restSeconds <= 0) return
         val total = store.restSeconds * 1000L
-        onRest(System.currentTimeMillis() + total, total)
+        onRest(nowMs() + total, total)
     }
 
     val n = workout.exercises.size
@@ -297,7 +297,7 @@ fun TrainingScreen(
 
     if (confirmEnd) {
         // Letzter Satz > 30 min her → wohl vergessen zu beenden: Ende auf den letzten Satz anbieten (TrainingState.kt)
-        val dialogNow = remember { System.currentTimeMillis() } // fester Zeitpunkt beim Öffnen
+        val dialogNow = remember { nowMs() } // fester Zeitpunkt beim Öffnen
         val lastSet = remember { forgottenEnd(store, workout.exercises, start, dialogNow) }
         // Verworfen wird nur ganz ohne Satz – auch reine Aufwärmsätze werden gespeichert (finishTraining)
         val anySet = lastSet != null || workout.exercises.any { store.setsBetween(it, start, Long.MAX_VALUE).isNotEmpty() }
@@ -796,10 +796,10 @@ fun RestTimerEffect(restEnd: Long?, exercise: String, onDone: () -> Unit) {
         val end = restEnd ?: return@LaunchedEffect
         RestTimer.show(context, end, exercise)
         for (s in 3 downTo 1) {
-            val wait = end - s * 1000L - System.currentTimeMillis()
+            val wait = end - s * 1000L - nowMs()
             if (wait >= 0) { delay(wait); tick(context) }
         }
-        delay((end - System.currentTimeMillis()).coerceAtLeast(0))
+        delay((end - nowMs()).coerceAtLeast(0))
         vibrate(context)
         RestTimer.done(context) // im Hintergrund: „Pause vorbei“
         currentOnDone()
@@ -812,11 +812,11 @@ fun RestTimerEffect(restEnd: Long?, exercise: String, onDone: () -> Unit) {
  */
 @Composable
 fun TrainingBar(workoutName: String, start: Long, restEnd: Long?, onOpen: () -> Unit, modifier: Modifier = Modifier) {
-    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var now by remember { mutableLongStateOf(nowMs()) }
     LaunchedEffect(Unit) {
         while (true) {
             delay(250)
-            now = System.currentTimeMillis()
+            now = nowMs()
         }
     }
     Surface(

@@ -65,10 +65,10 @@ fun SetInput(
     // Läuft global je Übung (stopwatchStarts), damit sie beim Wischen im Training nicht zurückgesetzt wird
     val watchStart = stopwatchStarts[exercise]
     fun setWatch(v: Long?) { if (v == null) stopwatchStarts.remove(exercise) else stopwatchStarts[exercise] = v }
-    var watchNow by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var watchNow by remember { mutableLongStateOf(nowMs()) }
     LaunchedEffect(watchStart) {
         while (watchStart != null) {
-            watchNow = System.currentTimeMillis()
+            watchNow = nowMs()
             delay(100)
         }
     }
@@ -99,11 +99,11 @@ fun SetInput(
                     onClick = {
                         if (running) {
                             // Stopp: gemessene Sekunden ins Feld übernehmen
-                            val sec = ((System.currentTimeMillis() - watchStart!!) / 1000).toInt()
+                            val sec = ((nowMs() - watchStart!!) / 1000).toInt()
                             repsText = sec.coerceAtLeast(1).toString()
                             setWatch(null)
                         } else {
-                            watchNow = System.currentTimeMillis()
+                            watchNow = nowMs()
                             setWatch(watchNow)
                         }
                     },
@@ -508,7 +508,7 @@ fun ExerciseDetailScreen(store: GymStore, exercise: String, onBack: () -> Unit) 
                     item { ProgressionHint(store, exercise, onApply = { appliedWeight = it }) }
                     // Freies Training: Übung heute noch nicht gemacht → erster Satz „Aufwärmen“ (nicht Cardio/Zeit)
                     item {
-                        val todayKey = dayKey(System.currentTimeMillis())
+                        val todayKey = dayKey(nowMs())
                         SetInput(
                             store, exercise, weightOverride = appliedWeight,
                             startWithWarmup = !cardio && !timed && history.none { dayKey(it.time) == todayKey }
@@ -718,7 +718,7 @@ fun glassCardColors(): CardColors =
 @Composable
 fun RecordLine(allSets: List<GymSet>, cardio: Boolean, timed: Boolean) {
     val history = allSets.top() // ohne Aufwärm-/Drop-Sätze
-    val today = dayKey(System.currentTimeMillis())
+    val today = dayKey(nowMs())
     val best = if (cardio || timed) history.maxByOrNull { it.reps }
     else history.maxWithOrNull(compareBy<GymSet>({ it.weight }, { it.reps }))
     val before = history.filter { dayKey(it.time) != today }
@@ -784,7 +784,7 @@ fun HistoryDayCard(store: GymStore, day: String, daySets: List<GymSet>, cardio: 
  */
 @Composable
 fun NoteButton(store: GymStore, exercise: String) {
-    val today = dayKey(System.currentTimeMillis())
+    val today = dayKey(nowMs())
     val note = store.noteFor(exercise, today)
     var editing by remember { mutableStateOf(false) }
     Row(

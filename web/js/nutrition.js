@@ -3,6 +3,7 @@
 // Karte „Ernährung“ oben im Tab Körper (nav.nutritionDay), Bildschirm „Hinzufügen“ (nav.foodSlot), Vorlage bearbeiten (nav.mealEdit),
 // kompakte Karte auf der Startseite.
 
+import { nowMs } from './core.js';
 import { store, MEAL_SLOTS, NUTRITION_LIMITS as L, FOOD_CATEGORIES } from './store.js';
 import { tr, fmtW, fmtKcal, fmtDate, fmtDateTime, plural, parseNum, dayKey, appLocale } from './core.js';
 import { h, icon, iconBtn, chip, dialog, textField, muted, undoToast, toast } from './ui.js';
@@ -25,7 +26,7 @@ const slotFull = s => `${SLOT_TEXT[s][0]} ${slotLabel(s)}`;
 
 /** Tag (dayKey) → Zeitpunkt für neue Einträge: heute = jetzt, sonst 12:00 Ortszeit */
 export function timeForDay(day) {
-  if (day === dayKey(Date.now())) return Date.now();
+  if (day === dayKey(nowMs())) return nowMs();
   return new Date(Math.floor(day / 10000), Math.floor(day / 100) % 100 - 1, day % 100, 12).getTime();
 }
 export const shiftDay = (day, n) => { const d = new Date(timeForDay(day)); d.setDate(d.getDate() + n); return dayKey(d.getTime()); };
@@ -48,7 +49,7 @@ export function mealTotals(items) {
 function suggestedGoal() {
   const kg = store.weights.at(-1)?.kg;
   if (kg == null) return null;
-  const bmr = bmrKcalPerDay(store.profile, kg, Date.now()) ?? 22 * kg;
+  const bmr = bmrKcalPerDay(store.profile, kg, nowMs()) ?? 22 * kg;
   return { kcal: Math.max(1200, Math.round((bmr * ACTIVITY_FACTOR + avgTrainingKcalPerDay() - 500) / 50) * 50), protein: Math.round(kg * 1.8 / 5) * 5 };
 }
 
@@ -66,7 +67,7 @@ const shortNutrients = (kcal, protein) => `${fmtKcal(kcal)} kcal · ${fmtProtein
 
 /** „Heute“, „Gestern“ oder Datum */
 function dayLabel(day) {
-  const today = dayKey(Date.now());
+  const today = dayKey(nowMs());
   return day === today ? tr('Heute', 'Today') : day === shiftDay(today, -1) ? tr('Gestern', 'Yesterday') : fmtDate(timeForDay(day));
 }
 
@@ -108,7 +109,7 @@ function entryRow(e, onClick) {
 }
 
 export function nutritionCard() {
-  const today = dayKey(Date.now());
+  const today = dayKey(nowMs());
   const day = Math.min(nav.nutritionDay ?? today, today);
   // Tag wechseln; heute = null (wechselt um Mitternacht mit)
   const goTo = d => update({ nutritionDay: d >= today ? null : d });
@@ -147,7 +148,7 @@ export function nutritionCard() {
 export function homeNutritionCard() {
   const goal = store.nutritionGoal;
   if (!(goal.kcal > 0) && !(goal.protein > 0) && !store.foodLog.length) return null;
-  const total = totalsOf(dayEntries(dayKey(Date.now())));
+  const total = totalsOf(dayEntries(dayKey(nowMs())));
   return h('button', { class: 'card pad-m nutrition-card home', onclick: () => update({ tab: 3, nutritionDay: null }) },
     h('small', { class: 'muted' }, tr('🍽 Heute gegessen', '🍽 Eaten today')),
     nutrientBar(total.kcal, goal.kcal, false),
@@ -334,7 +335,7 @@ function pickRow(title, subtitle, onClick, onEdit = null) {
 const roundAdd = (onClick, label) => h('button', { class: 'fab round', onclick: onClick, 'aria-label': label }, icon('add'));
 
 export function foodPickerScreen() {
-  const day = nav.nutritionDay ?? dayKey(Date.now());
+  const day = nav.nutritionDay ?? dayKey(nowMs());
   const slot = MEAL_SLOTS.includes(nav.foodSlot) ? nav.foodSlot : 'SNACK';
   const added = dayEntries(day).filter(e => e.slot === slot);
   const q = picker.query;
@@ -563,7 +564,7 @@ export function ingredientScreen() {
   const logMode = ingredientMode === 'log' && nav.mealEdit == null;
   const pick = logMode
     ? f => closeIngredients(() => amountDialog(f, lastGrams(f), tr('Hinzufügen', 'Add'), g => {
-      const day = nav.nutritionDay ?? dayKey(Date.now()), slot = MEAL_SLOTS.includes(nav.foodSlot) ? nav.foodSlot : 'SNACK';
+      const day = nav.nutritionDay ?? dayKey(nowMs()), slot = MEAL_SLOTS.includes(nav.foodSlot) ? nav.foodSlot : 'SNACK';
       logEntry({ id: 0, time: timeForDay(day), slot, name: f.name, kcal: kcalFor(f, g), protein: proteinFor(f, g), food: f.id, grams: g });
     }))
     : f => closeIngredients(() => addIngredient(f));

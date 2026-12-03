@@ -14,7 +14,7 @@ import androidx.compose.ui.unit.dp
 data class Suggestion(val title: String, val reason: String, val weight: Double?)
 
 /** Mitternacht heute (Sätze von heute zählen nicht als „letztes Mal“). */
-fun startOfToday(): Long = Calendar.getInstance().apply {
+fun startOfToday(): Long = nowCal().apply {
     set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
 }.timeInMillis
 

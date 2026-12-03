@@ -3,6 +3,22 @@
 
 import { CATALOG, TIMED_CATALOG, CARDIO_MET } from './data.js';
 
+// ---------- App-Uhr (im Debug-Menü verstellbar, wie nowMs()/clockOffset in Format.kt) ----------
+// Die App fragt „jetzt“ nur hier ab, damit sich Datum/Uhrzeit zum Testen verschieben lassen
+// (Jahresrückblick am 1.1., Neuanfang …). Gespeichert in localStorage `gym_debug_clock` (nur über ?debug setzbar).
+
+let clockOffsetMs = Number(globalThis.localStorage?.getItem('gym_debug_clock')) || 0;
+/** Verschiebung der App-Uhr in ms (0 = echte Zeit). */
+export const clockOffset = () => clockOffsetMs;
+/** „Jetzt“ der App – statt Date.now(). */
+export const nowMs = () => Date.now() + clockOffsetMs;
+/** App-Uhr verschieben (0 = zurück zur echten Zeit) und merken. */
+export function setClockOffset(ms) {
+  clockOffsetMs = Math.round(ms) || 0;
+  if (clockOffsetMs) localStorage.setItem('gym_debug_clock', String(clockOffsetMs));
+  else localStorage.removeItem('gym_debug_clock');
+}
+
 // ---------- Sprache ----------
 
 /** Sprachen: Code → Name in der Sprache selbst (wie LANGUAGES in I18n.kt) */
@@ -90,7 +106,7 @@ export const groupColor = g => MUSCLE_GROUPS[g].color;
 export const isCardio = g => g === 'CARDIO';
 
 // Profil für genauere kcal (wie Profile in Stats.kt)
-export const validYear = y => Number.isInteger(y) && y >= 1900 && y <= new Date().getFullYear() - 10;
+export const validYear = y => Number.isInteger(y) && y >= 1900 && y <= new Date(nowMs()).getFullYear() - 10;
 export const validHeight = h => Number.isInteger(h) && h >= 100 && h <= 250;
 export const profileComplete = p => !!(p?.sex && p?.birthYear && p?.height);
 
@@ -268,7 +284,7 @@ export function monthIndex(t) {
   return d.getFullYear() * 12 + d.getMonth();
 }
 /** Montag 00:00 der Woche von t. */
-export function startOfWeek(t = Date.now()) {
+export function startOfWeek(t = nowMs()) {
   const d = new Date(t);
   const sinceMonday = (d.getDay() + 6) % 7; // getDay: Sonntag = 0
   d.setDate(d.getDate() - sinceMonday);
@@ -281,7 +297,7 @@ export function addDays(t, n) {
   return d.getTime();
 }
 export function startOfToday() {
-  const d = new Date();
+  const d = new Date(nowMs());
   d.setHours(0, 0, 0, 0);
   return d.getTime();
 }

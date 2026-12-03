@@ -1,5 +1,6 @@
 // Auswertungen: entspricht Stats.kt, Progression.kt und den Berechnungen aus DashboardTab.kt.
 
+import { nowMs } from './core.js';
 import { STRENGTH_MET, MINUTES_PER_SET } from './data.js';
 import { isDeload as cycleIsDeload } from './cycle.js';
 import { fmtKg, roundPlate, plateStep, isLb,
@@ -167,7 +168,7 @@ export function nextWorkoutAfter(workouts, lastId) {
 // ---------- Trainingsplan (wie Plan.kt) ----------
 
 /** Wochentag 1 = Montag … 7 = Sonntag */
-export const weekdayOf = (t = Date.now()) => ((new Date(t).getDay() + 6) % 7) + 1;
+export const weekdayOf = (t = nowMs()) => ((new Date(t).getDay() + 6) % 7) + 1;
 export const weekdayShort = d => tr(['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'][d - 1], ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][d - 1]);
 export const weekdayLong = d => tr(['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'][d - 1],
   ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][d - 1]);
@@ -178,7 +179,7 @@ export const daysLabel = days => [...days].sort().map(weekdayShort).join(' · ')
 
 /** Heute geplantes Workout, das heute noch nicht trainiert wurde */
 export function dueToday(store) {
-  const today = weekdayOf(), key = dayKey(Date.now());
+  const today = weekdayOf(), key = dayKey(nowMs());
   const done = new Set(store.sessions.filter(t => dayKey(t.start) === key).map(t => t.workoutId));
   return store.workouts.find(w => (w.days ?? []).includes(today) && w.exercises.length && !done.has(w.id)) ?? null;
 }

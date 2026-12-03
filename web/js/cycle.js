@@ -1,19 +1,20 @@
 // Trainingsblock mit Deload (Roadmap Schritt 14) – entspricht Cycle.kt.
 // store.cycle = { start (Montag), weeks } oder null; Woche weeks+1 = Deload.
 
+import { nowMs } from './core.js';
 import { store } from './store.js';
 import { roundPlate, tr, startOfWeek } from './core.js';
 import { h, chip } from './ui.js';
 
 /** Woche im Block 1..weeks+1 (letzte = Deload); null = kein Block / Start in der Zukunft. */
-export function cycleWeek(c = store.cycle, now = Date.now()) {
+export function cycleWeek(c = store.cycle, now = nowMs()) {
   if (!c) return null;
   const diff = startOfWeek(now) - c.start;
   if (diff < 0) return null;
   return (Math.round(diff / (7 * 86_400_000)) % (c.weeks + 1)) + 1;
 }
 
-export const isDeload = (now = Date.now()) => !!store.cycle && cycleWeek(store.cycle, now) === store.cycle.weeks + 1;
+export const isDeload = (now = nowMs()) => !!store.cycle && cycleWeek(store.cycle, now) === store.cycle.weeks + 1;
 export const deloadTarget = t => (t <= 0 ? 0 : Math.ceil(t / 2));
 export const deloadWeight = kg => roundPlate(kg * 0.6);
 

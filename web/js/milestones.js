@@ -1,6 +1,7 @@
 // Nächste Meilensteine (Roadmap Schritt 4, Zielgradient-Effekt) – entspricht Milestones.kt.
 // Kleine, bald erreichbare Schritte auf der Startseite, immer positiv formuliert.
 
+import { nowMs } from './core.js';
 import { store } from './store.js';
 import { wUnit, toUnit, isLb, toBig, bigUnit, tr, exName, fmtW, plural, isTimed, isCardio, isTop, isWork, startOfWeek, addDays } from './core.js';
 import { allSessions, streakFrom } from './stats.js';
@@ -19,7 +20,7 @@ const strength = n => !isCardio(store.groupOf(n)) && !isTimed(n);
 /** Die nächsten erreichbaren Meilensteine, nächster zuerst: [{ emoji, title, detail, fraction, exercise }] */
 export function nextMilestones(limit = 3) {
   const out = [];
-  const now = Date.now();
+  const now = nowMs();
   const sessions = allSessions(store);
 
   // Übungen: Ziel-Übungen + die 4 häufigsten Kraftübungen der letzten 60 Tage

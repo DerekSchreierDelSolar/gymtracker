@@ -40,18 +40,18 @@ private val PROTEIN_COLOR = Color(0xFF43A047)
  */
 @Composable
 fun rememberToday(): Int {
-    var today by remember { mutableIntStateOf(dayKey(System.currentTimeMillis())) }
+    var today by remember { mutableIntStateOf(dayKey(nowMs())) }
     LaunchedEffect(today) {
         val next = timeForDay(shiftDay(today, 1)) - 12 * 3_600_000L // Mitternacht (timeForDay liefert 12:00)
-        kotlinx.coroutines.delay((next - System.currentTimeMillis()).coerceAtLeast(0L) + 1_000L)
-        today = dayKey(System.currentTimeMillis())
+        kotlinx.coroutines.delay((next - nowMs()).coerceAtLeast(0L) + 1_000L)
+        today = dayKey(nowMs())
     }
     return today
 }
 
 /** „Heute“, „Gestern“ oder Datum */
 fun dayLabel(day: Int): String {
-    val today = dayKey(System.currentTimeMillis())
+    val today = dayKey(nowMs())
     return when (day) {
         today -> tr("Heute", "Today")
         shiftDay(today, -1) -> tr("Gestern", "Yesterday")

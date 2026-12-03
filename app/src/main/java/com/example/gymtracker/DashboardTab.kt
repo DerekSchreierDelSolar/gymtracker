@@ -54,7 +54,7 @@ fun nextWorkoutAfter(workouts: List<Workout>, lastId: Long?): Workout? {
 /** Serie: Wochen in Folge (inkl. Joker-Wochen); `jokers` = davon per Joker überbrückt, `lastJoker` = Woche des jüngsten Jokers. */
 data class Streak(val weeks: Int, val jokers: Int, val lastJoker: Long?)
 
-private fun monthOf(t: Long): Int = Calendar.getInstance().apply { timeInMillis = t }.let { it.get(Calendar.YEAR) * 12 + it.get(Calendar.MONTH) }
+private fun monthOf(t: Long): Int = nowCal().apply { timeInMillis = t }.let { it.get(Calendar.YEAR) * 12 + it.get(Calendar.MONTH) }
 
 /**
  * Serie ab Woche `from` rückwärts (Roadmap Schritt 8, „Serie ohne Angst“). Joker: pro Kalendermonat (des Wochen-Montags)
@@ -87,14 +87,14 @@ fun weekStreakInfo(store: GymStore): Streak {
 fun weekStreak(store: GymStore): Int = weekStreakInfo(store).weeks
 
 fun previousWeek(weekStart: Long): Long =
-    Calendar.getInstance().apply { timeInMillis = weekStart; add(Calendar.DAY_OF_MONTH, -7) }.timeInMillis
+    nowCal().apply { timeInMillis = weekStart; add(Calendar.DAY_OF_MONTH, -7) }.timeInMillis
 
 /** Volumen (kg × Wdh.) pro Woche für die letzten `count` Wochen, älteste zuerst. */
 fun weeklyVolumes(store: GymStore, count: Int): List<Pair<Long, Double>> {
     val starts = generateSequence(startOfWeek()) { previousWeek(it) }.take(count).toList().reversed()
     val strength = store.sets.filter { it.isWork && !store.groupOf(it.exercise).isCardio && !isTimed(it.exercise) }
     return starts.map { ws ->
-        val we = Calendar.getInstance().apply { timeInMillis = ws; add(Calendar.DAY_OF_MONTH, 7) }.timeInMillis
+        val we = nowCal().apply { timeInMillis = ws; add(Calendar.DAY_OF_MONTH, 7) }.timeInMillis
         ws to strength.filter { it.time in ws until we }.sumOf { it.weight * it.reps }
     }
 }
@@ -108,7 +108,7 @@ fun weeklyKcal(store: GymStore, count: Int): List<Pair<Long, Double>>? {
     val starts = generateSequence(startOfWeek()) { previousWeek(it) }.take(count).toList().reversed()
     val sessions = allSessions(store)
     return starts.map { ws ->
-        val we = Calendar.getInstance().apply { timeInMillis = ws; add(Calendar.DAY_OF_MONTH, 7) }.timeInMillis
+        val we = nowCal().apply { timeInMillis = ws; add(Calendar.DAY_OF_MONTH, 7) }.timeInMillis
         ws to sessions.filter { it.start in ws until we }.sumOf { sessionStats(store, it).kcal ?: 0 }.toDouble()
     }
 }

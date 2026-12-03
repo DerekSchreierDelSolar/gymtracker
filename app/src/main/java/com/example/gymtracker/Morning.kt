@@ -11,11 +11,11 @@ import java.util.Calendar
  * Neuanfang-Effekt: Neujahr (1.–7. Januar), Monatsanfang (1.–2.), Montag – jeweils nur, solange in diesem Zeitraum
  * noch nicht trainiert wurde. null = kein besonderer Tag.
  */
-fun freshStart(store: GymStore, now: Long = System.currentTimeMillis()): String? {
-    val c = Calendar.getInstance().apply { timeInMillis = now }
+fun freshStart(store: GymStore, now: Long = nowMs()): String? {
+    val c = nowCal().apply { timeInMillis = now }
     val sessions = allSessions(store)
     fun noneSince(t: Long) = sessions.none { it.start >= t }
-    val dayStart = Calendar.getInstance().apply { timeInMillis = now; set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) }
+    val dayStart = nowCal().apply { timeInMillis = now; set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) }
     val monthStart = (dayStart.clone() as Calendar).apply { set(Calendar.DAY_OF_MONTH, 1) }.timeInMillis
     val goal = store.weeklyGoal
     return when {
