@@ -140,7 +140,7 @@ Offene Fragen vor Paket 2: 28 – Übungs-Pause nur im Workout oder auch im frei
     (`supersetNext`, Supersets.kt). Am besten zusammen mit 78 (Countdown mit „Abbrechen“). Ziel 0 = nie automatisch.
 
 #### Auswertung
-34. **Tatsächliche Ø-Pause zwischen Sätzen.** Aus `GymSet.time` (Zeitpunkt des Eintragens): Abstand aufeinanderfolgender Sätze **derselben Übung**
+34. ✅ (03.12.2026; zusätzlich Abstände < 15 s ignoriert (nachgetragen); Summary-Kachel ab 3 Pausen, Rückblick-Zeile ab 10 mit eingestellter Pause, ohne Δ) **Tatsächliche Ø-Pause zwischen Sätzen.** Aus `GymSet.time` (Zeitpunkt des Eintragens): Abstand aufeinanderfolgender Sätze **derselben Übung**
     in einem Training; ignorieren: Abstände > 10 min, Übungswechsel, Supersatz-Gruppen (`supersetGroups`). Anzeige: Kennzahl „Ø Pause 1:45“
     im Summary (`SummaryScreen.kt`, `StatBox`) und im Rückblick (Review.kt). Funktion in Stats.kt (`sessionStats` erweitern) + stats.js.
 35. **„Anspruchsvollste Übungen“** im Rückblick (Review.kt / review.js): Übungen, bei denen die Wdh. der Arbeitssätze (`top()`) am häufigsten unter

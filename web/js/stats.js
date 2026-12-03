@@ -101,6 +101,7 @@ function computeSessionStats(store, t) {
   const total = sum(results, r => r.target);
   const completion = goalCompletion(done, total, sets);
   const hrKcal = heartRateKcal(store, t);
+  const rests = restGaps(store, t, results);
   return {
     results, sets, done, total, completion, percent: Math.round(completion * 100),
     volume: sum(strength, s => s.weight * s.reps),
@@ -108,8 +109,36 @@ function computeSessionStats(store, t) {
     records: results.filter(r => r.record).length,
     kcal: hrKcal ?? estimateKcal(store, t, results),
     kcalFromHr: hrKcal != null,
+    // tatsächliche Pausen (Roadmap 34); avgRest erst ab MIN_RESTS_SESSION
+    rests, avgRest: avgRest(rests, MIN_RESTS_SESSION),
   };
 }
+
+// ---------- Tatsächliche Pause (Roadmap 34) – wie restGaps in Stats.kt ----------
+
+export const MAX_REST_MS = 10 * 60 * 1000, MIN_REST_MS = 15 * 1000, MIN_RESTS_SESSION = 3, MIN_RESTS_PERIOD = 10;
+
+/**
+ * Abstand aufeinanderfolgender Sätze DERSELBEN Übung (alle Sätze des Trainings nach Zeit). Nicht gezählt: Übungswechsel,
+ * Abstände < 15 s (nachgetragen) oder > 10 min, Cardio/Zeitübungen, Übungen in Supersatz-Gruppen. Aufwärmsätze zählen mit.
+ */
+export function restGaps(store, t, results) {
+  // Supersatz-Mitglieder (wie supersetGroups in supersets.js – hier ohne Import, sonst Kreis-Import über ui.js)
+  const w = store.workouts.find(x => x.id === t.workoutId);
+  const superset = new Set();
+  if (w?.links?.length) w.exercises.forEach((ex, i) => { if (w.links.includes(ex) && i < w.exercises.length - 1) { superset.add(ex); superset.add(w.exercises[i + 1]); } });
+  const sets = results.flatMap(r => r.sets).sort((a, b) => a.time - b.time);
+  const out = [];
+  for (let i = 1; i < sets.length; i++) {
+    const a = sets[i - 1], b = sets[i], gap = b.time - a.time, ex = a.exercise;
+    if (ex !== b.exercise || superset.has(ex) || isCardio(store.groupOf(ex)) || isTimed(ex) || gap < MIN_REST_MS || gap > MAX_REST_MS) continue;
+    out.push(gap);
+  }
+  return out;
+}
+
+/** Durchschnitt in ms, null unter `min` Werten. */
+export const avgRest = (gaps, min) => (gaps.length < min ? null : Math.floor(gaps.reduce((a, g) => a + g, 0) / gaps.length));
 
 /** Alle Trainings inkl. freier Trainings (eines pro Tag mit Sätzen ohne Workout). */
 export function allSessions(store) {

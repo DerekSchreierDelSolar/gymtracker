@@ -79,6 +79,8 @@ fun SummaryScreen(store: GymStore, t: TrainingSession, celebrate: Boolean = fals
                     }
                     if (stats.volume > 0) add(tr("Volumen", "Volume") to "${fmtVol(stats.volume)}")
                     if (stats.cardioMinutes > 0) add(tr("Cardio", "Cardio") to "${stats.cardioMinutes}\u00A0min")
+                    // tatsächliche Ø-Pause zwischen Sätzen derselben Übung (Roadmap 34)
+                    stats.avgRest?.let { add(tr("Ø Pause", "Avg rest") to fmtDuration(it)) }
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     tiles.chunked(3).forEach { row ->

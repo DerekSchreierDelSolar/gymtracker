@@ -3470,5 +3470,9 @@
  "Ich pausiere gerade (Urlaub, krank)": "Şu an mola veriyorum (tatil, hasta)",
  "an {0}": "{0} içinde",
  "1 Tag": "1 gün",
- "{0} Tage": "{0} gün"
+ "{0} Tage": "{0} gün",
+ "Ø Pause {0} zwischen Sätzen": "Setler arası ort. dinlenme {0}",
+ " · eingestellt {0}": " · ayarlanan {0}",
+ "Ø Pause": "Ort. dinlenme",
+ "⏱️ Deine tatsächliche Ø-Pause siehst du in der Übersicht nach dem Training (Kachel „Ø Pause“) und im Rückblick auf der Startseite (neben der eingestellten Pause). Gemessen wird die Zeit zwischen zwei Sätzen derselben Übung – nicht der Wechsel zur nächsten Übung, keine Supersätze und kein Cardio; Abstände unter 15 Sekunden (nachgetragen) oder über 10 Minuten zählen nicht. Länger als eingestellt ist kein Fehler: Für schwere Kraftsätze sind 2–3 Minuten Pause sinnvoll.": "⏱️ Gerçek ortalama dinlenme süren, antrenman sonrası özette („Ort. dinlenme“ kutusu) ve ana ekrandaki değerlendirmede (ayarladığın dinlenmenin yanında) görünür. Aynı egzersizin iki seti arasındaki süre ölçülür – sonraki egzersize geçiş, süper setler ve kardiyo sayılmaz; 15 saniyeden kısa (sonradan girilmiş) veya 10 dakikadan uzun aralıklar dahil edilmez. Ayarladığından uzun dinlenmek hata değil: Ağır kuvvet setleri için 2–3 dakika mantıklıdır."
 }

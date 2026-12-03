@@ -2,9 +2,9 @@
 // Zeigt den letzten ABGESCHLOSSENEN Zeitraum (letzte Woche Mo–So bzw. letzten Kalendermonat) im Vergleich zum Zeitraum davor.
 
 import { nowMs } from './core.js';
-import { fmtVol, appLocale, tr, exName, fmtW, fmtVolume, fmtKcal, fmtDate, plural, startOfWeek, addDays, isWork, groupLabel, dayKey } from './core.js';
+import { fmtVol, appLocale, tr, exName, fmtW, fmtVolume, fmtKcal, fmtDate, plural, startOfWeek, addDays, isWork, groupLabel, dayKey, fmtDuration } from './core.js';
 import { h, chip } from './ui.js';
-import { allSessions, sessionStats, recordEvents, weekdayOf, weekdayPlural } from './stats.js';
+import { allSessions, sessionStats, recordEvents, weekdayOf, weekdayPlural, avgRest, MIN_RESTS_PERIOD } from './stats.js';
 import { regionScore, muscleScoreOf, relativeLoad, muscleLabel } from './bodymap.js';
 import { MUSCLES } from './body-data.js';
 import { nav, update } from './nav.js';
@@ -32,6 +32,7 @@ function periodSummary(store, start, end) {
     // nur gestartete Workouts – freie Trainings haben keine echte Dauer
     duration: list.filter(t => t.id >= 0).reduce((a, t) => a + Math.max(0, t.end - t.start), 0),
     kcal: kcal.length ? kcal.reduce((a, k) => a + k, 0) : null,
+    avgRest: avgRest(stats.flatMap(s => s.rests), MIN_RESTS_PERIOD), // Roadmap 34
   };
 }
 
@@ -123,6 +124,9 @@ export function reviewCard() {
         stat(tr('Rekorde', 'Records'), `🏆 ${r.records.length}`, null)),
       recordNames.length ? h('p', { class: 'review-line' }, h('span', null, '🏆'),
         recordNames.slice(0, 3).map(exName).join(', ') + (recordNames.length > 3 ? ' …' : '')) : null,
+      // tatsächliche Ø-Pause (Roadmap 34), neutral neben der eingestellten – lange Pausen sind für Kraft richtig
+      r.now.avgRest != null ? h('p', { class: 'review-line' }, h('span', null, '⏱️'), (rest => tr(`Ø Pause ${rest} zwischen Sätzen`, `Avg rest ${rest} between sets`))(fmtDuration(r.now.avgRest)) +
+        (store.restSeconds > 0 ? (s => tr(` · eingestellt ${s}`, ` · set to ${s}`))(fmtDuration(store.restSeconds * 1000)) : '')) : null,
       r.topMuscles.length ? h('p', { class: 'review-line' }, h('span', null, '💪'), tr('Am meisten: ', 'Most: ') + r.topMuscles.map(muscleLabel).join(', ')) : null,
       r.neglected.length ? h('p', { class: 'review-line' }, h('span', null, '💤'), tr('Kaum trainiert: ', 'Barely trained: ') + r.neglected.map(muscleLabel).join(', ')) : null,
     ],

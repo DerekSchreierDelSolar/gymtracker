@@ -32,8 +32,12 @@ data class SessionStats(
     /** Geschätzter Verbrauch; null, wenn noch kein Körpergewicht eingetragen ist */
     val kcal: Int?,
     /** true = kcal aus dem Puls berechnet (heartRateKcal), sonst MET-Schätzung */
-    val kcalFromHr: Boolean = false
+    val kcalFromHr: Boolean = false,
+    /** Tatsächliche Pausen in ms (Roadmap 34, restGaps) */
+    val rests: List<Long> = emptyList()
 ) {
+    /** Ø-Pause in ms, erst ab MIN_RESTS_SESSION gemessenen Pausen (sonst Zufall) */
+    val avgRest: Long? get() = avgRest(rests, MIN_RESTS_SESSION)
     /** Erledigte Ziel-Sätze (pro Übung höchstens das Ziel) */
     val done: Int get() = results.sumOf { it.counted }
     /** Summe aller Ziel-Sätze (optionale Übungen mit Ziel 0 tragen nichts bei) */
@@ -175,9 +179,38 @@ fun sessionStats(store: GymStore, t: TrainingSession): SessionStats = store.memo
         cardioMinutes = cardio.sumOf { it.reps },
         records = results.count { it.record },
         kcal = hrKcal ?: estimateKcal(store, t, results),
-        kcalFromHr = hrKcal != null
+        kcalFromHr = hrKcal != null,
+        rests = restGaps(store, t, results)
     )
 }
+
+// ---------- Tatsächliche Pause (Roadmap 34) ----------
+
+const val MAX_REST_MS = 10 * 60_000L
+/** Kürzer = nachträglich schnell hintereinander eingetragen, keine echte Pause */
+const val MIN_REST_MS = 15_000L
+const val MIN_RESTS_SESSION = 3
+const val MIN_RESTS_PERIOD = 10
+
+/**
+ * Pausen eines Trainings: Abstand aufeinanderfolgender Sätze DERSELBEN Übung (alle Sätze des Trainings nach Zeit).
+ * Nicht gezählt: Übungswechsel (A → B → A), Abstände < 15 s (nachgetragen) oder > 10 min, Cardio/Zeitübungen, Übungen in Supersatz-Gruppen.
+ * Aufwärmsätze zählen mit – es geht um die echte Zeit zwischen den Sätzen. Web: restGaps in stats.js.
+ */
+fun restGaps(store: GymStore, t: TrainingSession, results: List<ExerciseResult>): List<Long> {
+    val superset = store.workouts.firstOrNull { it.id == t.workoutId }
+        ?.let { w -> supersetGroups(w).filter { it.size > 1 }.flatten().toSet() } ?: emptySet()
+    val sets = results.flatMap { it.sets }.sortedBy { it.time }
+    return sets.zipWithNext().mapNotNull { (a, b) ->
+        val gap = b.time - a.time
+        val ex = a.exercise
+        if (ex != b.exercise || ex in superset || store.groupOf(ex).isCardio || isTimed(ex) || gap < MIN_REST_MS || gap > MAX_REST_MS) null
+        else gap
+    }
+}
+
+/** Durchschnitt in ms, null unter `min` Werten. */
+fun avgRest(gaps: List<Long>, min: Int): Long? = if (gaps.size < min) null else gaps.sum() / gaps.size
 
 /** Alle Trainings inkl. freier Trainings (eines pro Tag mit Sätzen ohne Workout). */
 fun allSessions(store: GymStore): List<TrainingSession> = store.memo("allSessions") {

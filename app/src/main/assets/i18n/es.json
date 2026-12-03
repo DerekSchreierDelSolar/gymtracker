@@ -3470,5 +3470,9 @@
  "Ich pausiere gerade (Urlaub, krank)": "Estoy en pausa (vacaciones, enfermo)",
  "an {0}": "en {0}",
  "1 Tag": "1 día",
- "{0} Tage": "{0} días"
+ "{0} Tage": "{0} días",
+ "Ø Pause {0} zwischen Sätzen": "Descanso medio {0} entre series",
+ " · eingestellt {0}": " · configurado {0}",
+ "Ø Pause": "Descanso medio",
+ "⏱️ Deine tatsächliche Ø-Pause siehst du in der Übersicht nach dem Training (Kachel „Ø Pause“) und im Rückblick auf der Startseite (neben der eingestellten Pause). Gemessen wird die Zeit zwischen zwei Sätzen derselben Übung – nicht der Wechsel zur nächsten Übung, keine Supersätze und kein Cardio; Abstände unter 15 Sekunden (nachgetragen) oder über 10 Minuten zählen nicht. Länger als eingestellt ist kein Fehler: Für schwere Kraftsätze sind 2–3 Minuten Pause sinnvoll.": "⏱️ Tu descanso medio real aparece en el resumen tras el entrenamiento (casilla «Descanso medio») y en el repaso de la pantalla de inicio (junto al descanso configurado). Se mide el tiempo entre dos series del mismo ejercicio – no el cambio al siguiente ejercicio, ni superseries ni cardio; los intervalos de menos de 15 segundos (registrados después) o de más de 10 minutos no cuentan. Descansar más de lo configurado no es un error: para series pesadas de fuerza, 2–3 minutos son razonables."
 }

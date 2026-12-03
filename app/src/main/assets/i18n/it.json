@@ -3470,5 +3470,9 @@
  "Ich pausiere gerade (Urlaub, krank)": "Sono in pausa (vacanza, malattia)",
  "an {0}": "in {0}",
  "1 Tag": "1 giorno",
- "{0} Tage": "{0} giorni"
+ "{0} Tage": "{0} giorni",
+ "Ø Pause {0} zwischen Sätzen": "Recupero medio {0} tra le serie",
+ " · eingestellt {0}": " · impostato {0}",
+ "Ø Pause": "Recupero medio",
+ "⏱️ Deine tatsächliche Ø-Pause siehst du in der Übersicht nach dem Training (Kachel „Ø Pause“) und im Rückblick auf der Startseite (neben der eingestellten Pause). Gemessen wird die Zeit zwischen zwei Sätzen derselben Übung – nicht der Wechsel zur nächsten Übung, keine Supersätze und kein Cardio; Abstände unter 15 Sekunden (nachgetragen) oder über 10 Minuten zählen nicht. Länger als eingestellt ist kein Fehler: Für schwere Kraftsätze sind 2–3 Minuten Pause sinnvoll.": "⏱️ Il tuo recupero medio reale compare nel riepilogo dopo l'allenamento (riquadro «Recupero medio») e nel resoconto della schermata iniziale (accanto al recupero impostato). Si misura il tempo tra due serie dello stesso esercizio – non il passaggio all'esercizio successivo, niente superserie né cardio; intervalli sotto i 15 secondi (inseriti dopo) o sopra i 10 minuti non contano. Recuperare più a lungo del previsto non è un errore: per serie di forza pesanti 2–3 minuti sono sensati."
 }

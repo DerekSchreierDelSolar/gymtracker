@@ -44,7 +44,9 @@ data class PeriodSummary(
     /** Trainingszeit in ms (nur gestartete Workouts – freie Trainings haben keine echte Dauer) */
     val duration: Long,
     /** null = kein Training mit bekanntem Körpergewicht */
-    val kcal: Int?
+    val kcal: Int?,
+    /** Ø-Pause zwischen Sätzen in ms (Roadmap 34), null unter MIN_RESTS_PERIOD Pausen */
+    val avgRest: Long? = null
 )
 
 fun periodSummary(store: GymStore, start: Long, end: Long): PeriodSummary {
@@ -56,7 +58,8 @@ fun periodSummary(store: GymStore, start: Long, end: Long): PeriodSummary {
         sets = stats.sumOf { it.sets },
         volume = stats.sumOf { it.volume },
         duration = list.filter { it.id >= 0 }.sumOf { (it.end - it.start).coerceAtLeast(0) },
-        kcal = stats.mapNotNull { it.kcal }.takeIf { it.isNotEmpty() }?.sum()
+        kcal = stats.mapNotNull { it.kcal }.takeIf { it.isNotEmpty() }?.sum(),
+        avgRest = avgRest(stats.flatMap { it.rests }, MIN_RESTS_PERIOD)
     )
 }
 
@@ -213,6 +216,12 @@ fun ReviewCard(store: GymStore) {
                 if (r.records.isNotEmpty()) ReviewLine("🏆",
                     r.records.map { it.exercise }.distinct().take(3).joinToString(", ") { exName(it) } +
                         if (r.records.map { it.exercise }.distinct().size > 3) " …" else "")
+                // tatsächliche Ø-Pause (Roadmap 34), neutral neben der eingestellten – lange Pausen sind für Kraft richtig
+                r.now.avgRest?.let { avg ->
+                    val rest = fmtDuration(avg)
+                    ReviewLine("⏱️", tr("Ø Pause $rest zwischen Sätzen", "Avg rest $rest between sets") +
+                        if (store.restSeconds > 0) fmtDuration(store.restSeconds * 1000L).let { tr(" · eingestellt $it", " · set to $it") } else "")
+                }
                 if (r.topMuscles.isNotEmpty()) ReviewLine("💪", tr("Am meisten: ", "Most: ") + r.topMuscles.joinToString(", ") { muscleLabel(it) })
                 if (r.neglected.isNotEmpty()) ReviewLine("💤", tr("Kaum trainiert: ", "Barely trained: ") + r.neglected.joinToString(", ") { muscleLabel(it) })
             }

@@ -371,6 +371,8 @@ export function summaryScreen(t, onDone, onOpenWorkout = () => {}) {
   if (stats.kcal != null) tiles.push([stats.kcalFromHr ? tr('❤ Verbrauch', '❤ Burned') : tr('🔥 Verbrauch', '🔥 Burned'), `~${fmtKcal(stats.kcal)}\u00A0kcal`]);
   if (stats.volume > 0) tiles.push([tr('Volumen', 'Volume'), `${fmtVol(stats.volume)}`]);
   if (stats.cardioMinutes > 0) tiles.push([tr('Cardio', 'Cardio'), `${stats.cardioMinutes}\u00A0min`]);
+  // tatsächliche Ø-Pause zwischen Sätzen derselben Übung (Roadmap 34)
+  if (stats.avgRest != null) tiles.push([tr('Ø Pause', 'Avg rest'), fmtDuration(stats.avgRest)]);
 
   const volumeItems = stats.results
     .filter(r => !isCardio(r.group) && !isTimed(r.name) && r.sets.length)
