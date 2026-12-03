@@ -94,6 +94,24 @@ fun review(store: GymStore, period: ReviewPeriod, back: Int = 1, now: Long = now
     )
 }
 
+// ---------- Ernährung im Rückblick (Release 1.30, aus Roadmap 27) ----------
+// Nur vollständig erfasste Tage (DayBalance.counts, Balance.kt); Woche ab 4, Monat ab 12 solcher Tage. Neutral, ohne Farben. Web: review.js.
+
+data class PeriodNutrition(val days: Int, val eaten: Double, val burned: Double, val protein: Double) {
+    /** Summe der Bilanz über die erfassten Tage (Minus = Defizit) */
+    val balance: Double get() = (eaten - burned) * days
+}
+
+fun periodNutrition(store: GymStore, start: Long, end: Long): PeriodNutrition? {
+    val today = dayKey(nowMs())
+    val days = store.foodLog.filter { it.time in start until end }.map { dayKey(it.time) }.distinct()
+        .mapNotNull { dayBalance(store, it, today) }.filter { it.counts }
+    if (days.isEmpty()) return null
+    return PeriodNutrition(days.size, days.map { it.eaten }.average(), days.map { it.burned }.average(), days.map { it.protein }.average())
+}
+
+fun minNutritionDays(period: ReviewPeriod) = if (period == ReviewPeriod.WEEK) 4 else 12
+
 /** Veränderung als Text + Farbe: „+12 %“ (grün) / „−5 %“ (rot) bzw. bei Anzahlen „+1“. null = kein Vergleich möglich. */
 @Composable
 private fun deltaOf(now: Double, before: Double, percent: Boolean): Pair<String, Color>? {
@@ -224,6 +242,16 @@ fun ReviewCard(store: GymStore) {
                 }
                 if (r.topMuscles.isNotEmpty()) ReviewLine("💪", tr("Am meisten: ", "Most: ") + r.topMuscles.joinToString(", ") { muscleLabel(it) })
                 if (r.neglected.isNotEmpty()) ReviewLine("💤", tr("Kaum trainiert: ", "Barely trained: ") + r.neglected.joinToString(", ") { muscleLabel(it) })
+            }
+            // Ernährung (Release 1.30): auch ohne Training im Zeitraum
+            periodNutrition(store, r.start, r.end)?.takeIf { it.days >= minNutritionDays(period) }?.let { n ->
+                val before = periodNutrition(store, reviewStart(period, back + 1), r.start)?.takeIf { it.days >= minNutritionDays(period) }
+                val eaten = fmtKcal(n.eaten); val burned = fmtKcal(n.burned)
+                val days = plural(n.days, tr("Tag", "day"), tr("Tage", "days"))
+                ReviewLine("🍽", tr("Ø $eaten kcal gegessen · Ø $burned verbraucht ($days erfasst)", "Avg $eaten kcal eaten · avg $burned burned ($days logged)") +
+                    (before?.let { b -> fmtKcal(b.eaten).let { tr(" · davor Ø $it", " · before avg $it") } } ?: ""))
+                val bal = fmtSignedKcal(n.balance); val kg = fmtSignedKg(n.balance / KCAL_PER_KG); val protein = fmtProtein(n.protein)
+                ReviewLine("⚖️", tr("Bilanz $bal kcal ≈ $kg · Ø $protein g Eiweiß", "Balance $bal kcal ≈ $kg · avg $protein g protein"))
             }
             // „Über dich“ und „Dein Jahr“ auch ohne Training im gewählten Zeitraum (z. B. Pause über die Feiertage → 1. Januar)
             // Über dich (Schritt 10): unabhängig vom Zeitraum

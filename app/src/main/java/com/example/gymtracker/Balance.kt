@@ -9,6 +9,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import android.content.Context
+import androidx.compose.ui.platform.LocalContext
 import java.util.Calendar
 import kotlin.math.abs
 
@@ -45,7 +47,7 @@ fun avgTrainingKcalPerDay(store: GymStore): Double {
     return allSessions(store).filter { it.start >= since }.sumOf { activeKcal(store, it) ?: 0.0 } / 28.0
 }
 
-data class DayBalance(val day: Int, val eaten: Double, val burned: Double, val today: Boolean) {
+data class DayBalance(val day: Int, val eaten: Double, val burned: Double, val today: Boolean, val protein: Double = 0.0) {
     val diff: Double get() = eaten - burned
     /** Vermutlich nicht alles eingetragen (weniger als die Hälfte des Verbrauchs) → zählt nicht in der Summe */
     val partial: Boolean get() = !today && eaten < burned * MIN_LOGGED_SHARE
@@ -53,16 +55,106 @@ data class DayBalance(val day: Int, val eaten: Double, val burned: Double, val t
     val counts: Boolean get() = !today && !partial
 }
 
+/** Bilanz eines Tages (null ohne Einträge oder ohne Körpergewicht) */
+fun dayBalance(store: GymStore, day: Int, today: Int = dayKey(nowMs())): DayBalance? {
+    val entries = dayEntries(store, day)
+    if (entries.isEmpty()) return null
+    val burned = burnedOn(store, day) ?: return null
+    return DayBalance(day, totalsOf(entries).kcal, burned, day == today, totalsOf(entries).protein)
+}
+
 /** Die letzten `days` Tage (heute zuerst) mit Ernährungs-Einträgen und bekanntem Verbrauch */
 fun recentBalances(store: GymStore, days: Int = 7): List<DayBalance> {
     val today = dayKey(nowMs())
-    return (0 until days).mapNotNull { i ->
-        val day = shiftDay(today, -i)
-        val entries = dayEntries(store, day)
-        if (entries.isEmpty()) return@mapNotNull null
-        val burned = burnedOn(store, day) ?: return@mapNotNull null
-        DayBalance(day, totalsOf(entries).kcal, burned, day == today)
-    }
+    return (0 until days).mapNotNull { i -> dayBalance(store, shiftDay(today, -i), today) }
+}
+
+// ---------- Gemessener Verbrauch (Release 1.30, aus Roadmap 27) ----------
+// Statt nur der Formel: Verbrauch = Ø gegessen − Gewichtsänderung × 7.700 kcal ÷ Tage („adaptiver Verbrauch“).
+// Fenster = die letzten 28 abgeschlossenen Tage (frühestens ab dem ersten Ernährungs-Eintrag). Braucht mind. 14 vollständig
+// erfasste Tage (DayBalance.counts), die mind. 80 % des Fensters abdecken, und mind. 3 Messungen über mind. 10 Tage im Fenster.
+// Gewichtsänderung = Regressionsgerade der Messungen im Fenster (robust gegen Wasserschwankungen).
+// Gemessener Wert auf 70–140 % der Formel begrenzt (Ausreißer, z. B. Wasserverlust zu Diätbeginn), dann mit der Formel gemischt:
+// Gewicht der Messung = erfasste Tage ÷ 28 (mind. 0,5) → wird mit mehr Daten immer mehr „gemessen“. Web: balance.js (gleich).
+
+const val BURN_WINDOW_DAYS = 28
+const val BURN_MIN_DAYS = 14
+const val BURN_MIN_COVERAGE = 0.8
+const val BURN_MIN_WEIGH_SPAN = 10
+
+enum class BurnStatus { OK, NEED_DAYS, GAPS, NEED_WEIGHT }
+
+data class MeasuredBurn(
+    val status: BurnStatus,
+    /** Ergebnis (gemischt), nur bei OK */
+    val kcal: Double?,
+    /** Formel-Schätzung (Ø der erfassten Tage) zum Vergleich */
+    val formula: Double,
+    /** Abgeschlossene Tage im Fenster */
+    val days: Int,
+    /** Davon vollständig erfasst */
+    val logged: Int,
+    /** Fehlende vollständig erfasste Tage bis zum Minimum (NEED_DAYS) */
+    val missing: Int,
+    /** Ø gegessen pro erfasstem Tag */
+    val eaten: Double,
+    /** Gewichtsänderung pro Woche im Fenster (nur bei OK) */
+    val kgPerWeek: Double?
+)
+
+/** null = noch nie Essen eingetragen bzw. kein Körpergewicht */
+fun measuredBurn(store: GymStore): MeasuredBurn? = store.memo("measuredBurn") {
+    val today = dayKey(nowMs())
+    val firstLog = store.foodLog.minOfOrNull { dayKey(it.time) } ?: return@memo null
+    val window = (1..BURN_WINDOW_DAYS).map { shiftDay(today, -it) }.filter { it >= firstLog }
+    val counted = window.mapNotNull { dayBalance(store, it, today) }.filter { it.counts }
+    val formula = counted.takeIf { it.isNotEmpty() }?.map { it.burned }?.average()
+        ?: burnedOn(store, shiftDay(today, -1)) ?: return@memo null
+    val eaten = counted.takeIf { it.isNotEmpty() }?.map { it.eaten }?.average() ?: 0.0
+    fun result(status: BurnStatus, kcal: Double? = null, perWeek: Double? = null) = MeasuredBurn(
+        status, kcal, formula, window.size, counted.size, (BURN_MIN_DAYS - counted.size).coerceAtLeast(0), eaten, perWeek)
+    if (counted.size < BURN_MIN_DAYS) return@memo result(BurnStatus.NEED_DAYS)
+    if (counted.size < window.size * BURN_MIN_COVERAGE) return@memo result(BurnStatus.GAPS)
+    val from = timeForDay(window.last()) - 12 * 3_600_000L // Beginn des ersten Fenstertags
+    val ws = store.weights.filter { it.time >= from }
+    if (ws.size < 3 || (ws.last().time - ws.first().time) < BURN_MIN_WEIGH_SPAN * 86_400_000L) return@memo result(BurnStatus.NEED_WEIGHT)
+    val xs = ws.map { (it.time - from) / 86_400_000.0 }
+    val ys = ws.map { it.kg }
+    val mx = xs.average(); val my = ys.average()
+    val sxx = xs.sumOf { (it - mx) * (it - mx) }
+    val slope = if (sxx > 0) xs.indices.sumOf { (xs[it] - mx) * (ys[it] - my) } / sxx else 0.0 // kg pro Tag
+    val measured = (eaten - slope * KCAL_PER_KG).coerceIn(formula * 0.7, formula * 1.4)
+    val w = (counted.size / BURN_WINDOW_DAYS.toDouble()).coerceIn(0.5, 1.0)
+    result(BurnStatus.OK, w * measured + (1 - w) * formula, slope * 7)
+}
+
+/** Ziel-kcal aus einem Verbrauch: −500 (≈ 0,5 kg/Woche); ist das offene Gewichtsziel höher als der Trend → +250 (zunehmen) */
+fun kcalGoalFor(store: GymStore, burn: Double): Int {
+    val trend = weightTrend(store)
+    val gain = trend?.target != null && trend.target > trend.trend
+    return (Math.round((burn + if (gain) 250 else -500) / 50.0).toInt() * 50).coerceAtLeast(1200)
+}
+
+/**
+ * Vorschlag, das kcal-Ziel an den gemessenen Verbrauch anzupassen: nur mit eigenem Ziel, gemessenem Verbrauch und mehr als
+ * 100 kcal Abstand; Schritt höchstens ±150 kcal (auf 10 gerundet). null = nichts vorschlagen.
+ */
+fun goalAdjustment(store: GymStore): Int? {
+    val current = store.nutritionGoal.kcal
+    if (current <= 0) return null
+    val burn = measuredBurn(store)?.takeIf { it.status == BurnStatus.OK }?.kcal ?: return null
+    val diff = kcalGoalFor(store, burn) - current
+    if (abs(diff) <= 100) return null
+    return Math.round((current + diff.coerceIn(-150, 150)) / 10.0).toInt() * 10
+}
+
+/** Vorschlag höchstens einmal pro Woche (Übernehmen oder „Später“ merkt sich den Zeitpunkt; gerätegebunden, nicht im Export) */
+object GoalHint {
+    private const val KEY = "goalHintAt"
+    private const val WEEK = 7 * 86_400_000L
+    fun due(context: Context): Boolean =
+        nowMs() - context.getSharedPreferences("nutrition", Context.MODE_PRIVATE).getLong(KEY, 0L) >= WEEK
+    fun mark(context: Context) = context.getSharedPreferences("nutrition", Context.MODE_PRIVATE).edit().putLong(KEY, nowMs()).apply()
 }
 
 data class WeightTrend(
@@ -176,6 +268,7 @@ fun BalanceCard(store: GymStore) {
                 tr("Trag dein Essen ein – dann siehst du hier, ob du im Defizit bist.", "Log your food – then you'll see here whether you're in a deficit."),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            MeasuredBurnSection(store)
             if (trend != null) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Text(tr("📉 Gewichtstrend: ${fmtKg(Math.round(trend.trend * 10) / 10.0)}", "📉 Weight trend: ${fmtKg(Math.round(trend.trend * 10) / 10.0)}") +
@@ -205,10 +298,69 @@ fun BalanceCard(store: GymStore) {
         title = { Text(tr("Wie wird gerechnet?", "How is this calculated?")) },
         text = {
             Text(tr(
+                "Gemessener Verbrauch: Nach 14 vollständig erfassten Tagen (in den letzten 4 Wochen, höchstens jeder fünfte Tag fehlt) und mindestens 3 Wiegungen über 10 Tage rechnet die App zurück: Ø gegessen − Gewichtsänderung × 7.700 kcal. Das ist genauer als jede Formel, weil es deinen echten Alltag enthält. Anfangs wird er mit der Formel gemischt, nach 4 Wochen zählt nur noch die Messung.\n\n",
+                "Measured expenditure: after 14 fully logged days (within the last 4 weeks, at most every fifth day missing) and at least 3 weigh-ins over 10 days, the app calculates backwards: average eaten − weight change × 7,700 kcal. This is more accurate than any formula because it reflects your real daily life. At first it is blended with the formula; after 4 weeks only the measurement counts.\n\n"
+            ) + tr(
                 "Verbrauch pro Tag ≈ Grundumsatz × 1,4 (Alltag) + kcal deiner Trainings an dem Tag (ohne den Grundumsatz, der während des Trainings ohnehin anfällt). Der Grundumsatz kommt aus deinem Profil (Einstellungen) und Gewicht, ohne Profil grob 22 kcal pro kg. Es zählen nur Tage, an denen du Essen eingetragen hast – und nur, wenn es mindestens die Hälfte des Verbrauchs ist (sonst fehlt vermutlich etwas). Heute läuft noch und zählt erst morgen mit. 7.700 kcal ≈ 1 kg Körperfett.\n\nDer Gewichtstrend glättet dein Gewicht (Wasser, Salz und Verdauung lassen es täglich um 1–2 kg schwanken). Das Tempo kommt aus deinen Messungen der letzten 3 Wochen. Alles sind Schätzungen – der Trend über Wochen ist das, was zählt.",
                 "Daily expenditure ≈ basal metabolic rate × 1.4 (daily life) + calories from your workouts that day (without the basal rate you burn during the workout anyway). The metabolic rate comes from your profile (settings) and weight, roughly 22 kcal per kg without a profile. Only days with logged food count – and only if it is at least half of the expenditure (otherwise something is probably missing). Today is still ongoing and counts from tomorrow. 7,700 kcal ≈ 1 kg of body fat.\n\nThe weight trend smooths your weight (water, salt and digestion make it vary by 1–2 kg a day). The pace comes from your weigh-ins of the last 3 weeks. All of this is an estimate – the trend over weeks is what matters."
             ))
         },
         confirmButton = { TextButton(onClick = { info = false }) { Text("OK") } }
     )
+}
+
+
+/** „🔥 Dein Verbrauch“ in der Bilanz-Karte: gemessen bzw. was noch fehlt; darunter ggf. der Vorschlag fürs Tagesziel */
+@Composable
+private fun MeasuredBurnSection(store: GymStore) {
+    val mb = measuredBurn(store) ?: return
+    val context = LocalContext.current
+    var hintDue by remember { mutableStateOf(GoalHint.due(context)) }
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    val formula = fmtKcal(mb.formula)
+    when (mb.status) {
+        BurnStatus.OK -> {
+            val kcal = fmtKcal(mb.kcal ?: 0.0)
+            Text(tr("🔥 Dein Verbrauch (gemessen): ≈ $kcal kcal pro Tag", "🔥 Your expenditure (measured): ≈ $kcal kcal per day"),
+                style = MaterialTheme.typography.bodyLarge)
+            val days = plural(mb.logged, tr("Tag", "day"), tr("Tagen", "days"))
+            Text(tr("Formel: $formula kcal · aus $days Essen + Gewichtstrend", "Formula: $formula kcal · from $days of food + weight trend"),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        else -> {
+            Text(tr("🔥 Gemessener Verbrauch – bald", "🔥 Measured expenditure – soon"), style = MaterialTheme.typography.bodyLarge)
+            val missing = plural(mb.missing, tr("Tag", "day"), tr("Tage", "days"))
+            Text(when (mb.status) {
+                BurnStatus.NEED_DAYS -> tr("Noch $missing vollständig erfassen – dann rechnet die App aus Essen und Gewicht deinen echten Verbrauch aus (bisher Formel: $formula kcal).",
+                    "Log $missing more in full – then the app works out your real expenditure from food and weight (formula so far: $formula kcal).")
+                BurnStatus.GAPS -> tr("In den letzten 4 Wochen fehlen zu viele Tage – trag möglichst jeden Tag alles ein (bisher Formel: $formula kcal).",
+                    "Too many days are missing in the last 4 weeks – try to log everything every day (formula so far: $formula kcal).")
+                else -> tr("Wieg dich dafür mindestens 3× über 10 Tage (bisher Formel: $formula kcal).",
+                    "For this, weigh yourself at least 3 times over 10 days (formula so far: $formula kcal).")
+            }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+    val next = goalAdjustment(store)
+    if (next != null && hintDue) {
+        val current = store.nutritionGoal.kcal
+        val from = fmtKcal(current.toDouble()); val to = fmtKcal(next.toDouble())
+        Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.medium) {
+            Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                Text(tr("🎯 Tagesziel anpassen: $from → $to kcal?", "🎯 Adjust daily goal: $from → $to kcal?"),
+                    style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                Text(tr("Passt zu deinem gemessenen Verbrauch (in Schritten von höchstens 150 kcal pro Woche).",
+                    "Matches your measured expenditure (in steps of at most 150 kcal per week)."),
+                    style = MaterialTheme.typography.bodySmall)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextButton(onClick = { GoalHint.mark(context); hintDue = false }) { Text(tr("Später", "Later")) }
+                    TextButton(onClick = {
+                        val old = store.nutritionGoal
+                        store.changeNutritionGoal(old.copy(kcal = next))
+                        GoalHint.mark(context); hintDue = false
+                        Undo.show(tr("Tagesziel: $to kcal", "Daily goal: $to kcal")) { store.changeNutritionGoal(old) }
+                    }) { Text(tr("Übernehmen", "Apply")) }
+                }
+            }
+        }
+    }
 }

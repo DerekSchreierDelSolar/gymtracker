@@ -260,6 +260,8 @@ fun NutritionGoalDialog(store: GymStore, onDismiss: () -> Unit) {
     val p = protein.trim().ifEmpty { "0" }.toIntOrNull()?.takeIf { it in 0..500 }
     val suggestion = suggestedNutritionGoal(store)
     val training = fmtKcal(avgTrainingKcalPerDay(store))
+    val measured = measuredBurn(store)?.takeIf { it.status == BurnStatus.OK }
+    val gain = weightTrend(store)?.let { it.target != null && it.target > it.trend } == true
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(tr("Tagesziele", "Daily goals")) },
@@ -272,12 +274,25 @@ fun NutritionGoalDialog(store: GymStore, onDismiss: () -> Unit) {
                     label = { Text(tr("Eiweiß (g)", "Protein (g)")) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
                 if (suggestion != null) {
+                    val sk = fmtKcal(suggestion.kcal.toDouble())
                     Text(
-                        tr("Vorschlag zum Abnehmen: ${fmtKcal(suggestion.kcal)} kcal und ${suggestion.protein} g Eiweiß",
-                            "Suggestion for losing weight: ${fmtKcal(suggestion.kcal)} kcal and ${suggestion.protein} g protein"),
+                        if (gain) tr("Vorschlag zum Zunehmen: $sk kcal und ${suggestion.protein} g Eiweiß",
+                            "Suggestion for gaining weight: $sk kcal and ${suggestion.protein} g protein")
+                        else tr("Vorschlag zum Abnehmen: $sk kcal und ${suggestion.protein} g Eiweiß",
+                            "Suggestion for losing weight: $sk kcal and ${suggestion.protein} g protein"),
                         style = MaterialTheme.typography.bodyMedium
                     )
-                    Text(
+                    if (measured != null) {
+                        val burn = fmtKcal(measured.kcal ?: 0.0)
+                        val days = plural(measured.logged, tr("Tag", "day"), tr("Tagen", "days"))
+                        Text(
+                            if (gain) tr("Dein gemessener Verbrauch (aus $days Essen + Gewichtstrend): $burn kcal pro Tag, plus 250 kcal für dein Gewichtsziel. Eiweiß 1,8 g pro kg Körpergewicht.",
+                                "Your measured expenditure (from $days of food + weight trend): $burn kcal per day, plus 250 kcal for your weight goal. Protein 1.8 g per kg body weight.")
+                            else tr("Dein gemessener Verbrauch (aus $days Essen + Gewichtstrend): $burn kcal pro Tag, minus 500 kcal – das sind etwa 0,5 kg pro Woche. Eiweiß 1,8 g pro kg Körpergewicht schützt die Muskeln.",
+                                "Your measured expenditure (from $days of food + weight trend): $burn kcal per day, minus 500 kcal – about 0.5 kg per week. Protein of 1.8 g per kg body weight protects your muscles."),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else Text(
                         tr("Verbrauch wie in „Bilanz & Trend“: Grundumsatz × 1,4 (Alltag) + deine Trainings (Ø der letzten 4 Wochen: $training kcal pro Tag), minus 500 kcal – das sind etwa 0,5 kg pro Woche. Eiweiß 1,8 g pro kg Körpergewicht schützt die Muskeln. Mit vollständigem Profil (Einstellungen) wird der Grundumsatz genauer.",
                             "Expenditure as in “Balance & trend”: basal metabolic rate × 1.4 (daily life) + your workouts (average of the last 4 weeks: $training kcal per day), minus 500 kcal – about 0.5 kg per week. Protein of 1.8 g per kg body weight protects your muscles. With a complete profile (settings) the metabolic rate is more accurate."),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant

@@ -10,6 +10,8 @@ import { MUSCLES } from './body-data.js';
 import { nav, update } from './nav.js';
 import { store } from './store.js';
 import { yearReviewButton } from './wrapped.js';
+import { dayBalance, fmtSignedKcal, fmtSignedKg, KCAL_PER_KG } from './balance.js';
+import { fmtProtein } from './nutrition.js';
 import { pauseWeeks } from './pause.js';
 
 /** Beginn des Zeitraums `back` Zeiträume vor dem laufenden (1 = letzte Woche bzw. letzter Monat) */
@@ -130,12 +132,42 @@ export function reviewCard() {
       r.topMuscles.length ? h('p', { class: 'review-line' }, h('span', null, '💪'), tr('Am meisten: ', 'Most: ') + r.topMuscles.map(muscleLabel).join(', ')) : null,
       r.neglected.length ? h('p', { class: 'review-line' }, h('span', null, '💤'), tr('Kaum trainiert: ', 'Barely trained: ') + r.neglected.map(muscleLabel).join(', ')) : null,
     ],
+    // Ernährung (Release 1.30): auch ohne Training im Zeitraum
+    nutritionLines(period, back, r),
     // „Über dich“ und „Dein Jahr“ auch ohne Training im gewählten Zeitraum (z. B. Pause über die Feiertage → 1. Januar)
     // Über dich (Schritt 10): unabhängig vom Zeitraum
     (me => (me.length ? [h('hr'), h('b', { class: 'small-title' }, tr('Über dich', 'About you')),
       me.map(([icon, text]) => h('p', { class: 'review-line' }, h('span', null, icon), text))] : null))(identityLines()),
     // Jahresrückblick (wrapped.js)
     yearReviewButton());
+}
+
+// ---------- Ernährung im Rückblick (Release 1.30) – wie periodNutrition in Review.kt ----------
+// Nur vollständig erfasste Tage (dayBalance.counts); Woche ab 4, Monat ab 12 solcher Tage; neutral ohne Farben.
+
+export function periodNutrition(start, end) {
+  const today = dayKey(nowMs());
+  const days = [...new Set(store.foodLog.filter(e => e.time >= start && e.time < end).map(e => dayKey(e.time)))]
+    .map(d => dayBalance(d, today)).filter(b => b?.counts);
+  if (!days.length) return null;
+  const avg = f => days.reduce((a, b) => a + f(b), 0) / days.length;
+  const eaten = avg(b => b.eaten), burned = avg(b => b.burned);
+  return { days: days.length, eaten, burned, protein: avg(b => b.protein), balance: (eaten - burned) * days.length };
+}
+const minNutritionDays = period => (period === 'WEEK' ? 4 : 12);
+
+function nutritionLines(period, back, r) {
+  const n = periodNutrition(r.start, r.end);
+  if (!n || n.days < minNutritionDays(period)) return null;
+  const b = periodNutrition(reviewStart(period, back + 1), r.start);
+  const before = b && b.days >= minNutritionDays(period) ? b : null;
+  const eaten = fmtKcal(n.eaten), burned = fmtKcal(n.burned), days = plural(n.days, tr('Tag', 'day'), tr('Tage', 'days'));
+  const bal = fmtSignedKcal(n.balance), kg = fmtSignedKg(n.balance / KCAL_PER_KG), protein = fmtProtein(n.protein);
+  return [
+    h('p', { class: 'review-line' }, h('span', null, '🍽'), tr(`Ø ${eaten} kcal gegessen · Ø ${burned} verbraucht (${days} erfasst)`, `Avg ${eaten} kcal eaten · avg ${burned} burned (${days} logged)`) +
+      (before ? (x => tr(` · davor Ø ${x}`, ` · before avg ${x}`))(fmtKcal(before.eaten)) : '')),
+    h('p', { class: 'review-line' }, h('span', null, '⚖️'), tr(`Bilanz ${bal} kcal ≈ ${kg} · Ø ${protein} g Eiweiß`, `Balance ${bal} kcal ≈ ${kg} · avg ${protein} g protein`)),
+  ];
 }
 
 // ---------- „Über dich“ (Roadmap Schritt 10) – wie identityLines in Review.kt ----------

@@ -68,9 +68,12 @@ Mahlzeit-Vorlagen aus Zutaten, Barcode-Scan nur in Android (Bibliothek dafür au
 25. ✅ (02.12.2026, BarcodeScan.kt, R8-Keep-Regeln in app/proguard-rules.pro) **Barcode-Scanner (nur Android):** Kamera → EAN → Schritt 24. Vermutlich Google Code Scanner (`play-services-code-scanner`,
     keine Kamera-Berechtigung nötig) als bewusste Ausnahme von „keine Dependencies“.
 26. ✅ (02.12.2026) Runder ＋ mit Vorlage / einzelnem Lebensmittel / nur kcal; **Bilanz & Trend** (Balance.kt / balance.js): gegessen vs. Verbrauch der letzten 7 Tage, geglätteter Gewichtstrend, Tempo, Prognose fürs Gewichtsziel.
-27. Ideen danach: Wochen-Bilanz im Rückblick (gegessen vs. Grundumsatz + Training), Ernährung nach Health Connect schreiben
-    (`NutritionRecord`), persönliche Bot-Antworten („wie viel Eiweiß heute?“), echter Verbrauch aus Gewichtsverlauf + Essen
-    (nach 2–3 Wochen Daten: Verbrauch = gegessen − Trendänderung × 7.700, Tagesziele automatisch anpassen), Eiweiß-Serie + Abzeichen,
+27. Ideen danach: ✅ Wochen-Bilanz im Rückblick (03.12.2026: Zeilen „🍽 Ø gegessen · Ø verbraucht (N Tage erfasst) · davor Ø …“ und
+    „⚖️ Bilanz … ≈ … kg · Ø Eiweiß“, Woche ab 4 / Monat ab 12 vollständig erfassten Tagen, neutral), Ernährung nach Health Connect schreiben
+    (`NutritionRecord`), persönliche Bot-Antworten („wie viel Eiweiß heute?“), ✅ echter Verbrauch aus Gewichtsverlauf + Essen
+    (03.12.2026, `measuredBurn` in Balance.kt: 28-Tage-Fenster, mind. 14 vollständige Tage ≥ 80 %, 3 Wiegungen über 10 Tage,
+    Regressionsgerade, 70–140 % der Formel, mit Formel gemischt; Tagesziel nicht automatisch, sondern Vorschlag „Übernehmen / Später“
+    höchstens 1× pro Woche, Schritt ±150 kcal, Undo; Zielvorschlag −500 bzw. +250 bei Gewichtsziel über dem Trend), Eiweiß-Serie + Abzeichen,
     ✅ „wie gestern“ / Mahlzeit kopieren, Vorlage aus dem heutigen Essen (03.12.2026: „Wie gestern“ nur bei leerer Mahlzeit, ⋮ je Mahlzeit
     = „Auf heute kopieren“ / „Als Vorlage speichern“, Schnelleinträge werden nicht übernommen).
 
@@ -106,7 +109,7 @@ CLAUDE.md nachziehen; Punkt hier abhaken (✅ + Datum). **„Offen:“** = vor d
 2. **Release 1.29 (erste Januarhälfte), Trainingsablauf am Stück:** **28 + 81** Pause pro Übung / „Keine Pause“, **78 + 33** Auto-Wechsel mit
    Countdown, **80** „letzte Übung – beenden?“, **79** Fortschrittsbalken (alle in TrainingScreen.kt / `supersetNext` / `RestTimerEffect`).
    Dazu Ernährung aus 27: „wie gestern“ / Mahlzeit kopieren, Vorlage aus heutigem Essen, **96** Eiweiß-Ampel.
-3. **Release 1.30 (ab Mitte/Ende Januar, wenn 3–4 Wochen Ernährungsdaten da sind):** echter Verbrauch aus Gewichtstrend + Essen mit
+3. ✅ (umgesetzt 03.12.2026, erscheint von selbst, sobald genug Daten da sind) **Release 1.30 (ab Mitte/Ende Januar, wenn 3–4 Wochen Ernährungsdaten da sind):** echter Verbrauch aus Gewichtstrend + Essen mit
    automatisch angepassten Tageszielen, Wochen-Bilanz im Rückblick (beide aus 27).
 4. **Danach, erst Fragen klären:** **29** Satzschema (dann 35, 76, 91), **70 → 41 → 86** Startseite aus Bausteinen/anpassen/anheften,
    **47 + 71** Bericht teilen (nur bei Bedarf), Inhaltsarbeit **43, 44, 95** (fachlich gegenlesen lassen), **84** Kennzahlen erklärbar, **75** Eingabe-Hinweis.

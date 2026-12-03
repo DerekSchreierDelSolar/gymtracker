@@ -280,9 +280,10 @@ fun suggestedNutritionGoal(store: GymStore): NutritionGoal? {
     val kg = store.weights.lastOrNull()?.kg ?: return null
     val now = nowMs()
     val bmr = bmrKcalPerDay(store.profile, kg, now) ?: (22.0 * kg)
-    val kcal = Math.round((bmr * ACTIVITY_FACTOR + avgTrainingKcalPerDay(store) - 500) / 50.0).toInt() * 50
+    // gemessener Verbrauch (Balance.kt), sobald genug Daten da sind, sonst die Formel
+    val burn = measuredBurn(store)?.takeIf { it.status == BurnStatus.OK }?.kcal ?: (bmr * ACTIVITY_FACTOR + avgTrainingKcalPerDay(store))
     val protein = Math.round(kg * 1.8 / 5.0).toInt() * 5
-    return NutritionGoal(kcal.coerceAtLeast(1200), protein)
+    return NutritionGoal(kcalGoalFor(store, burn), protein)
 }
 
 /** Menge eines Eintrags als Text: „150 g“, „1,5 ×“ bzw. leer (Schnelleintrag). */

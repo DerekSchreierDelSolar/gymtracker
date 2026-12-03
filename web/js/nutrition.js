@@ -11,7 +11,7 @@ import { nav, go, update, rerender, openDialog, closeDialog, goBack } from './na
 import { screen } from './layout.js';
 import { bmrKcalPerDay } from './stats.js';
 import { offSearch, offByBarcode, offDisplayName, offErrorText } from './off.js';
-import { balanceLine, avgTrainingKcalPerDay, ACTIVITY_FACTOR } from './balance.js';
+import { balanceLine, avgTrainingKcalPerDay, ACTIVITY_FACTOR, measuredBurn, kcalGoalFor, gainGoal } from './balance.js';
 
 // ---------- Modell / Berechnungen (wie Nutrition.kt) ----------
 
@@ -50,7 +50,10 @@ function suggestedGoal() {
   const kg = store.weights.at(-1)?.kg;
   if (kg == null) return null;
   const bmr = bmrKcalPerDay(store.profile, kg, nowMs()) ?? 22 * kg;
-  return { kcal: Math.max(1200, Math.round((bmr * ACTIVITY_FACTOR + avgTrainingKcalPerDay() - 500) / 50) * 50), protein: Math.round(kg * 1.8 / 5) * 5 };
+  // gemessener Verbrauch (balance.js), sobald genug Daten da sind, sonst die Formel
+  const mb = measuredBurn();
+  const burn = mb?.status === 'OK' ? mb.kcal : bmr * ACTIVITY_FACTOR + avgTrainingKcalPerDay();
+  return { kcal: kcalGoalFor(burn), protein: Math.round(kg * 1.8 / 5) * 5 };
 }
 
 /** Menge ändern: Nährwerte im Verhältnis (wie FoodEntry.withGrams/withFactor) */
@@ -195,6 +198,8 @@ function goalDialog() {
   const st = { kcal: g.kcal > 0 ? String(g.kcal) : '', protein: g.protein > 0 ? String(g.protein) : '' };
   const sug = suggestedGoal();
   const training = fmtKcal(avgTrainingKcalPerDay());
+  const measured = (mb => (mb?.status === 'OK' ? mb : null))(measuredBurn());
+  const gain = gainGoal();
   const parse = () => {
     const k = st.kcal.trim() === '' ? 0 : Number(st.kcal), p = st.protein.trim() === '' ? 0 : Number(st.protein);
     return { k: Number.isInteger(k) && (k === 0 || (k >= 800 && k <= 8000)) ? k : null, p: Number.isInteger(p) && p >= 0 && p <= 500 ? p : null };
@@ -207,8 +212,14 @@ function goalDialog() {
       textField({ id: 'goal-protein', label: tr('Eiweiß (g)', 'Protein (g)'), value: st.protein, inputmode: 'numeric', error: p == null ? ' ' : null,
         oninput: v => { st.protein = v.replace(/\D/g, ''); rerender(); } }),
       sug ? [
-        h('p', null, tr(`Vorschlag zum Abnehmen: ${fmtKcal(sug.kcal)} kcal und ${sug.protein} g Eiweiß`,
-          `Suggestion for losing weight: ${fmtKcal(sug.kcal)} kcal and ${sug.protein} g protein`)),
+        (sk => h('p', null, gain ? tr(`Vorschlag zum Zunehmen: ${sk} kcal und ${sug.protein} g Eiweiß`, `Suggestion for gaining weight: ${sk} kcal and ${sug.protein} g protein`)
+          : tr(`Vorschlag zum Abnehmen: ${sk} kcal und ${sug.protein} g Eiweiß`, `Suggestion for losing weight: ${sk} kcal and ${sug.protein} g protein`)))(fmtKcal(sug.kcal)),
+        measured ? ((burn, days) => muted(gain
+          ? tr(`Dein gemessener Verbrauch (aus ${days} Essen + Gewichtstrend): ${burn} kcal pro Tag, plus 250 kcal für dein Gewichtsziel. Eiweiß 1,8 g pro kg Körpergewicht.`,
+            `Your measured expenditure (from ${days} of food + weight trend): ${burn} kcal per day, plus 250 kcal for your weight goal. Protein 1.8 g per kg body weight.`)
+          : tr(`Dein gemessener Verbrauch (aus ${days} Essen + Gewichtstrend): ${burn} kcal pro Tag, minus 500 kcal – das sind etwa 0,5 kg pro Woche. Eiweiß 1,8 g pro kg Körpergewicht schützt die Muskeln.`,
+            `Your measured expenditure (from ${days} of food + weight trend): ${burn} kcal per day, minus 500 kcal – about 0.5 kg per week. Protein of 1.8 g per kg body weight protects your muscles.`), 'small'))(
+          fmtKcal(measured.kcal), plural(measured.logged, tr('Tag', 'day'), tr('Tagen', 'days'))) :
         muted(tr(`Verbrauch wie in „Bilanz & Trend“: Grundumsatz × 1,4 (Alltag) + deine Trainings (Ø der letzten 4 Wochen: ${training} kcal pro Tag), minus 500 kcal – das sind etwa 0,5 kg pro Woche. Eiweiß 1,8 g pro kg Körpergewicht schützt die Muskeln. Mit vollständigem Profil (Einstellungen) wird der Grundumsatz genauer.`,
           `Expenditure as in “Balance & trend”: basal metabolic rate × 1.4 (daily life) + your workouts (average of the last 4 weeks: ${training} kcal per day), minus 500 kcal – about 0.5 kg per week. Protein of 1.8 g per kg body weight protects your muscles. With a complete profile (settings) the metabolic rate is more accurate.`), 'small'),
         h('button', { class: 'btn text', onclick: () => { st.kcal = String(sug.kcal); st.protein = String(sug.protein); rerender(); } },

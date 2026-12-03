@@ -901,3 +901,7 @@ button.card:active, .card[onclick]:active { filter: brightness(.97); }
 .rating-line { gap: 6px; }
 .rating-line { display: flex; align-items: center; }
 .rating-items { display: flex; flex-direction: row; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+/* Vorschlag „Tagesziel anpassen“ in der Bilanz-Karte (Release 1.30) */
+.goal-hint { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 12px; background: var(--container-high); margin-top: 6px; }
+.goal-hint .row.end { justify-content: flex-end; gap: 4px; }
