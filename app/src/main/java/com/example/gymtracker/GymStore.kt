@@ -340,7 +340,9 @@ class GymStore(context: Context) {
                         targets = o.optJSONObject("targets").toIntMap().mapKeys { migrateName(it.key) },
                         days = o.optJSONArray("days")?.let { d -> (0 until d.length()).map { d.getInt(it) }.filter { it in 1..7 }.toSet() }.orEmpty(),
                         links = o.optJSONArray("links")?.let { l -> (0 until l.length()).map { migrateName(l.getString(it)) }.toSet() }.orEmpty(),
-                        rests = o.optJSONObject("rests").toIntMap().mapKeys { migrateName(it.key) }.filterValues { it in 0..MAX_REST_SECONDS }
+                        rests = o.optJSONObject("rests").toIntMap().mapKeys { migrateName(it.key) }.filterValues { it in 0..MAX_REST_SECONDS },
+                        // Wdh.-Schema (Roadmap 29): Ungültiges fällt weg
+                        reps = o.optJSONObject("reps").toStringMap().mapKeys { migrateName(it.key) }.filterValues { parseRepScheme(it) != null }
                     )
                 )
             }
@@ -436,6 +438,7 @@ class GymStore(context: Context) {
             if (w.days.isNotEmpty()) o.put("days", JSONArray(w.days.sorted()))
             w.links.filter { it in w.exercises }.takeIf { it.isNotEmpty() }?.let { o.put("links", JSONArray(it)) }
             w.rests.filterKeys { it in w.exercises }.takeIf { it.isNotEmpty() }?.let { o.put("rests", it.toJson()) }
+            w.reps.filterKeys { it in w.exercises }.takeIf { it.isNotEmpty() }?.let { r -> o.put("reps", JSONObject().also { j -> r.forEach { (k, v) -> j.put(k, v) } }) }
             wo.put(o)
         }
         root.put("workouts", wo)
@@ -621,6 +624,7 @@ class GymStore(context: Context) {
                 exercises = workouts[i].exercises - name,
                 targets = workouts[i].targets - name,
                 rests = workouts[i].rests - name,
+                reps = workouts[i].reps - name,
                 links = workouts[i].links - name
             )
         }
@@ -657,12 +661,31 @@ class GymStore(context: Context) {
         save()
     }
 
+    /** Wdh.-Schema setzen (null = keins); eine Pyramide legt die Ziel-Sätze fest (Roadmap 29) */
+    fun setRepScheme(workoutId: Long, exercise: String, scheme: RepScheme?) {
+        val i = workouts.indexOfFirst { it.id == workoutId }
+        if (i < 0) return
+        val w = workouts[i]
+        workouts[i] = w.copy(
+            reps = if (scheme == null) w.reps - exercise else w.reps + (exercise to scheme.encode()),
+            targets = if (scheme?.kind == RepKind.PYRAMID) w.targets + (exercise to scheme.values.size) else w.targets
+        )
+        save()
+    }
+
     fun setTarget(workoutId: Long, exercise: String, target: Int) {
         val i = workouts.indexOfFirst { it.id == workoutId }
         if (i < 0) return
         val w = workouts[i]
+        val t = target.coerceIn(0, 20)
+        // Pyramide wächst/schrumpft mit (unter 2 Sätzen wird sie zum festen Schema mit der ersten Zahl)
+        val reps = parseRepScheme(w.reps[exercise])?.takeIf { it.kind == RepKind.PYRAMID }?.let { p ->
+            val next = if (t >= 2) RepScheme(RepKind.PYRAMID, pyramidOf(p.values, t.coerceAtMost(MAX_PYRAMID_SETS)))
+                else RepScheme(RepKind.FIXED, listOf(p.values[0]))
+            w.reps + (exercise to next.encode())
+        } ?: w.reps
         // 0 = optional: zählt nicht in den Prozentsatz
-        workouts[i] = w.copy(targets = w.targets + (exercise to target.coerceIn(0, 20)))
+        workouts[i] = w.copy(targets = w.targets + (exercise to t), reps = reps)
         save()
     }
 

@@ -905,3 +905,9 @@ button.card:active, .card[onclick]:active { filter: brightness(.97); }
 /* Vorschlag „Tagesziel anpassen“ in der Bilanz-Karte (Release 1.30) */
 .goal-hint { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 12px; background: var(--container-high); margin-top: 6px; }
 .goal-hint .row.end { justify-content: flex-end; gap: 4px; }
+
+/* Wdh.-Schema im Ziel-Dialog / in der Übungs-Leiste (Roadmap 29) */
+.scheme-editor { display: flex; flex-direction: column; gap: 8px; }
+.scheme-row { display: flex; align-items: center; gap: 8px; }
+.scheme-row .step.tonal { width: 40px; height: 40px; background: var(--container-high); }
+.scheme-row .step-value { width: 44px; font-size: 16px; }

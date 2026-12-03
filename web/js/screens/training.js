@@ -22,6 +22,7 @@ import { achievements } from '../achievements.js';
 import { achievementsCard, celebrateOnce } from '../celebration.js';
 import { quoteFor, quoteBubble } from '../quotes.js';
 import { supersetOf, supersetNext, supersetHint } from '../supersets.js';
+import { repSchemeFor, schemeShort, schemeRepsFor } from '../repscheme.js';
 
 // ---------- Ton, Vibration, Bildschirm an ----------
 
@@ -102,7 +103,13 @@ function circleStat(big, onClick) {
 }
 
 /** Wiederholungs-Ziel (wie repsGoal in TrainingScreen.kt): [Wert, Beschriftung] oder null. */
-function repsGoal(name, before) {
+function repsGoal(name, before, scheme = null, done = 0) {
+  // Wdh.-Schema aus dem Workout (Roadmap 29) statt Schätzung; Pyramide = Ziel des aktuellen Satzes
+  if (scheme) {
+    if (scheme.kind !== 'PYRAMID') return [schemeShort(scheme), tr('Wdh.-Ziel', 'Rep goal')];
+    const n = Math.min(done, scheme.values.length - 1) + 1;
+    return [String(schemeRepsFor(scheme, done)), tr(`Wdh. · Satz ${n}`, `Reps · set ${n}`)];
+  }
   const prev = store.setsFor(name).filter(s => s.time < before && isTop(s)); // ohne Aufwärm-/Drop-Sätze
   if (!prev.length) return null;
   const lastDay = dayKey(prev[0].time);
@@ -370,7 +377,7 @@ function exercisePage(w, start, name, index, onFinish) {
   }
   const done = today.filter(isWork).length; // Aufwärmsätze zählen nicht fürs Ziel
   const reached = target > 0 && done >= target;
-  const goal = repsGoal(name, start);
+  const goal = repsGoal(name, start, repSchemeFor(store, w, name), done);
   const reps = circleStat(false, null);
   reps.set(1, goal?.[0] ?? '–', goal?.[1] ?? tr('Wdh.-Ziel', 'Rep goal'), 'var(--primary)');
   const sets = circleStat(false, null);

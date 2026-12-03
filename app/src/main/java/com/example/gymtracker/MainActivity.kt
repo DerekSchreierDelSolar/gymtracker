@@ -421,7 +421,9 @@ fun sessionWorkout(w: Workout, swaps: Map<String, String>, deload: Boolean = fal
         targets = w.targets.mapKeys { (k, _) -> swaps[k] ?: k }.mapValues { (_, t) -> if (deload) deloadTarget(t) else t },
         links = w.links.map { swaps[it] ?: it }.toSet(),
         // Pause pro Übung (Roadmap 28): die Alternative bekommt die Pause des Originals
-        rests = w.rests.mapKeys { (k, _) -> swaps[k] ?: k }
+        rests = w.rests.mapKeys { (k, _) -> swaps[k] ?: k },
+        // Wdh.-Schema (Roadmap 29) ebenso
+        reps = w.reps.mapKeys { (k, _) -> swaps[k] ?: k }
     )
 }
 

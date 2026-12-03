@@ -15,6 +15,7 @@ import { h, icon, iconBtn, chip, dialog, textField, groupHeader, muted, toast, s
 import { nav, go, rerender, openDialog, closeDialog, goBack, update } from '../nav.js';
 import { screen, fab } from '../layout.js';
 import { supersetHead, supersetGroups, groupedWorkout, keepLinks } from '../supersets.js';
+import { repSchemeFor, schemeLabel, defaultScheme, MIN_SCHEME_REPS, MAX_SCHEME_REPS } from '../repscheme.js';
 import { favoriteBtn, favoritesHeader, nameWithStar, isFav } from '../favorites.js';
 
 let pickFavsOpen = false; // Favoriten-Abschnitt beim Workout-Bearbeiten aufgeklappt
@@ -250,7 +251,8 @@ function exerciseRow(w, name, groups, sel, sortMode = false) {
   h('span', { html: exerciseIconHtml(name, g, 44) }),
   h('div', { class: 'grow' }, h('b', null, exName(name)), h('small', null, sub),
     // Ziel-Sätze immer sichtbar („Ziel: –“ = optional) und direkt antippbar (span, da die Zeile selbst ein button ist)
-    h('span', { class: 'target-pill', role: 'button' }, tr('Ziel: ', 'Goal: ') + (target === 0 ? '–' : targetLabel(target, g)) +
+    h('span', { class: 'target-pill', role: 'button' }, tr('Ziel: ', 'Goal: ') +
+      ((s => (s ? schemeLabel(s, target) : target === 0 ? '–' : targetLabel(target, g)))(repSchemeFor(store, w, name))) +
       // eigene Pause (Roadmap 28) nur, wenn sie vom Standard abweicht
       (w.rests?.[name] != null ? ' · ⏱ ' + restLabel(w.rests[name]) : '') + ' ✎')),
   sel ? h('span', { class: ['select-box', sel.has(name) && 'on'] }, sel.has(name) ? '✓' : '')
@@ -261,8 +263,44 @@ function exerciseRow(w, name, groups, sel, sortMode = false) {
 function targetDialog(w, name) {
   openDialog(() => {
     const g = store.groupOf(name), target = store.targetFor(w, name);
-    return dialog(exName(name), h('div', { class: 'stack' }, targetStepper(w, name, target, g), restStepper(w, name)), [{ label: 'OK', onClick: closeDialog }], closeDialog);
+    return dialog(exName(name), h('div', { class: 'stack' }, targetStepper(w, name, target, g), repSchemeEditor(w, name), restStepper(w, name)), [{ label: 'OK', onClick: closeDialog }], closeDialog);
   });
+}
+
+/** Kleines −/+ mit Zahl in der Mitte (Wdh.-Schema) */
+function miniStepper(label, value, onChange, min = MIN_SCHEME_REPS, max = MAX_SCHEME_REPS) {
+  return h('div', { class: 'scheme-row' }, h('span', { class: 'grow' }, label),
+    h('span', { class: 'stepper' },
+      h('button', { class: 'step tonal', onclick: () => onChange(value - 1), disabled: value <= min }, '−'),
+      h('span', { class: 'step-value' }, String(value)),
+      h('button', { class: 'step tonal', onclick: () => onChange(value + 1), disabled: value >= max }, '+')));
+}
+
+/**
+ * „Wdh.-Schema“ (Roadmap 29, wie RepSchemeEditor in RepScheme.kt): Chips Keins / Fest / Bereich / Pyramide, darunter die Zahlen.
+ * Nichts bei Cardio/Zeitübungen.
+ */
+function repSchemeEditor(w, name) {
+  if (isCardio(store.groupOf(name)) || isTimed(name)) return null;
+  const s = repSchemeFor(store, w, name), target = store.targetFor(w, name);
+  const set = x => store.setRepScheme(w.id, name, x);
+  const kindChip = (kind, label) => chip(label, s?.kind === kind, () => { if (s?.kind !== kind) set(defaultScheme(kind, target)); });
+  const note = t => muted(t, 'small');
+  const v = s?.values ?? [];
+  return h('div', { class: 'scheme-editor' },
+    h('b', null, tr('Wdh.-Schema', 'Rep scheme')),
+    h('div', { class: 'segments' },
+      chip(tr('Keins', 'None'), s == null, () => set(null)),
+      kindChip('FIXED', tr('Fest', 'Fixed')), kindChip('RANGE', tr('Bereich', 'Range')), kindChip('PYRAMID', tr('Pyramide', 'Pyramid'))),
+    s == null ? note(tr('Ohne Schema schätzt die App das Wdh.-Ziel aus deinem letzten Training.', 'Without a scheme the app estimates the rep goal from your last workout.'))
+      : s.kind === 'FIXED' ? miniStepper(tr('Wdh. pro Satz', 'Reps per set'), v[0], n => set({ ...s, values: [n] }))
+        : s.kind === 'RANGE' ? [
+          miniStepper(tr('von', 'from'), v[0], n => set({ ...s, values: [n, v[1]] }), MIN_SCHEME_REPS, v[1] - 1),
+          miniStepper(tr('bis', 'to'), v[1], n => set({ ...s, values: [v[0], n] }), v[0] + 1),
+          note(tr('Schaffst du in allen Sätzen die Obergrenze, schlägt 💡 mehr Gewicht vor.', 'Once you hit the upper limit in all sets, 💡 suggests more weight.'))]
+          : [
+            ...v.map((x, i) => miniStepper(tr(`Satz ${i + 1}`, `Set ${i + 1}`), x, n => set({ ...s, values: v.map((y, j) => (j === i ? n : y)) }))),
+            note(tr('Die Pyramide legt die Ziel-Sätze fest (oben ändern = Sätze dazu oder weg).', 'The pyramid sets the target sets (change them above to add or remove sets).'))]);
 }
 
 /** „1:30“ bzw. „Keine“ (0 = keine Pause, Roadmap 81) */
@@ -469,6 +507,7 @@ export function workoutExercisePage(w, name) {
   const bar = added
     ? h('div', { class: 'pick-bar' },
       targetStepper(w, name, target, g),
+      repSchemeEditor(w, name),
       restStepper(w, name),
       h('button', { class: 'btn text danger pick-remove', onclick: () => store.toggleInWorkout(w.id, name) }, tr('Aus dem Workout entfernen', 'Remove from workout')))
     : h('div', { class: 'pick-bar' },

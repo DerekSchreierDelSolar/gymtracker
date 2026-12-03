@@ -22,7 +22,7 @@ fun startOfToday(): Long = nowCal().apply {
  * „Doppelte Progression“: Erst die Wiederholungen steigern, dann das Gewicht.
  * Grundlage ist der letzte Trainingstag dieser Übung vor `before`.
  */
-fun progressionSuggestion(store: GymStore, name: String, before: Long): Suggestion? {
+fun progressionSuggestion(store: GymStore, name: String, before: Long, scheme: RepScheme? = store.repSchemeOf(name)): Suggestion? {
     if (store.groupOf(name).isCardio) return null
     val prev = store.setsFor(name).filter { it.time < before && it.isTop } // ohne Aufwärm-/Drop-Sätze
     val lastDay = prev.firstOrNull()?.let { dayKey(it.time) } ?: return null
@@ -61,15 +61,52 @@ fun progressionSuggestion(store: GymStore, name: String, before: Long): Suggesti
         tr("Leichte Woche – ca. 60 % von ${fmtKg(top)} und weniger Sätze, damit du dich erholst", "Light week – about 60 % of ${fmtKg(top)} and fewer sets so you recover"),
         deloadWeight(top)
     )
+    // Ziel erreicht → mehr Gewicht. Ohne Schema: 2 Sätze mit 8+ Wdh.; mit Schema (Roadmap 29): fest = alle Sätze mit der Zahl,
+    // Bereich = alle mit der Obergrenze, Pyramide = jeder Satz (in Reihenfolge) mit seinem Ziel
+    val chrono = last.sortedBy { it.time }
+    val reached = when (scheme?.kind) {
+        null -> atTop.size >= 2 && minReps >= 8
+        RepKind.PYRAMID -> chrono.size >= scheme.values.size && scheme.values.indices.all { chrono[it].reps >= scheme.values[it] }
+        else -> atTop.size >= 2 && minReps >= scheme.top
+    }
     // Wdh. in Reserve (Effort.kt): noch ≥ 3 im Tank → gleich mehr Gewicht, auch ohne 8+ Wdh.
     val minRir = atTop.mapNotNull { it.rir }.minOrNull()
-    if (minRir != null && minRir >= 3 && !(atTop.size >= 2 && minReps >= 8)) return Suggestion(
+    if (minRir != null && minRir >= 3 && !reached) return Suggestion(
         tr("Heute ${fmtKg(next)}?", "Try ${fmtKg(next)} today?"),
         tr("Letztes Mal bei ${fmtKg(top)} noch ${if (minRir >= 4) "4+" else minRir} Wdh. in Reserve – das geht schwerer",
             "Last time at ${fmtKg(top)} you had ${if (minRir >= 4) "4+" else minRir} reps in reserve – go heavier"),
         next
     )
-    return if (atTop.size >= 2 && minReps >= 8) {
+    if (scheme != null) {
+        val short = scheme.short
+        val lo = scheme.values[0]; val hi = scheme.top
+        return if (reached) Suggestion(
+            tr("Heute ${fmtKg(next)}?", "Try ${fmtKg(next)} today?"),
+            when (scheme.kind) {
+                RepKind.FIXED -> tr("Letztes Mal alle Sätze mit ${fmtKg(top)} und mind. $hi Wdh. – Zeit für mehr Gewicht",
+                    "Last time all sets at ${fmtKg(top)} with at least $hi reps – time to go heavier")
+                RepKind.RANGE -> tr("Letztes Mal ${atTop.size} Sätze mit ${fmtKg(top)} und mind. $hi Wdh. (Bereich $short) – mehr Gewicht, wieder ab $lo Wdh.",
+                    "Last time ${atTop.size} sets at ${fmtKg(top)} with at least $hi reps (range $short) – go heavier, back to $lo reps")
+                RepKind.PYRAMID -> tr("Letztes Mal alle Pyramiden-Sätze ($short) geschafft – Zeit für mehr Gewicht",
+                    "Last time you completed every pyramid set ($short) – time to go heavier")
+            },
+            next
+        ) else when (scheme.kind) {
+            RepKind.FIXED -> Suggestion(
+                tr("${fmtKg(top)}, Ziel: $hi Wdh.", "${fmtKg(top)}, goal: $hi reps"),
+                tr("Erst wenn alle Sätze $hi Wdh. schaffen, lohnt sich mehr Gewicht", "Go heavier once all sets hit $hi reps"), top)
+            RepKind.RANGE -> {
+                val goal = (maxReps + 1).coerceIn(lo, hi)
+                Suggestion(
+                    tr("${fmtKg(top)}, Ziel: $goal+ Wdh.", "${fmtKg(top)}, goal: $goal+ reps"),
+                    tr("Bei $hi Wdh. in allen Sätzen lohnt sich mehr Gewicht (Bereich $short)", "Go heavier once all sets hit $hi reps (range $short)"), top)
+            }
+            RepKind.PYRAMID -> Suggestion(
+                tr("${fmtKg(top)}, Ziel: $short", "${fmtKg(top)}, goal: $short"),
+                tr("Erst wenn jeder Satz sein Ziel schafft, lohnt sich mehr Gewicht", "Go heavier once every set hits its goal"), top)
+        }
+    }
+    return if (reached) {
         Suggestion(
             tr("Heute ${fmtKg(next)}?", "Try ${fmtKg(next)} today?"),
             tr(

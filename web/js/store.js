@@ -4,6 +4,7 @@
 
 import { nowMs } from './core.js';
 import { RENAMED_EXERCISES, TEMPLATES } from './data.js';
+import { parseRepScheme, encodeScheme, pyramidOf, MAX_PYRAMID_SETS } from './repscheme.js';
 import { isLb, setWeightUnit,
   CustomMeta, catalogGroup, isCardio, setAppLanguage, appLanguage, tr, dayKey, SET_TYPES, setTypeOf, isWork,
   GROUP_KEYS, EQUIPMENT_KEYS, migrateArmGroup, validYear, validHeight,
@@ -247,6 +248,8 @@ class GymStore {
       links: names(o.links),
       // Pause pro Übung in Sekunden (wie Workout.rests, Roadmap 28): 0 = keine Pause
       rests: Object.fromEntries(Object.entries(intMap(o.rests)).filter(([, v]) => v >= 0 && v <= MAX_REST_SECONDS)),
+      // Wdh.-Schema pro Übung (wie Workout.reps, Roadmap 29): Ungültiges fällt weg
+      reps: Object.fromEntries(entries(o.reps).map(([k, v]) => [migrateName(k), v]).filter(([, v]) => parseRepScheme(v))),
     }));
     const s = obj(root.settings);
     this.weeklyGoal = num(s.weeklyGoal) ?? 3;
@@ -327,10 +330,12 @@ class GymStore {
       customEquipment: CustomMeta.equipment,
       customTimed: [...CustomMeta.timed],
       customMuscles: CustomMeta.muscles,
-      workouts: this.workouts.map(({ days, links, rests, ...w }) => {
+      workouts: this.workouts.map(({ days, links, rests, reps, ...w }) => {
         const l = (links ?? []).filter(e => w.exercises.includes(e));
         const r = Object.fromEntries(Object.entries(rests ?? {}).filter(([e]) => w.exercises.includes(e)));
-        return { ...w, ...(days?.length ? { days } : {}), ...(l.length ? { links: l } : {}), ...(Object.keys(r).length ? { rests: r } : {}) };
+        const rp = Object.fromEntries(Object.entries(reps ?? {}).filter(([e]) => w.exercises.includes(e)));
+        return { ...w, ...(days?.length ? { days } : {}), ...(l.length ? { links: l } : {}), ...(Object.keys(r).length ? { rests: r } : {}),
+          ...(Object.keys(rp).length ? { reps: rp } : {}) };
       }),
       sessions: this.sessions,
       weights: this.weights,
@@ -526,6 +531,7 @@ class GymStore {
       delete w.targets[name];
       if (w.links) w.links = w.links.filter(e => e !== name);
       if (w.rests) delete w.rests[name];
+      if (w.reps) delete w.reps[name];
     }
     this.#save();
   }
@@ -572,7 +578,25 @@ class GymStore {
   setTarget(workoutId, exercise, target) {
     const w = this.workout(workoutId);
     if (!w) return;
-    w.targets[exercise] = Math.min(20, Math.max(0, target));
+    const t = Math.min(20, Math.max(0, target));
+    w.targets[exercise] = t;
+    // Pyramide wächst/schrumpft mit (unter 2 Sätzen wird sie zum festen Schema mit der ersten Zahl), wie GymStore.kt
+    const p = parseRepScheme(w.reps?.[exercise]);
+    if (p?.kind === 'PYRAMID') {
+      w.reps[exercise] = t >= 2 ? encodeScheme({ kind: 'PYRAMID', values: pyramidOf(p.values, Math.min(t, MAX_PYRAMID_SETS)) }) : String(p.values[0]);
+    }
+    this.#save();
+  }
+
+  /** Wdh.-Schema setzen (null = keins); eine Pyramide legt die Ziel-Sätze fest (Roadmap 29) */
+  setRepScheme(workoutId, exercise, scheme) {
+    const w = this.workout(workoutId);
+    if (!w) return;
+    const r = { ...(w.reps ?? {}) };
+    if (scheme == null) delete r[exercise];
+    else r[exercise] = encodeScheme(scheme);
+    w.reps = r;
+    if (scheme?.kind === 'PYRAMID') w.targets[exercise] = scheme.values.length;
     this.#save();
   }
 

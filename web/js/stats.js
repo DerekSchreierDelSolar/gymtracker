@@ -4,6 +4,7 @@ import { nowMs } from './core.js';
 import { STRENGTH_MET, MINUTES_PER_SET } from './data.js';
 import { isDeload as cycleIsDeload } from './cycle.js';
 import { pauseWeeks } from './pause.js';
+import { repSchemeFor, schemeShort, schemeTop } from './repscheme.js';
 import { fmtKg, roundPlate, plateStep, isLb,
   isCardio, isTimed, profileComplete, dayKey, goalCompletion, cardioMet, tr, fmtW, fmtSeconds, equipmentOf, startOfWeek, addDays, isWork, isTop, setLabels,
 } from './core.js';
@@ -286,7 +287,17 @@ export function weeklyKcal(store, count) {
 
 // ---------- Progressions-Vorschlag (doppelte Progression) ----------
 
-export function progressionSuggestion(store, name, before) {
+/** Schema einer Übung ohne bekanntes Workout (Übungsdetails): aus dem zuletzt trainierten Workout, das eins hat (wie repSchemeOf) */
+export function repSchemeOf(store, exercise) {
+  const withScheme = store.workouts.filter(w => w.exercises.includes(exercise) && w.reps?.[exercise] != null);
+  if (!withScheme.length) return null;
+  const lastStart = new Map();
+  for (const t of allSessions(store)) lastStart.set(t.workoutId, Math.max(lastStart.get(t.workoutId) ?? 0, t.start));
+  const w = withScheme.reduce((a, b) => ((lastStart.get(b.id) ?? 0) > (lastStart.get(a.id) ?? 0) ? b : a));
+  return repSchemeFor(store, w, exercise);
+}
+
+export function progressionSuggestion(store, name, before, scheme = repSchemeOf(store, name)) {
   if (isCardio(store.groupOf(name))) return null;
   const prev = store.setsFor(name).filter(s => s.time < before && isTop(s)); // ohne Aufwärm-/Drop-Sätze
   if (!prev.length) return null;
@@ -325,10 +336,16 @@ export function progressionSuggestion(store, name, before) {
       weight: d,
     };
   }
+  // Ziel erreicht → mehr Gewicht. Ohne Schema: 2 Sätze mit 8+ Wdh.; mit Schema (Roadmap 29): fest = alle Sätze mit der Zahl,
+  // Bereich = alle mit der Obergrenze, Pyramide = jeder Satz (in Reihenfolge) mit seinem Ziel
+  const chrono = [...last].sort((a, b) => a.time - b.time);
+  const reached = !scheme ? atTop.length >= 2 && minReps >= 8
+    : scheme.kind === 'PYRAMID' ? chrono.length >= scheme.values.length && scheme.values.every((v, i) => chrono[i].reps >= v)
+      : atTop.length >= 2 && minReps >= schemeTop(scheme);
   // Wdh. in Reserve (effort.js): noch ≥ 3 im Tank → gleich mehr Gewicht, auch ohne 8+ Wdh. (wie Progression.kt)
   const rirs = atTop.map(s => s.rir).filter(r => r != null);
   const minRir = rirs.length ? Math.min(...rirs) : null;
-  if (minRir != null && minRir >= 3 && !(atTop.length >= 2 && minReps >= 8)) {
+  if (minRir != null && minRir >= 3 && !reached) {
     const n = minRir >= 4 ? '4+' : minRir;
     return {
       title: tr(`Heute ${fmtKg(next)}?`, `Try ${fmtKg(next)} today?`),
@@ -336,7 +353,44 @@ export function progressionSuggestion(store, name, before) {
       weight: next,
     };
   }
-  if (atTop.length >= 2 && minReps >= 8) {
+  if (scheme) {
+    const short = schemeShort(scheme), lo = scheme.values[0], hi = schemeTop(scheme);
+    if (reached) {
+      return {
+        title: tr(`Heute ${fmtKg(next)}?`, `Try ${fmtKg(next)} today?`),
+        reason: scheme.kind === 'FIXED'
+          ? tr(`Letztes Mal alle Sätze mit ${fmtKg(top)} und mind. ${hi} Wdh. – Zeit für mehr Gewicht`,
+            `Last time all sets at ${fmtKg(top)} with at least ${hi} reps – time to go heavier`)
+          : scheme.kind === 'RANGE'
+            ? tr(`Letztes Mal ${atTop.length} Sätze mit ${fmtKg(top)} und mind. ${hi} Wdh. (Bereich ${short}) – mehr Gewicht, wieder ab ${lo} Wdh.`,
+              `Last time ${atTop.length} sets at ${fmtKg(top)} with at least ${hi} reps (range ${short}) – go heavier, back to ${lo} reps`)
+            : tr(`Letztes Mal alle Pyramiden-Sätze (${short}) geschafft – Zeit für mehr Gewicht`,
+              `Last time you completed every pyramid set (${short}) – time to go heavier`),
+        weight: next,
+      };
+    }
+    if (scheme.kind === 'FIXED') {
+      return {
+        title: tr(`${fmtKg(top)}, Ziel: ${hi} Wdh.`, `${fmtKg(top)}, goal: ${hi} reps`),
+        reason: tr(`Erst wenn alle Sätze ${hi} Wdh. schaffen, lohnt sich mehr Gewicht`, `Go heavier once all sets hit ${hi} reps`),
+        weight: top,
+      };
+    }
+    if (scheme.kind === 'RANGE') {
+      const goal = Math.min(hi, Math.max(lo, maxReps + 1));
+      return {
+        title: tr(`${fmtKg(top)}, Ziel: ${goal}+ Wdh.`, `${fmtKg(top)}, goal: ${goal}+ reps`),
+        reason: tr(`Bei ${hi} Wdh. in allen Sätzen lohnt sich mehr Gewicht (Bereich ${short})`, `Go heavier once all sets hit ${hi} reps (range ${short})`),
+        weight: top,
+      };
+    }
+    return {
+      title: tr(`${fmtKg(top)}, Ziel: ${short}`, `${fmtKg(top)}, goal: ${short}`),
+      reason: tr('Erst wenn jeder Satz sein Ziel schafft, lohnt sich mehr Gewicht', 'Go heavier once every set hits its goal'),
+      weight: top,
+    };
+  }
+  if (reached) {
     return {
       title: tr(`Heute ${fmtKg(next)}?`, `Try ${fmtKg(next)} today?`),
       reason: tr(

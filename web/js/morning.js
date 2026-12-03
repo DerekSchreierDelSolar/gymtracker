@@ -4,6 +4,7 @@
 import { store } from './store.js';
 import { fmtKg, fmtWU, tr, exName, fmtSeconds, isTimed, isCardio, isTop, dayKey, startOfToday } from './core.js';
 import { progressionSuggestion } from './stats.js';
+import { repSchemeFor } from './repscheme.js';
 import { goalProgress } from './goals.js';
 
 /** Vorfreude-Satz für ein Workout (Ziel-Übungen zuerst, Vorschlag aus progressionSuggestion); null = keine Übung mit Verlauf. */
@@ -14,7 +15,7 @@ export function anticipation(w, today = true) {
   const order = w.exercises.map((e, i) => [e, i]).sort((a, b) => (goalEx.has(b[0]) - goalEx.has(a[0])) || a[1] - b[1]).map(x => x[0]);
   for (const ex of order) {
     if (isCardio(store.groupOf(ex))) continue;
-    const s = progressionSuggestion(store, ex, dayStart);
+    const s = progressionSuggestion(store, ex, dayStart, repSchemeFor(store, w, ex));
     if (!s) continue;
     const last = store.setsFor(ex).filter(x => x.time < dayStart && isTop(x));
     const day = dayKey(last[0].time);

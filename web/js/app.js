@@ -228,6 +228,8 @@ function sessionWorkout(w, swaps = {}, deload = isDeload()) {
     links: (w.links ?? []).map(e => swaps[e] ?? e),
     // Pause pro Übung (Roadmap 28): die Alternative bekommt die Pause des Originals
     rests: Object.fromEntries(Object.entries(w.rests ?? {}).map(([k, v]) => [swaps[k] ?? k, v])),
+    // Wdh.-Schema (Roadmap 29) ebenso
+    reps: Object.fromEntries(Object.entries(w.reps ?? {}).map(([k, v]) => [swaps[k] ?? k, v])),
   };
 }
 

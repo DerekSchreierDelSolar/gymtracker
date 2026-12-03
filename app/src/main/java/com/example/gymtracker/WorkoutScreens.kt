@@ -1,6 +1,8 @@
 package com.example.gymtracker
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -745,8 +747,9 @@ fun WorkoutExerciseRow(
         onDismissRequest = { editTarget = false },
         title = { Text(exName(name)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 TargetStepper(target, group, onChange = { store.setTarget(workout.id, name, it) })
+                RepSchemeEditor(store, workout, name) // Wdh.-Schema (Roadmap 29)
                 RestStepper(store, workout, name) // Pause pro Übung (Roadmap 28)
             }
         },
@@ -788,7 +791,8 @@ fun WorkoutExerciseRow(
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 ) {
                     Text(
-                        tr("Ziel: ", "Goal: ") + (if (target == 0) "–" else targetLabel(target, group)) +
+                        tr("Ziel: ", "Goal: ") + (store.repSchemeFor(workout, name)?.let { schemeLabel(it, target) }
+                            ?: if (target == 0) "–" else targetLabel(target, group)) +
                             // eigene Pause (Roadmap 28) nur anzeigen, wenn sie vom Standard abweicht
                             (workout.rests[name]?.let { " · ⏱ " + restLabel(it) } ?: "") + " ✎",
                         style = MaterialTheme.typography.labelMedium,
@@ -1068,6 +1072,8 @@ fun WorkoutExercisePage(store: GymStore, workout: Workout, name: String, onBack:
                     Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp)) {
                         if (added) {
                             TargetStepper(target, group, onChange = { store.setTarget(workout.id, name, it) })
+                            Spacer(Modifier.height(8.dp))
+                            RepSchemeEditor(store, workout, name)
                             Spacer(Modifier.height(8.dp))
                             RestStepper(store, workout, name)
                             TextButton(

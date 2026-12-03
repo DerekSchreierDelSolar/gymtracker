@@ -182,7 +182,9 @@ data class Workout(
     /** Supersätze: Übungen, die mit der NÄCHSTEN in der Liste verbunden sind (Supersets.kt). JSON "links" nur wenn nicht leer. */
     val links: Set<String> = emptySet(),
     /** Pause pro Übung in Sekunden (0 = keine Pause, Roadmap 28/81); fehlt ein Eintrag, gilt store.restSeconds. JSON "rests" nur wenn nicht leer. */
-    val rests: Map<String, Int> = emptyMap()
+    val rests: Map<String, Int> = emptyMap(),
+    /** Wdh.-Schema pro Übung (Roadmap 29, RepScheme.kt): „5“, „8-12“ oder „12,10,8“. JSON "reps" nur wenn nicht leer. */
+    val reps: Map<String, String> = emptyMap()
 )
 
 /**
@@ -311,6 +313,11 @@ data class HeartRate(
 fun JSONObject?.toIntMap(): Map<String, Int> {
     if (this == null) return emptyMap()
     return keys().asSequence().associateWith { optInt(it, 1) }
+}
+
+fun JSONObject?.toStringMap(): Map<String, String> {
+    if (this == null) return emptyMap()
+    return keys().asSequence().associateWith { optString(it, "") }
 }
 
 fun Map<String, Int>.toJson(): JSONObject = JSONObject().also { o -> forEach { (k, v) -> o.put(k, v) } }

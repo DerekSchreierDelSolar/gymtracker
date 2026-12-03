@@ -123,7 +123,7 @@ Offene Fragen vor Paket 2: 28 – Übungs-Pause nur im Workout oder auch im frei
     Daten: `Workout.rests: Map<String, Int>` (Sekunden), JSON `rests` nur wenn nicht leer (wie `targets`); in `sessionWorkout` beim Tausch mitnehmen.
     UI: in der Workout-Liste neben der Ziel-Pille (`TargetStepper`) bzw. in `WorkoutExercisePage`; im Training nutzt der Pausen-Kreis den Übungswert.
     Zusammen mit 81 („Keine Pause“ = 0). Offen: auch pro Übung global (ohne Workout), z. B. für freies Training?
-29. **Satzschema / Wdh.-Ziel pro Übung.** Heute: nur Ziel-Sätze (`Workout.targets`, 0 = optional); das Wdh.-Ziel im Training (`repsGoal`,
+29. ✅ (umgesetzt 03.12.2026, RepScheme.kt / repscheme.js: drei Arten Fest „5“ / Bereich „8-12“ / Pyramide „12,10,8“, kein Gewicht je Satz (→ 76), Pyramide legt die Ziel-Sätze fest, keine Schemata in Vorlagen, nicht im freien Training, nicht für Cardio/Zeitübungen; 💡: mehr Gewicht erst, wenn alle Sätze die Zahl bzw. Obergrenze schaffen, bei der Pyramide jeder Satz sein Ziel) **Satzschema / Wdh.-Ziel pro Übung.** Heute: nur Ziel-Sätze (`Workout.targets`, 0 = optional); das Wdh.-Ziel im Training (`repsGoal`,
     TrainingScreen.kt) wird aus dem Verlauf geschätzt. Neu: je Übung im Workout optional Wdh.-Bereich (z. B. 8–12) oder Pyramide
     (Wdh. je Satz, z. B. 12/10/8). Daten z. B. `Workout.reps: Map<String, String>` („8-12“ bzw. „12,10,8“), JSON `reps` nur wenn nicht leer.
     Nutzen: `repsGoal` nimmt dann das Ziel statt der Schätzung; `progressionSuggestion` (Progression.kt, doppelte Progression) nutzt den Bereich;

@@ -436,7 +436,7 @@ fun TrainingExercisePage(
 
         // Drei Kreise: Wiederholungs-Ziel · Pause · Sätze dieser Übung
         item {
-            val goal = repsGoal(store, name, start)
+            val goal = repsGoal(store, name, start, store.repSchemeFor(workout, name), todayWork)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Top) {
                 CircleStat(
                     progress = 1f,
@@ -509,7 +509,15 @@ fun trainingChipLabel(name: String, count: Int, goal: Int, done: Boolean): Strin
  * Kraft: wie der 💡-Vorschlag (doppelte Progression) – nach einer Gewichtserhöhung 8, sonst bisher max. + 1.
  * Zeitübung: längste Zeit + 10 s. Cardio: Minuten vom letzten Mal.
  */
-fun repsGoal(store: GymStore, name: String, before: Long): Pair<String, String>? {
+fun repsGoal(store: GymStore, name: String, before: Long, scheme: RepScheme? = null, done: Int = 0): Pair<String, String>? {
+    // Wdh.-Schema aus dem Workout (Roadmap 29) statt Schätzung; Pyramide = Ziel des aktuellen Satzes
+    if (scheme != null) return when (scheme.kind) {
+        RepKind.PYRAMID -> {
+            val n = done.coerceAtMost(scheme.values.size - 1) + 1
+            "${scheme.repsFor(done)}" to tr("Wdh. · Satz $n", "Reps · set $n")
+        }
+        else -> scheme.short to tr("Wdh.-Ziel", "Rep goal")
+    }
     val prev = store.setsFor(name).filter { it.time < before && it.isTop } // ohne Aufwärm-/Drop-Sätze
     val lastDay = prev.firstOrNull()?.let { dayKey(it.time) } ?: return null
     val last = prev.filter { dayKey(it.time) == lastDay }
