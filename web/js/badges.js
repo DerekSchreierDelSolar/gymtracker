@@ -4,6 +4,7 @@
 import { store } from './store.js';
 import { tr, fmtDate, isTimed, isCardio, isWork, dayKey, startOfWeek, addDays } from './core.js';
 import { allSessions, recordEvents, weekdayOf, streakFrom } from './stats.js';
+import { pauseWeeks } from './pause.js';
 import { goalProgress } from './goals.js';
 import { h, dialog } from './ui.js';
 import { openDialog, closeDialog } from './nav.js';
@@ -55,8 +56,9 @@ function computeEarnedBadges() {
   for (const t of sessions) { const w = startOfWeek(t.start); if (!byWeek.has(w)) byWeek.set(w, []); byWeek.get(w).push(t); }
   const weeks = [...byWeek.keys()].sort((a, b) => a - b);
   const weekSet = new Set(weeks);
+  const paused = pauseWeeks(store); // Pause-Modus (pause.js)
   for (const w of weeks) {
-    const run = streakFrom(weekSet, w).weeks; // mit Joker (stats.js)
+    const run = streakFrom(weekSet, w, paused).weeks; // mit Joker (stats.js), Pausen-Wochen überbrückt
     if (run >= 4) earn('streak4', byWeek.get(w)[0].start);
     if (run >= 12) earn('streak12', byWeek.get(w)[0].start);
   }

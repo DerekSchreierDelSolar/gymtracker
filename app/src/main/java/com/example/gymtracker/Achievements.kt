@@ -200,7 +200,7 @@ fun achievements(store: GymStore, t: TrainingSession, stats: SessionStats = sess
 
     // 10. Serie: erstes Training der Woche verlängert die Serie (Wochen in Folge mit Training)
     if (pos == 1) {
-        val s = streakFrom(all.filter { it.start <= t.end }.map { startOfWeek(it.start) }.toSet(), weekStart)
+        val s = streakFrom(all.filter { it.start <= t.end }.map { startOfWeek(it.start) }.toSet(), weekStart, pauseWeeks(store))
         val n = s.weeks
         if (n >= 2) out += Achievement(AchievementKind.STREAK, tr("$n Wochen in Folge", "$n weeks in a row"),
             if (s.jokers > 0) tr("Deine Serie läuft weiter – der Joker hat sie gerettet 🃏", "Your streak continues – saved by a joker 🃏")

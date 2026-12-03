@@ -81,7 +81,7 @@ fun quoteFor(store: GymStore, t: TrainingSession, wins: List<Achievement>, stats
         stats.sets <= 6 || minutes < 20 -> QuoteMood.SHORT
         else -> QuoteMood.NORMAL
     }
-    val n = streakFrom(allSessions(store).filter { it.start <= t.end }.map { startOfWeek(it.start) }.toSet(), startOfWeek(t.start)).weeks
+    val n = streakFrom(allSessions(store).filter { it.start <= t.end }.map { startOfWeek(it.start) }.toSet(), startOfWeek(t.start), pauseWeeks(store)).weeks
     // „{n} Wochen am Stück“ nur, wenn es wirklich eine Serie gibt
     val hasRecord = wins.any { it.kind == AchievementKind.RECORD }
     // „Wochenziel geschafft!“ nur, wenn das Wochenziel mit diesem Training wirklich erreicht wurde (nicht bei bloßer Serie)

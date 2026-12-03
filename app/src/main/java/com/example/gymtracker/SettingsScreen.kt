@@ -118,6 +118,7 @@ private fun SettingsOverview(store: GymStore, backup: BackupActions, onPage: (Se
         NavRow("🔔", SettingsPage.REMINDER.title(),
             if (Reminder.enabled(context)) tr("An · ", "On · ") + "%02d:%02d".format(minutes / 60, minutes % 60) else off
         ) { onPage(SettingsPage.REMINDER) }
+        PauseRow(store) // Pause-Modus (Pause.kt)
     }
 
     SettingsGroup(tr("Verbindungen & Daten", "Connections & data")) {

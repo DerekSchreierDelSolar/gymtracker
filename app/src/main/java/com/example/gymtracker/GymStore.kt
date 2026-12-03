@@ -62,6 +62,8 @@ class GymStore(context: Context) {
         private set
     /** Langfristige Ziele (Goals.kt), Reihenfolge = Anlegen. Vor init { load() }! */
     val goals = mutableStateListOf<Goal>()
+    /** Pausen (Urlaub/krank, Pause.kt), älteste zuerst; to = null = läuft noch. JSON `pauses` nur wenn nicht leer. Vor init { load() }! */
+    val pauses = mutableStateListOf<Pause>()
     /** Lieblingsübungen (★, in Listen zuerst), Reihenfolge = Markieren. JSON `favorites` nur wenn nicht leer. Vor init { load() }! */
     val favorites = mutableStateListOf<String>()
     /** Notizen pro Übung und Tag: "Übung|Tag" (Tag = dayKey) → Text. Vor init { load() }! */
@@ -221,7 +223,7 @@ class GymStore(context: Context) {
 
     private fun clearAll() {
         changed()
-        exercises.clear(); sets.clear(); groups.clear(); workouts.clear(); sessions.clear(); weights.clear(); notes.clear(); goals.clear(); measures.clear(); favorites.clear()
+        exercises.clear(); sets.clear(); groups.clear(); workouts.clear(); sessions.clear(); weights.clear(); notes.clear(); goals.clear(); measures.clear(); favorites.clear(); pauses.clear()
         CustomMeta.equipment.clear(); CustomMeta.timed.clear(); CustomMeta.muscles.clear()
         profile = Profile()
         cycle = null
@@ -285,6 +287,17 @@ class GymStore(context: Context) {
                 if (c.has("start") && w in 2..8) TrainingCycle(c.getLong("start"), w) else null
             }
             // Ziele: unbekannter Typ, fehlende Übung oder Zielwert ≤ 0 → überspringen
+            // Pausen: ohne Beginn oder Ende vor Beginn → überspringen; nur die letzte darf noch laufen
+            val pa = root.optJSONArray("pauses") ?: JSONArray()
+            for (i in 0 until pa.length()) {
+                val o = pa.optJSONObject(i) ?: continue
+                val from = o.optLong("from", 0L)
+                val to = if (o.has("to")) o.optLong("to", 0L) else null
+                if (from <= 0 || (to != null && to < from)) continue
+                pauses.add(Pause(from, to))
+            }
+            pauses.sortBy { it.from }
+            pauses.dropLast(1).forEachIndexed { i, p -> if (p.to == null) pauses[i] = p.copy(to = pauses[i + 1].from) }
             val go = root.optJSONArray("goals") ?: JSONArray()
             for (i in 0 until go.length()) {
                 val o = go.optJSONObject(i) ?: continue
@@ -453,6 +466,9 @@ class GymStore(context: Context) {
         })
         cycle?.let { root.put("cycle", JSONObject().put("start", it.start).put("weeks", it.weeks)) }
         if (favorites.isNotEmpty()) root.put("favorites", JSONArray(favorites.toList()))
+        if (pauses.isNotEmpty()) root.put("pauses", JSONArray().also { arr ->
+            pauses.forEach { p -> arr.put(JSONObject().put("from", p.from).apply { p.to?.let { put("to", it) } }) }
+        })
         if (goals.isNotEmpty()) root.put("goals", JSONArray().also { arr ->
             goals.forEach { g ->
                 arr.put(JSONObject().put("id", g.id).put("type", g.type.name).apply { g.exercise?.let { put("exercise", it) } }
@@ -746,6 +762,7 @@ class GymStore(context: Context) {
         val now = nowMs()
         val s = GymSet(now, exercise, weight, reps, now, type)
         sets.add(s)
+        closePause(now) // trainiert → Pause vorbei
         save()
         return s
     }
@@ -801,12 +818,34 @@ class GymStore(context: Context) {
             targets = workout.exercises.associateWith { targetFor(workout, it) }
         )
         sessions.add(t)
+        closePause(end)
         save()
         onTrainingFinished?.invoke()
         return t
     }
 
     fun session(id: Long): TrainingSession? = sessions.firstOrNull { it.id == id }
+
+    // ----- Pause-Modus (Pause.kt) -----
+
+    fun startPause() {
+        if (isPaused) return
+        pauses.add(Pause(nowMs()))
+        save()
+    }
+
+    fun endPause() {
+        if (closePause(nowMs())) save()
+    }
+
+    /** Laufende Pause beenden (ohne save); versehentlich nur kurz eingeschaltet (< 10 min) → ganz verwerfen. */
+    private fun closePause(at: Long): Boolean {
+        val i = pauses.indexOfLast { it.to == null }
+        if (i < 0) return false
+        val p = pauses[i]
+        if (at - p.from < 10 * 60_000L) pauses.removeAt(i) else pauses[i] = p.copy(to = at.coerceAtLeast(p.from))
+        return true
+    }
 
     /** Puls zu einem Training speichern (aus Health Connect). */
     fun setHeartRate(id: Long, hr: HeartRate) {

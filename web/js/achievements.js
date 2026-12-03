@@ -5,6 +5,7 @@
 import { store } from './store.js';
 import { fmtKg, fmtVol, tr, exName, fmtW, fmtDate, fmtVolume, plural, isTimed, isCardio, isTop, isWork, startOfWeek, addDays, groupLabel } from './core.js';
 import { allSessions, sessionStats, streakFrom } from './stats.js';
+import { pauseWeeks } from './pause.js';
 import { goalProgress, goalTitle, fmtAmount } from './goals.js';
 import { levelUpIn, levelTitle, nextTitleLevel } from './levels.js';
 import { badgesIn } from './badges.js';
@@ -179,7 +180,7 @@ export function achievements(t, stats = sessionStats(store, t)) {
 
   // 10. Serie: erstes Training der Woche verlängert die Serie (Wochen in Folge mit Training)
   if (pos === 1) {
-    const s = streakFrom(new Set(all.filter(x => x.start <= t.end).map(x => startOfWeek(x.start))), weekStart); // mit Joker
+    const s = streakFrom(new Set(all.filter(x => x.start <= t.end).map(x => startOfWeek(x.start))), weekStart, pauseWeeks(store)); // mit Joker
     const n = s.weeks;
     if (n >= 2) {
       out.push(item('STREAK', tr(`${n} Wochen in Folge`, `${n} weeks in a row`), s.jokers > 0

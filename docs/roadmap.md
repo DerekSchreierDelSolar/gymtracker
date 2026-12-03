@@ -110,8 +110,7 @@ CLAUDE.md nachziehen; Punkt hier abhaken (✅ + Datum). **„Offen:“** = vor d
 4. **Danach, erst Fragen klären:** **29** Satzschema (dann 35, 76, 91), **70 → 41 → 86** Startseite aus Bausteinen/anpassen/anheften,
    **47 + 71** Bericht teilen (nur bei Bedarf), Inhaltsarbeit **43, 44, 95** (fachlich gegenlesen lassen), **84** Kennzahlen erklärbar, **75** Eingabe-Hinweis.
 5. **Zurückgestellt:** 49–51 (3D), 77, 69, 98 (erst mit Play Store); 38, 72, 87 und 22 überschneiden sich mit Vorhandenem (Favoriten).
-Offene Fragen vor Paket 1/2: 88 – Pause endet automatisch beim ersten Training (Vorschlag ja)? Wochenziel-Karte in der Pause sichtbar?
-28 – Übungs-Pause nur im Workout oder auch im freien Training? 78 – Countdown 3 s okay?
+Offene Fragen vor Paket 2: 28 – Übungs-Pause nur im Workout oder auch im freien Training? 78 – Countdown 3 s okay?
 
 #### Training
 28. **Pause pro Übung.** Heute gibt es nur die globale Standard-Pause `store.restSeconds` (Einstellungen → Pausen-Timer, `RestSettings`;
@@ -331,7 +330,7 @@ nichts davon übernehmbar oder verlinkbar.)
     einsortierbar. Übung löschen → aus Liste entfernen; Umbenennen über `migrateName`.
 87. **Muskelauswertung**: in `MuscleHeatCard` (BodyMap.kt; Web `bodymap.js`/home.js) Umschalter „Figur / Liste“ (Liste = Muskeln mit Prozentbalken,
     sortiert) + Schalter „Muskelnamen anzeigen“ (Beschriftung an der Figur). Offen: ob die vorhandene aufklappbare „Sätze pro Muskelgruppe“ reicht.
-88. **Pause-Modus (Urlaub/krank)**: Schalter in Einstellungen → Training (und im Wochenziel-Dialog): „Ich pausiere gerade“. Daten: JSON
+88. ✅ (03.12.2026, Pause.kt / pause.js; entschieden: endet automatisch mit dem nächsten Satz/Training oder „Weiter trainieren“, kein Enddatum, keine Höchstdauer, Wochenziel-Karte zeigt „⏸ Pause · Deine Serie von N Wochen ist sicher“, eine Woche zählt als Pausen-Woche, wenn an einem Tag die Pause lief; < 10 min an = wird verworfen) **Pause-Modus (Urlaub/krank)**: Schalter in Einstellungen → Training (und im Wochenziel-Dialog): „Ich pausiere gerade“. Daten: JSON
     `pauses` = [{ from, to? }] (to fehlt = läuft noch), damit es rückwirkend gilt. Wirkung: keine Trainings-Erinnerung (`Reminder`, Plan.kt),
     Wochen in Pausen zählen in `streakFrom` (DashboardTab.kt / stats.js) wie Joker-Wochen (Serie bricht nicht, wächst aber nicht),
     Wochenziel-Quote in `identityLines` und Meilensteine ignorieren diese Wochen, kein „verpasst“-Ring im Kalender. Abzeichen/Wrapped prüfen.

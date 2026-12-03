@@ -59,9 +59,10 @@ private fun monthOf(t: Long): Int = nowCal().apply { timeInMillis = t }.let { it
 /**
  * Serie ab Woche `from` rückwärts (Roadmap Schritt 8, „Serie ohne Angst“). Joker: pro Kalendermonat (des Wochen-Montags)
  * überbrückt eine Woche ohne Training die Serie, wenn die Woche davor trainiert wurde – also nur einzelne Lücken.
- * Joker-Wochen zählen mit. Web: streakFrom in stats.js.
+ * Joker-Wochen zählen mit. Pausen-Wochen (`paused`, Pause.kt) ohne Training werden übersprungen: Serie bricht nicht, wächst nicht.
+ * Web: streakFrom in stats.js.
  */
-fun streakFrom(weeks: Set<Long>, from: Long): Streak {
+fun streakFrom(weeks: Set<Long>, from: Long, paused: Set<Long> = emptySet()): Streak {
     var w = from
     var n = 0
     var jokers = 0
@@ -69,6 +70,7 @@ fun streakFrom(weeks: Set<Long>, from: Long): Streak {
     val used = mutableSetOf<Int>()
     while (true) {
         if (w in weeks) n++
+        else if (w in paused) Unit // Pause (Urlaub/krank): weder zählen noch abbrechen
         else if (monthOf(w) !in used && previousWeek(w) in weeks) { used += monthOf(w); jokers++; n++; if (last == null) last = w }
         else break
         w = previousWeek(w)
@@ -81,7 +83,7 @@ fun weekStreakInfo(store: GymStore): Streak {
     val weeks = allSessions(store).map { startOfWeek(it.start) }.toSet()
     var w = startOfWeek()
     if (w !in weeks) w = previousWeek(w)
-    return streakFrom(weeks, w)
+    return streakFrom(weeks, w, pauseWeeks(store))
 }
 
 fun weekStreak(store: GymStore): Int = weekStreakInfo(store).weeks
@@ -133,6 +135,7 @@ fun DashboardTab(
     // Joker in den letzten 2 Wochen eingesetzt → in der Karte erwähnen
     val jokerRecent = streakInfo.lastJoker?.let { it >= previousWeek(previousWeek(weekStart)) } == true
     val goal = store.weeklyGoal
+    val pause = store.activePause // Pause-Modus (Pause.kt)
     var editGoal by remember { mutableStateOf(false) }
     // Zeitraum für „Trainierte Muskeln“ und „Sätze pro Muskelgruppe“
     var period by rememberSaveable { mutableStateOf(StatPeriod.WEEK) }
@@ -165,6 +168,19 @@ fun DashboardTab(
                     Column(Modifier.weight(1f)) {
                         Text(tr("Wochenziel", "Weekly goal"), style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (pause != null) {
+                            // Pause-Modus: statt „0 von 3“ beruhigen – die Serie ist sicher
+                            Text(tr("⏸ Pause", "⏸ On a break"), style = MaterialTheme.typography.titleLarge)
+                            Text(
+                                if (streak > 0) "🔥 " + plural(streak, tr("Woche", "week"), tr("Wochen", "weeks")).let { tr("Deine Serie von $it ist sicher", "Your streak of $it is safe") }
+                                else tr("Erhol dich gut!", "Rest well!"),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            Text(pauseSince(pause), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            TextButton(onClick = { store.endPause() }, contentPadding = PaddingValues(horizontal = 0.dp)) {
+                                Text(tr("Weiter trainieren", "Back to training"))
+                            }
+                        } else {
                         Text(
                             // Ziel erreicht/übertroffen → nicht „5 von 3“, sondern „5 Trainings ✓“ (Ziel steht darunter)
                             if (weekSessions.size >= goal) plural(weekSessions.size, tr("Training", "workout"), tr("Trainings", "workouts")) + " ✓"
@@ -184,6 +200,7 @@ fun DashboardTab(
                             else tr("Tippen, um das Ziel zu ändern", "Tap to change goal"),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                 }
                 // Kennzahlen dieser Woche (früher eigene Kachel „Diese Woche“)
@@ -302,6 +319,13 @@ fun DashboardTab(
                     Text(
                         tr("🔥 Serie = Wochen in Folge mit mindestens einem Training. 🃏 Ein Joker pro Monat überbrückt eine Woche Pause (Urlaub, krank) – die Serie bleibt.",
                             "🔥 Streak = weeks in a row with at least one workout. 🃏 One joker per month bridges a week off (holiday, sick) – the streak stays."),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    PauseSwitch(store)
+                    Text(
+                        tr("⏸ Für längere Auszeiten: Die Serie bleibt stehen, Erinnerungen und „verpasst“ ruhen. Endet automatisch mit dem nächsten Training.",
+                            "⏸ For longer time off: your streak is frozen, reminders and \"missed\" marks pause. Ends automatically with your next workout."),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }

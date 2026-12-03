@@ -5,6 +5,7 @@ import { nowMs } from './core.js';
 import { store } from './store.js';
 import { wUnit, toUnit, isLb, toBig, bigUnit, tr, exName, fmtW, plural, isTimed, isCardio, isTop, isWork, startOfWeek, addDays } from './core.js';
 import { allSessions, streakFrom } from './stats.js';
+import { pauseWeeks } from './pause.js';
 import { goalProgress, fmtAmount } from './goals.js';
 import { h } from './ui.js';
 
@@ -79,13 +80,15 @@ export function nextMilestones(limit = 3) {
   // Wochenziel: nur wenn genau noch eins fehlt
   const week = startOfWeek();
   const thisWeek = sessions.filter(t => t.start >= week).length;
-  if (store.weeklyGoal - thisWeek === 1) {
+  // im Pause-Modus (pause.js) keine Wochenziel-/Serien-Anstöße
+  const paused = store.isPaused;
+  if (!paused && store.weeklyGoal - thisWeek === 1) {
     out.push({ emoji: '✅', title: tr('Noch 1 Training bis zum Wochenziel', '1 workout to your weekly goal'), detail: null, fraction: thisWeek / store.weeklyGoal });
   }
 
   // Serie: diese Woche noch nicht trainiert, aber letzte Woche → mit einem Training wächst die Serie
-  if (thisWeek === 0) {
-    const n = streakFrom(new Set(sessions.map(t => startOfWeek(t.start))), prevWeek(week)).weeks; // mit Joker
+  if (thisWeek === 0 && !paused) {
+    const n = streakFrom(new Set(sessions.map(t => startOfWeek(t.start))), prevWeek(week), pauseWeeks(store)).weeks; // mit Joker
     if (n >= 1) out.push({ emoji: '🔥', title: tr(`Ein Training diese Woche → ${n + 1} Wochen in Folge`, `One workout this week → ${n + 1} weeks in a row`), detail: null, fraction: 0.9 });
   }
 

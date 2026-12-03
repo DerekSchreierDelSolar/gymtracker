@@ -3,6 +3,7 @@
 import { nowMs } from './core.js';
 import { STRENGTH_MET, MINUTES_PER_SET } from './data.js';
 import { isDeload as cycleIsDeload } from './cycle.js';
+import { pauseWeeks } from './pause.js';
 import { fmtKg, roundPlate, plateStep, isLb,
   isCardio, isTimed, profileComplete, dayKey, goalCompletion, cardioMet, tr, fmtW, fmtSeconds, equipmentOf, startOfWeek, addDays, isWork, isTop, setLabels,
 } from './core.js';
@@ -204,13 +205,14 @@ export function planPick(store) {
  * ein Joker eine Woche ohne Training, wenn die Woche davor trainiert wurde. Joker-Wochen zählen mit.
  * → { weeks, jokers, lastJoker }
  */
-export function streakFrom(weeks, from) {
+export function streakFrom(weeks, from, paused = new Set()) {
   const prevWeek = w => startOfWeek(addDays(w, -7));
   const monthOf = w => { const d = new Date(w); return d.getFullYear() * 12 + d.getMonth(); };
   const used = new Set();
   let w = from, n = 0, jokers = 0, lastJoker = null;
   for (;;) {
     if (weeks.has(w)) n++;
+    else if (paused.has(w)) { /* Pause (Urlaub/krank, pause.js): weder zählen noch abbrechen */ }
     else if (!used.has(monthOf(w)) && weeks.has(prevWeek(w))) { used.add(monthOf(w)); jokers++; n++; lastJoker ??= w; }
     else break;
     w = prevWeek(w);
@@ -223,7 +225,7 @@ export function weekStreakInfo(store) {
   const weeks = new Set(allSessions(store).map(t => startOfWeek(t.start)));
   let w = startOfWeek();
   if (!weeks.has(w)) w = startOfWeek(addDays(w, -7));
-  return streakFrom(weeks, w);
+  return streakFrom(weeks, w, pauseWeeks(store));
 }
 
 export const weekStreak = store => weekStreakInfo(store).weeks;

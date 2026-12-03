@@ -66,7 +66,8 @@ fun yearReview(store: GymStore, year: Int): YearReview {
 
     // Längste Serie innerhalb des Jahres (mit Joker)
     val weeks = sessions.map { startOfWeek(it.start) }.toSet()
-    val longest = weeks.maxOfOrNull { streakFrom(weeks, it).weeks } ?: 0
+    val paused = pauseWeeks(store)
+    val longest = weeks.maxOfOrNull { streakFrom(weeks, it, paused).weeks } ?: 0
 
     val earned = earnedBadges(store)
     return YearReview(

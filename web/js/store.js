@@ -114,6 +114,7 @@ class GymStore {
   meals = [];            // Mahlzeit-Vorlagen { id, name, items: [{ food, grams }] }
   foodLog = [];          // Tagebuch { id, time, slot, name, kcal, protein, food?, grams?, meal?, factor? }, älteste zuerst
   nutritionGoal = { kcal: 0, protein: 0 }; // Tagesziele (0 = keins), JSON settings.kcalGoal/proteinGoal
+  pauses = [];           // Pause-Modus (pause.js) [{ from, to? }], älteste zuerst, to fehlt = läuft noch – wie GymStore.pauses
   favorites = [];        // Lieblingsübungen (★, in Listen zuerst) – wie GymStore.favorites (JSON `favorites` nur wenn nicht leer)
   #listeners = new Set();
 
@@ -278,6 +279,11 @@ class GymStore {
       target: o.target, start: num(o.start) ?? 0, created: num(o.created) ?? 0,
     }));
 
+    // Pausen: ohne Beginn oder Ende vor Beginn → überspringen; nur die letzte darf noch laufen (wie GymStore.kt)
+    this.pauses = objs(root.pauses).filter(o => num(o.from) > 0 && (o.to == null || num(o.to) >= o.from))
+      .map(o => (o.to != null ? { from: o.from, to: o.to } : { from: o.from })).sort((a, b) => a.from - b.from);
+    this.pauses.slice(0, -1).forEach((p, i) => { if (p.to == null) p.to = this.pauses[i + 1].from; });
+
     this.weights = objs(root.weights).filter(o => num(o.time) != null && num(o.kg) != null)
       .map(o => ({ time: o.time, kg: o.kg })).sort((a, b) => a.time - b.time);
     for (const [ex, days] of entries(root.notes)) {
@@ -332,6 +338,7 @@ class GymStore {
       ...(this.favorites.length ? { favorites: this.favorites } : {}),
       ...(this.goals.length ? { goals: this.goals } : {}),
       ...(this.cycle ? { cycle: this.cycle } : {}),
+      ...(this.pauses.length ? { pauses: this.pauses } : {}),
       ...(this.measures.length ? { measures: this.measures } : {}),
       ...(this.foods.length ? { foods: this.foods } : {}),
       ...(this.meals.length ? { meals: this.meals } : {}),
@@ -380,6 +387,7 @@ class GymStore {
     this.goals = [];
     this.favorites = [];
     this.cycle = null;
+    this.pauses = [];
     this.measures = [];
     this.foods = []; this.meals = []; this.foodLog = [];
     this.nutritionGoal = { kcal: 0, protein: 0 };
@@ -628,6 +636,7 @@ class GymStore {
     while (this.sets.some(s => s.id === now)) now++;
     const s = { id: now, exercise, weight, reps, time: now, ...(type !== 'NORMAL' ? { type } : {}) };
     this.sets.push(s);
+    this.#closePause(now); // trainiert → Pause vorbei
     this.#save();
     return s;
   }
@@ -682,6 +691,7 @@ class GymStore {
       targets: Object.fromEntries(workout.exercises.map(e => [e, this.targetFor(workout, e)])),
     };
     this.sessions.push(t);
+    this.#closePause(end);
     this.#save();
     return t;
   }
@@ -735,6 +745,21 @@ class GymStore {
   /** time = gewählter Tag (Nachtragen); Liste bleibt nach Zeit sortiert */
   addWeight(kg, time = nowMs()) { this.weights.push({ time, kg }); this.weights.sort((a, b) => a.time - b.time); this.#save(); }
   /** Gelöschten Eintrag zurückholen („Rückgängig“) */
+  // ----- Pause-Modus (pause.js) -----
+  get activePause() { const i = this.#openPause(); return i < 0 ? null : this.pauses[i]; }
+  #openPause() { for (let i = this.pauses.length - 1; i >= 0; i--) if (this.pauses[i].to == null) return i; return -1; }
+  get isPaused() { return this.activePause != null; }
+  startPause() { if (this.isPaused) return; this.pauses.push({ from: nowMs() }); this.#save(); }
+  endPause() { if (this.#closePause(nowMs())) this.#save(); }
+  /** Laufende Pause beenden (ohne Speichern); nur kurz eingeschaltet (< 10 min) → ganz verwerfen. */
+  #closePause(at) {
+    const i = this.#openPause();
+    if (i < 0) return false;
+    if (at - this.pauses[i].from < 10 * 60 * 1000) this.pauses.splice(i, 1);
+    else this.pauses[i] = { from: this.pauses[i].from, to: Math.max(at, this.pauses[i].from) };
+    return true;
+  }
+
   // ----- Ziele (goals.js) -----
   addGoal(g) { this.goals.push(g); this.#save(); }
   updateGoal(g) { const i = this.goals.findIndex(x => x.id === g.id); if (i >= 0) { this.goals[i] = g; this.#save(); } }

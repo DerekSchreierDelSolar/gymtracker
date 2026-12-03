@@ -10,6 +10,7 @@ import { MUSCLES } from './body-data.js';
 import { nav, update } from './nav.js';
 import { store } from './store.js';
 import { yearReviewButton } from './wrapped.js';
+import { pauseWeeks } from './pause.js';
 
 /** Beginn des Zeitraums `back` Zeiträume vor dem laufenden (1 = letzte Woche bzw. letzter Monat) */
 export function reviewStart(period, back, now = nowMs()) {
@@ -136,11 +137,14 @@ export function identityLines(now = nowMs()) {
   if (sessions.length < 3) return out;
   // Wochenziel in den letzten (bis zu) 10 abgeschlossenen Wochen seit dem ersten Training
   const first = startOfWeek(Math.min(...sessions.map(t => t.start)));
+  // Pausen-Wochen (pause.js) zählen nur mit, wenn das Ziel trotzdem geschafft wurde
+  const perWeek = new Map();
+  for (const t of sessions) perWeek.set(startOfWeek(t.start), (perWeek.get(startOfWeek(t.start)) ?? 0) + 1);
+  const paused = pauseWeeks(store, now);
   const weeks = [];
-  for (let w = startOfWeek(addDays(startOfWeek(now), -7)); w >= first && weeks.length < 10; w = startOfWeek(addDays(w, -7))) weeks.push(w);
+  for (let w = startOfWeek(addDays(startOfWeek(now), -7)); w >= first && weeks.length < 10; w = startOfWeek(addDays(w, -7)))
+    if (!paused.has(w) || (perWeek.get(w) ?? 0) >= store.weeklyGoal) weeks.push(w);
   if (weeks.length >= 4) {
-    const perWeek = new Map();
-    for (const t of sessions) perWeek.set(startOfWeek(t.start), (perWeek.get(startOfWeek(t.start)) ?? 0) + 1);
     const hit = weeks.filter(w => (perWeek.get(w) ?? 0) >= store.weeklyGoal).length;
     if (hit * 10 >= weeks.length * 6) out.push(['✅', tr(`${hit} von ${weeks.length} Wochen Ziel geschafft – das ist Routine`, `${hit} of ${weeks.length} weeks on target – that's a habit`)]);
     else if (hit * 10 >= weeks.length * 3) out.push(['✅', tr(`${hit} von ${weeks.length} Wochen Ziel geschafft – du bleibst dran`, `${hit} of ${weeks.length} weeks on target – you're sticking with it`)]);

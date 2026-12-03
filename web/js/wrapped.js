@@ -4,6 +4,7 @@ import { nowMs } from './core.js';
 import { store } from './store.js';
 import { fmtWU, fmtKg, toBig, bigUnit, tr, exName, fmtW, fmtKcal, plural, isTop, isWork, isTimed, isCardio, dayKey, startOfWeek, groupLabel, appLocale } from './core.js';
 import { allSessions, sessionStats, recordEvents, streakFrom } from './stats.js';
+import { pauseWeeks } from './pause.js';
 import { goalProgress, goalTitle } from './goals.js';
 import { badges, earnedBadges } from './badges.js';
 import { xpBreakdown, levelOf, levelTitle } from './levels.js';
@@ -44,7 +45,8 @@ export function yearReview(year) {
   }
 
   const weeks = new Set(sessions.map(t => startOfWeek(t.start)));
-  const longest = Math.max(0, ...[...weeks].map(w => streakFrom(weeks, w).weeks));
+  const paused = pauseWeeks(store);
+  const longest = Math.max(0, ...[...weeks].map(w => streakFrom(weeks, w, paused).weeks));
   const earned = earnedBadges();
   const kcals = stats.map(s => s.kcal).filter(k => k != null);
   return {

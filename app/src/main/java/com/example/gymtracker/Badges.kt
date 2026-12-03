@@ -64,8 +64,9 @@ fun earnedBadges(store: GymStore): Map<String, Long> = store.memo("earnedBadges"
 
     // Wochen in Folge / Wochenziel
     val byWeek = sessions.groupBy { startOfWeek(it.start) }.toSortedMap()
+    val paused = pauseWeeks(store) // Pause-Modus (Pause.kt); laufende Pause wächst nur über Mitternacht → memo passt
     for ((w, l) in byWeek) {
-        val run = streakFrom(byWeek.keys, w).weeks // mit Joker (DashboardTab.kt)
+        val run = streakFrom(byWeek.keys, w, paused).weeks // mit Joker (DashboardTab.kt)
         if (run >= 4 && "streak4" !in out) earn("streak4", l.first().start)
         if (run >= 12 && "streak12" !in out) earn("streak12", l.first().start)
     }

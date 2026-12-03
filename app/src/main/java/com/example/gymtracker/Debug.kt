@@ -265,7 +265,17 @@ fun DebugScreen(store: GymStore, onBack: () -> Unit) {
 
             DebugCard("🔔 Auslösen") {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    DebugChip("Trainings-Erinnerung") {
+                    // wie der Wecker um die eingestellte Uhrzeit: über den echten ReminderReceiver (beachtet Aus/Pause/Plan)
+                    DebugChip("Erinnerung wie geplant") {
+                        context.sendBroadcast(Intent(context, ReminderReceiver::class.java))
+                        message = when {
+                            !Reminder.enabled(context) -> "Erinnerung ist in den Einstellungen aus – nichts gezeigt"
+                            store.isPaused -> "Pause-Modus an – keine Erinnerung (richtig so)"
+                            dueToday(store) == null -> "Heute nichts geplant – keine Erinnerung"
+                            else -> "Erinnerung gesendet (Benachrichtigung prüfen)"
+                        }
+                    }
+                    DebugChip("Erinnerung erzwingen") {
                         val w = dueToday(store) ?: planPick(store)?.workout ?: store.workouts.firstOrNull()
                         if (w == null) message = "Kein Workout vorhanden" else { Reminder.notify(context, w, store); message = "Erinnerung für „${w.name}“ gezeigt" }
                     }

@@ -8,6 +8,7 @@ import { h, icon, chip, dialog, muted, undoToast } from '../ui.js';
 import { nav, go, openDialog, closeDialog } from '../nav.js';
 import { screen } from '../layout.js';
 import { cycleSettings, cycleWeek } from '../cycle.js';
+import { pauseSummary, switchMark, togglePause } from '../pause.js';
 import { exportData, importData } from './home.js';
 
 const PAGES = {
@@ -56,7 +57,9 @@ function overview() {
     group(tr('Training', 'Training'),
       navRow('👤', PAGES.profile(), profileSummary, () => openPage('profile')),
       navRow('⏱️', PAGES.rest(), store.restSeconds > 0 ? tr('Standard: ', 'Default: ') + fmtRest(store.restSeconds) : off, () => openPage('rest')),
-      navRow('📆', PAGES.cycle(), cycleSummary, () => openPage('cycle'))),
+      navRow('📆', PAGES.cycle(), cycleSummary, () => openPage('cycle')),
+      // Pause-Modus (pause.js): Zeile mit Schalter statt Unterseite
+      (r => (r.append(switchMark(store.isPaused)), r))(navRow('⏸', tr('Pause-Modus', 'Break mode'), pauseSummary(store), () => togglePause(store), false))),
     group(tr('Daten', 'Data'),
       navRow('📤', tr('Daten exportieren', 'Export data'),
         store.lastExport === 0 ? tr('Noch nie exportiert', 'Never exported') : tr('Letzter Export: ', 'Last export: ') + fmtDate(store.lastExport),

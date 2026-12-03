@@ -103,12 +103,13 @@ fun CalendarTab(
     // Trainingsplan: Wochentage (1 = Mo … 7 = So) mit geplantem Workout → Punkt im Kalender
     val plannedDays = store.workouts.filter { it.exercises.isNotEmpty() }.flatMap { it.days }.toSet()
     val weekStartKey = dayKey(startOfWeek())
+    val pausedWeek = startOfWeek() in pauseWeeks(store) // Pause-Modus: kein „verpasst“
     fun planMark(key: Int, day: Int): PlanMark {
         val weekday = (offset + day - 1) % 7 + 1 // Spalte im Raster, 1 = Montag
         if (weekday !in plannedDays) return PlanMark.NONE
         return when {
             key >= todayKey -> PlanMark.PLANNED
-            key >= weekStartKey -> PlanMark.MISSED // verpasst nur in der laufenden Woche (der Plan kann neu sein)
+            key >= weekStartKey && !pausedWeek -> PlanMark.MISSED // verpasst nur in der laufenden Woche (der Plan kann neu sein)
             else -> PlanMark.NONE
         }
     }

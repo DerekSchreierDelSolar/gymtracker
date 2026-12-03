@@ -242,9 +242,12 @@ fun identityLines(store: GymStore, now: Long = nowMs()): List<Pair<String, Strin
     if (sessions.size < 3) return out
     // Wochenziel in den letzten (bis zu) 10 abgeschlossenen Wochen seit dem ersten Training
     val first = startOfWeek(sessions.minOf { it.start })
-    val weeks = generateSequence(previousWeek(startOfWeek(now))) { previousWeek(it) }.takeWhile { it >= first }.take(10).toList()
+    // Pausen-Wochen (Pause.kt) zählen nur mit, wenn das Ziel trotzdem geschafft wurde
+    val perWeek = sessions.groupingBy { startOfWeek(it.start) }.eachCount()
+    val paused = pauseWeeks(store, now)
+    val weeks = generateSequence(previousWeek(startOfWeek(now))) { previousWeek(it) }.takeWhile { it >= first }
+        .filter { it !in paused || (perWeek[it] ?: 0) >= store.weeklyGoal }.take(10).toList()
     if (weeks.size >= 4) {
-        val perWeek = sessions.groupingBy { startOfWeek(it.start) }.eachCount()
         val hit = weeks.count { (perWeek[it] ?: 0) >= store.weeklyGoal }
         if (hit * 10 >= weeks.size * 6) out += "✅" to tr("$hit von ${weeks.size} Wochen Ziel geschafft – das ist Routine", "$hit of ${weeks.size} weeks on target – that's a habit")
         else if (hit * 10 >= weeks.size * 3) out += "✅" to tr("$hit von ${weeks.size} Wochen Ziel geschafft – du bleibst dran", "$hit of ${weeks.size} weeks on target – you're sticking with it")

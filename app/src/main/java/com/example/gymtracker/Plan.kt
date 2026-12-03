@@ -159,7 +159,7 @@ class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED && Reminder.enabled(context)) {
             val store = GymStore(context.applicationContext) // lädt die Daten und stellt die App-Sprache ein
-            dueToday(store)?.let { Reminder.notify(context, it, store) }
+            if (!store.isPaused) dueToday(store)?.let { Reminder.notify(context, it, store) } // Pause-Modus (Pause.kt): keine Erinnerung
         }
         Reminder.schedule(context) // nächsten Tag planen
     }

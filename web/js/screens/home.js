@@ -9,6 +9,7 @@ import { fmtKg, fmtVol, fmtWU, wUnit, toUnit, parseW, isLb, weightUnit,
   validYear, validHeight, profileComplete,
 } from '../core.js';
 import { allSessions, sessionStats, recordEvents, weekStreakInfo, weeklyVolumes, weeklyKcal, nextWorkoutAfter, planPick, dueToday, weekdayShort } from '../stats.js';
+import { pauseWeeks, pauseSince, pauseSwitch } from '../pause.js';
 import { exerciseIconHtml } from '../pictograms.js';
 import {
   h, icon, iconBtn, chip, dialog, textField, dateField, isoDay, timeOfIsoDay, statBox, chartCard, horizontalBars, historyBars, lineChart,
@@ -169,6 +170,7 @@ function dashboardTab(onStartWorkout) {
   // Joker in den letzten 2 Wochen eingesetzt → in der Karte erwähnen (wie DashboardTab.kt)
   const jokerRecent = streakInfo.lastJoker != null && streakInfo.lastJoker >= startOfWeek(addDays(startOfWeek(), -14));
   const goal = store.weeklyGoal;
+  const pause = store.activePause; // Pause-Modus (pause.js)
   const lastSession = store.sessions.reduce((a, t) => (!a || t.start > a.start ? t : a), null);
   // Schnellstart: mit Trainingsplan „Heute dran“ bzw. das nächste geplante Workout, sonst „Weiter mit“
   // = das Workout NACH dem zuletzt trainierten (wie DashboardTab.kt)
@@ -193,6 +195,16 @@ function dashboardTab(onStartWorkout) {
       percentRing(Math.min(1, weekSessions.length / goal), 84),
       h('div', { class: 'grow' },
         h('small', { class: 'muted' }, tr('Wochenziel', 'Weekly goal')),
+        // Pause-Modus: statt „0 von 3“ beruhigen – die Serie ist sicher (wie DashboardTab.kt)
+        ...(pause ? [
+          h('h2', null, tr('⏸ Pause', '⏸ On a break')),
+          h('span', null, streak > 0 ? '🔥 ' + (w => tr(`Deine Serie von ${w} ist sicher`, `Your streak of ${w} is safe`))(plural(streak, tr('Woche', 'week'), tr('Wochen', 'weeks')))
+            : tr('Erhol dich gut!', 'Rest well!')),
+          h('small', { class: 'muted' }, pauseSince(pause)),
+          // kein <button> im <button> der Karte
+          h('span', { class: 'btn text pause-end', role: 'button', tabindex: 0, onclick: e => { e.stopPropagation(); store.endPause(); } },
+            tr('Weiter trainieren', 'Back to training')),
+        ] : [
         // Ziel erreicht/übertroffen → „5 Trainings ✓“ statt „5 von 3“ (wie DashboardTab.kt)
         h('h2', null, weekSessions.length >= goal ? plural(weekSessions.length, tr('Training', 'workout'), tr('Trainings', 'workouts')) + ' ✓'
           : tr(`${weekSessions.length} von ${goal} Trainings`, `${weekSessions.length} of ${goal} workouts`)),
@@ -204,7 +216,7 @@ function dashboardTab(onStartWorkout) {
         // „tippen zum Ändern“ nur, bis das Ziel einmal geöffnet wurde (Hints)
         showHint('weekGoal') || weekSessions.length >= goal ? h('small', { class: 'muted' }, weekSessions.length >= goal
           ? tr(`Ziel ${goal}/Woche`, `Goal ${goal}/week`) + (showHint('weekGoal') ? tr(' · tippen zum Ändern', ' · tap to change') : '')
-          : tr('Tippen, um das Ziel zu ändern', 'Tap to change goal')) : null)),
+          : tr('Tippen, um das Ziel zu ändern', 'Tap to change goal')) : null]))),
      // Kennzahlen dieser Woche (früher eigene Kachel „Diese Woche“, wie DashboardTab.kt)
      h('hr', { class: 'card-divider' }),
      h('div', { class: 'week-stats' },
@@ -300,7 +312,11 @@ function weeklyGoalDialog() {
         h('b', { class: 'step-value' }, tr(`${goal} × pro Woche`, `${goal} × per week`)),
         h('button', { class: 'step', disabled: goal >= 14, onclick: () => store.changeWeeklyGoal(goal + 1) }, '+')),
       muted(tr('🔥 Serie = Wochen in Folge mit mindestens einem Training. 🃏 Ein Joker pro Monat überbrückt eine Woche Pause (Urlaub, krank) – die Serie bleibt.',
-        '🔥 Streak = weeks in a row with at least one workout. 🃏 One joker per month bridges a week off (holiday, sick) – the streak stays.'), 'small')],
+        '🔥 Streak = weeks in a row with at least one workout. 🃏 One joker per month bridges a week off (holiday, sick) – the streak stays.'), 'small'),
+      h('hr', { class: 'card-divider' }),
+      pauseSwitch(store),
+      muted(tr('⏸ Für längere Auszeiten: Die Serie bleibt stehen, Erinnerungen und „verpasst“ ruhen. Endet automatisch mit dem nächsten Training.',
+        '⏸ For longer time off: your streak is frozen, reminders and "missed" marks pause. Ends automatically with your next workout.'), 'small')],
       [{ label: 'OK', onClick: closeDialog }], closeDialog);
   });
 }
@@ -400,9 +416,10 @@ function calendarTab() {
   // Trainingsplan: Wochentage mit geplantem Workout → Punkt; verpasst nur in der laufenden Woche (wie CalendarTab.kt)
   const planned = new Set(store.workouts.filter(w => w.exercises.length).flatMap(w => w.days ?? []));
   const weekStartKey = dayKey(startOfWeek());
+  const pausedWeek = pauseWeeks(store).has(startOfWeek()); // Pause-Modus: kein „verpasst“
   const planMark = (key, day) => {
     if (!planned.has(((offset + day - 1) % 7) + 1)) return null;
-    return key >= todayKey ? 'planned' : key >= weekStartKey ? 'missed' : null;
+    return key >= todayKey ? 'planned' : key >= weekStartKey && !pausedWeek ? 'missed' : null;
   };
   const cells = [];
   const rows = Math.ceil((offset + daysInMonth) / 7);
