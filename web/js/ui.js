@@ -281,6 +281,11 @@ function hintsSet() {
   }
   return hintsDone;
 }
+/** Alle Hinweise wieder zeigen (Debug-Menü) */
+export function resetHints() {
+  hintsDone = new Set();
+  try { localStorage.removeItem(HINTS_KEY); } catch { /* egal */ }
+}
 /** true = Hinweis noch zeigen */
 export const showHint = key => !hintsSet().has(key);
 /** Geste wurde benutzt → Hinweis beim nächsten Neuaufbau ausblenden */

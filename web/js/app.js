@@ -11,6 +11,7 @@ import { workoutScreen, workoutPickerScreen, workoutExercisePage, catalogScreen 
 import { wikiScreen } from './wiki.js';
 import { botScreen } from './bot.js';
 import { settingsScreen } from './screens/settings.js';
+import { debugScreen, debugClockBadge } from './screens/debug.js';
 import { trainingScreen, summaryScreen, trainingBar, restWatch, keepScreenOn, unlockAudio } from './screens/training.js';
 import { isDeload, deloadTarget } from './cycle.js';
 import { FREE_WORKOUT_ID, freeWorkout, addFree, resetFreePage } from './free.js';
@@ -84,6 +85,7 @@ function currentScreen() {
   if (nav.foodSlot != null && nav.ingredientPick) return ingredientScreen();
   if (nav.foodSlot != null) return foodPickerScreen();
   if (nav.catalog) return catalogScreen();
+  if (nav.debug) return debugScreen();
   if (nav.settings) return settingsScreen();
   if (nav.bot) return botScreen(store);
   if (nav.wiki) return wikiScreen();
@@ -131,6 +133,7 @@ setBackHandler(() => {
   if (nav.foodSlot != null) { resetFoodPicker(); update({ foodSlot: null }); return true; }
   if (closeCategory('catalog')) return true;
   if (nav.catalog) { update({ catalog: false }); return true; }
+  if (nav.debug) { update({ debug: false }); return true; }
   if (nav.settingsPage) { update({ settingsPage: null }); return true; }
   if (nav.settings) { update({ settings: false }); return true; }
   if (nav.bot) { update({ bot: false }); return true; }
@@ -162,7 +165,7 @@ function render() {
       document.documentElement.lang = appLanguage;
       const view = currentScreen();
       addTrainingBar(view);
-      root.replaceChildren(view, nav.dialog ? nav.dialog() : '');
+      root.replaceChildren(view, nav.dialog ? nav.dialog() : '', debugClockBadge());
 
       const main = root.querySelector('main.content');
       if (main) main.scrollTop = scrollPositions.get(main.dataset.scroll) ?? 0;

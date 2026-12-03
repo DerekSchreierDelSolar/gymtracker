@@ -118,12 +118,13 @@ export function reviewCard() {
         recordNames.slice(0, 3).map(exName).join(', ') + (recordNames.length > 3 ? ' …' : '')) : null,
       r.topMuscles.length ? h('p', { class: 'review-line' }, h('span', null, '💪'), tr('Am meisten: ', 'Most: ') + r.topMuscles.map(muscleLabel).join(', ')) : null,
       r.neglected.length ? h('p', { class: 'review-line' }, h('span', null, '💤'), tr('Kaum trainiert: ', 'Barely trained: ') + r.neglected.map(muscleLabel).join(', ')) : null,
-      // Über dich (Schritt 10): unabhängig vom Zeitraum
-      (me => (me.length ? [h('hr'), h('b', { class: 'small-title' }, tr('Über dich', 'About you')),
-        me.map(([icon, text]) => h('p', { class: 'review-line' }, h('span', null, icon), text))] : null))(identityLines()),
-      // Jahresrückblick (wrapped.js)
-      yearReviewButton(),
-    ]);
+    ],
+    // „Über dich“ und „Dein Jahr“ auch ohne Training im gewählten Zeitraum (z. B. Pause über die Feiertage → 1. Januar)
+    // Über dich (Schritt 10): unabhängig vom Zeitraum
+    (me => (me.length ? [h('hr'), h('b', { class: 'small-title' }, tr('Über dich', 'About you')),
+      me.map(([icon, text]) => h('p', { class: 'review-line' }, h('span', null, icon), text))] : null))(identityLines()),
+    // Jahresrückblick (wrapped.js)
+    yearReviewButton());
 }
 
 // ---------- „Über dich“ (Roadmap Schritt 10) – wie identityLines in Review.kt ----------

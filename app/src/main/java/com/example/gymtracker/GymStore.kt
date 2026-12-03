@@ -9,7 +9,7 @@ import org.json.JSONObject
 import java.io.File
 
 class GymStore(context: Context) {
-    private val appContext = context.applicationContext.also { Translations.assets = it.assets } // vor load(): setzt die Sprache
+    private val appContext = context.applicationContext.also { Translations.assets = it.assets; DebugClock.load(it) } // vor load(): setzt die Sprache
     private val file = File(context.filesDir, "gym_data.json")
 
     /**
@@ -41,6 +41,8 @@ class GymStore(context: Context) {
     }
 
     private fun changed() { revision++ }
+    /** Zwischenspeicher verwerfen (Debug-Menü). */
+    fun invalidate() = changed()
     val exercises = mutableStateListOf<String>()
     val sets = mutableStateListOf<GymSet>()
     /** Muskelgruppe pro Übung (Übungsname → Gruppe). */

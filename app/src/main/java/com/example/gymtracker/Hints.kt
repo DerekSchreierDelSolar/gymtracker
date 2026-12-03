@@ -30,6 +30,12 @@ object Hints {
     /** true = Hinweis noch zeigen */
     fun show(key: String): Boolean = key !in done
 
+    /** Alle Hinweise wieder zeigen (Debug-Menü). */
+    fun reset() {
+        done.clear()
+        prefs?.edit()?.clear()?.apply()
+    }
+
     /** Geste wurde benutzt → Hinweis künftig ausblenden */
     fun used(key: String) {
         if (key in done) return

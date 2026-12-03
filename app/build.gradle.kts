@@ -58,6 +58,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true // BuildConfig.DEBUG für das Debug-Menü (Debug.kt)
     }
 }
 

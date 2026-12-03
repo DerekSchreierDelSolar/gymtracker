@@ -203,6 +203,18 @@ button.card:active, .card[onclick]:active { filter: brightness(.97); }
 .menu button:active { background: var(--container-high); }
 .menu small { display: block; padding: 8px 16px; }
 
+/* ---------- Debug-Menü (screens/debug.js) ---------- */
+.debug-clock {
+  position: fixed; top: calc(env(safe-area-inset-top) + 2px); left: 50%; transform: translateX(-50%); z-index: 50;
+  padding: 1px 8px; border-radius: 8px; background: #c62828; color: #fff; font-size: 11px; pointer-events: none;
+}
+.debug-card { display: flex; flex-direction: column; gap: 10px; }
+.debug-card p { margin: 0; }
+.debug-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.debug-row .btn { padding: 0 12px; }
+.debug-date { position: relative; overflow: hidden; }
+.debug-date input { position: absolute; inset: 0; opacity: 0; }
+
 /* ---------- Eingabefelder ---------- */
 
 .field { position: relative; flex: 1; min-width: 0; display: block; }

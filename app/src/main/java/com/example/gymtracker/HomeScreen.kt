@@ -56,6 +56,8 @@ fun HomeScreen(
     onWiki: () -> Unit,
     onBot: () -> Unit,
     onSettings: () -> Unit,
+    /** Debug-Menü (Debug.kt), null = nicht anzeigen (Release-Build) */
+    onDebug: (() -> Unit)? = null,
     onOpenWorkout: (Long) -> Unit,
     onCreatedWorkout: (Long) -> Unit,
     calMonth: Int,
@@ -114,6 +116,12 @@ fun HomeScreen(
                                 leadingIcon = { AppIcon(Ico.SETTINGS) },
                                 onClick = { menuOpen = false; onSettings() }
                             )
+                            onDebug?.let { open ->
+                                DropdownMenuItem(
+                                    text = { Text("🛠 Debug") }, // nur Debug-Build, nicht übersetzt
+                                    onClick = { menuOpen = false; open() }
+                                )
+                            }
                             HorizontalDivider()
                             DropdownMenuItem(
                                 text = { Text(tr("Daten exportieren", "Export data")) },

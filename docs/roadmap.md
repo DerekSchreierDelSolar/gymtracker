@@ -267,7 +267,7 @@ nichts davon übernehmbar oder verlinkbar.)
     Kleinere Variante der gestrichenen Fortschrittsfotos (Phase 5, Punkt 20) – mit dem Nutzer klären, ob jetzt gewollt.
 
 #### Technik / Programmierweise (alles ohne zusätzliche Dependencies)
-67. **Debug-Menü** (nur Debug-Build; `buildFeatures { buildConfig = true }` in app/build.gradle.kts, Eintrag im ⋮-Menü nur bei `BuildConfig.DEBUG`;
+67. ✅ (03.12.2026, Debug.kt / screens/debug.js; gefunden damit: Rückblick-Karte zeigte „Über dich“ und „Dein Jahr“ nicht, wenn im Zeitraum kein Training war – am 1.1. nach Feiertagspause also kein Jahresrückblick, behoben) **Debug-Menü** (nur Debug-Build; `buildFeatures { buildConfig = true }` in app/build.gradle.kts, Eintrag im ⋮-Menü nur bei `BuildConfig.DEBUG`;
     Web: nur mit `?debug` in der URL). Inhalte:
     - **Uhr verstellen:** zentrale Funktion `now()` (z. B. in Format.kt: `var clockOffset = 0L; fun now() = System.currentTimeMillis() + clockOffset`)
       und alle `System.currentTimeMillis()`/`Calendar.getInstance()`-Aufrufe darauf umstellen (viele Funktionen haben schon `now`-Parameter,

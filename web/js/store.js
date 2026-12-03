@@ -136,6 +136,8 @@ class GymStore {
   /** Wird nach jeder Änderung aufgerufen (die App zeichnet dann neu). */
   subscribe(fn) { this.#listeners.add(fn); }
   #changed() { this.#rev++; this.#listeners.forEach(fn => fn()); }
+  /** Zwischenspeicher verwerfen (Debug-Menü) */
+  invalidate() { this.#changed(); }
 
   // Zwischenspeicher für teure Auswertungen (allSessions, sessionStats, recordEvents, Abzeichen, XP …):
   // gilt bis zur nächsten Änderung (#rev) bzw. bis Mitternacht. Wie memo in GymStore.kt.

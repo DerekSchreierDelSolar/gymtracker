@@ -20,6 +20,7 @@ import { exerciseTile } from './exercise.js';
 import { muscleHeatCard, periodFilter, periodLabel } from '../bodymap.js';
 import { reviewCard } from '../review.js';
 import { isFav } from '../favorites.js';
+import { debugEnabled } from './debug.js';
 import { goalsCard } from '../goals.js';
 import { anticipation } from '../morning.js';
 import { levelCard } from '../levels.js';
@@ -89,6 +90,7 @@ function menu() {
     h('div', { class: 'menu-backdrop', onclick: close }),
     h('div', { class: 'menu' },
       h('button', { onclick: () => go({ settings: true }) }, icon('settings', 20), tr('Einstellungen', 'Settings')),
+      debugEnabled() ? h('button', { onclick: () => go({ debug: true }) }, '🛠 Debug') : null, // nur mit ?debug, nicht übersetzt
       h('hr'),
       h('button', { onclick: () => { close(); exportData(); } }, icon('download', 20), tr('Daten exportieren', 'Export data')),
       h('button', { onclick: () => { close(); importData(); } }, icon('upload', 20), tr('Daten importieren', 'Import data')),

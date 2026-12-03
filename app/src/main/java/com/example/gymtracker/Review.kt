@@ -187,28 +187,29 @@ fun ReviewCard(store: GymStore) {
                     tr("Keine Trainingseinheiten in diesem Zeitraum.", "No workouts in this period."),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                return@Column
+            } else {
+                Row {
+                    ReviewStat(tr("Einheiten", "Workouts"), r.now.sessions.toString(),
+                        deltaOf(r.now.sessions.toDouble(), r.before.sessions.toDouble(), false), Modifier.weight(1f))
+                    ReviewStat(tr("Sätze", "Sets"), r.now.sets.toString(),
+                        deltaOf(r.now.sets.toDouble(), r.before.sets.toDouble(), false), Modifier.weight(1f))
+                    ReviewStat(tr("Volumen", "Volume"), "${fmtVol(r.now.volume)}",
+                        deltaOf(r.now.volume, r.before.volume, true), Modifier.weight(1f))
+                }
+                Row {
+                    ReviewStat(tr("Trainingszeit", "Training time"), if (r.now.duration > 0) fmtHoursMinutes(r.now.duration) else "–",
+                        deltaOf(r.now.duration.toDouble(), r.before.duration.toDouble(), true).takeIf { r.now.duration > 0 }, Modifier.weight(1f))
+                    ReviewStat("🔥 kcal", r.now.kcal?.let { "~${fmtKcal(it)}" } ?: "–",
+                        r.now.kcal?.let { deltaOf(it.toDouble(), (r.before.kcal ?: 0).toDouble(), true) }, Modifier.weight(1f))
+                    ReviewStat(tr("Rekorde", "Records"), "🏆 ${r.records.size}", null, Modifier.weight(1f))
+                }
+                if (r.records.isNotEmpty()) ReviewLine("🏆",
+                    r.records.map { it.exercise }.distinct().take(3).joinToString(", ") { exName(it) } +
+                        if (r.records.map { it.exercise }.distinct().size > 3) " …" else "")
+                if (r.topMuscles.isNotEmpty()) ReviewLine("💪", tr("Am meisten: ", "Most: ") + r.topMuscles.joinToString(", ") { muscleLabel(it) })
+                if (r.neglected.isNotEmpty()) ReviewLine("💤", tr("Kaum trainiert: ", "Barely trained: ") + r.neglected.joinToString(", ") { muscleLabel(it) })
             }
-            Row {
-                ReviewStat(tr("Einheiten", "Workouts"), r.now.sessions.toString(),
-                    deltaOf(r.now.sessions.toDouble(), r.before.sessions.toDouble(), false), Modifier.weight(1f))
-                ReviewStat(tr("Sätze", "Sets"), r.now.sets.toString(),
-                    deltaOf(r.now.sets.toDouble(), r.before.sets.toDouble(), false), Modifier.weight(1f))
-                ReviewStat(tr("Volumen", "Volume"), "${fmtVol(r.now.volume)}",
-                    deltaOf(r.now.volume, r.before.volume, true), Modifier.weight(1f))
-            }
-            Row {
-                ReviewStat(tr("Trainingszeit", "Training time"), if (r.now.duration > 0) fmtHoursMinutes(r.now.duration) else "–",
-                    deltaOf(r.now.duration.toDouble(), r.before.duration.toDouble(), true).takeIf { r.now.duration > 0 }, Modifier.weight(1f))
-                ReviewStat("🔥 kcal", r.now.kcal?.let { "~${fmtKcal(it)}" } ?: "–",
-                    r.now.kcal?.let { deltaOf(it.toDouble(), (r.before.kcal ?: 0).toDouble(), true) }, Modifier.weight(1f))
-                ReviewStat(tr("Rekorde", "Records"), "🏆 ${r.records.size}", null, Modifier.weight(1f))
-            }
-            if (r.records.isNotEmpty()) ReviewLine("🏆",
-                r.records.map { it.exercise }.distinct().take(3).joinToString(", ") { exName(it) } +
-                    if (r.records.map { it.exercise }.distinct().size > 3) " …" else "")
-            if (r.topMuscles.isNotEmpty()) ReviewLine("💪", tr("Am meisten: ", "Most: ") + r.topMuscles.joinToString(", ") { muscleLabel(it) })
-            if (r.neglected.isNotEmpty()) ReviewLine("💤", tr("Kaum trainiert: ", "Barely trained: ") + r.neglected.joinToString(", ") { muscleLabel(it) })
+            // „Über dich“ und „Dein Jahr“ auch ohne Training im gewählten Zeitraum (z. B. Pause über die Feiertage → 1. Januar)
             // Über dich (Schritt 10): unabhängig vom Zeitraum
             val me = identityLines(store)
             if (me.isNotEmpty()) {

@@ -61,6 +61,7 @@ class MainActivity : ComponentActivity() {
                 // Box: „Rückgängig“-Leiste liegt über allen Bildschirmen
                 Box(Modifier.fillMaxSize()) {
                     GymApp(store)
+                    DebugClockBadge(Modifier.align(androidx.compose.ui.Alignment.TopCenter).padding(top = androidx.compose.ui.unit.Dp(4f)))
                     UndoBar()
                 }
             }
@@ -92,6 +93,7 @@ fun GymApp(store: GymStore) {
     var showCatalog by rememberSaveable { mutableStateOf(false) }
     var showWiki by rememberSaveable { mutableStateOf(false) }
     var showSettings by rememberSaveable { mutableStateOf(false) } // Einstellungen (SettingsScreen.kt)
+    var showDebug by rememberSaveable { mutableStateOf(false) }    // Debug-Menü (Debug.kt, nur Debug-Build)
     var showBot by rememberSaveable { mutableStateOf(false) }   // „Fragen“ (Knopf in der Navigation unten, Wiki)
     var showFree by rememberSaveable { mutableStateOf(false) }  // „Freies Training“ = eigene Übungen (früher Tab „Übungen“)
     // Ernährung (NutritionScreens.kt): angezeigter Tag der Karte im Tab Körper (null = heute, wechselt um Mitternacht mit),
@@ -201,10 +203,10 @@ fun GymApp(store: GymStore) {
 
     val trainingVisible = start != null && session != null && trainingOpen
     val homeVisible = !trainingVisible && summary == null && ex == null && workout == null &&
-        !showCatalog && !showBot && !showWiki && !showSettings && !showFree && foodSlot == null && mealEdit == null
+        !showCatalog && !showBot && !showWiki && !showSettings && !showDebug && !showFree && foodSlot == null && mealEdit == null
     // „Fragen“ oben → hat wie die Startseite die Navigationsleiste (Trainingsleiste darüber)
     val botVisible = showBot && !trainingVisible && summary == null && ex == null && workout == null &&
-        !showCatalog && !showSettings && foodSlot == null && mealEdit == null
+        !showCatalog && !showSettings && !showDebug && foodSlot == null && mealEdit == null
     val showBar = start != null && trainingWorkout != null && !trainingVisible
     val bar: @Composable () -> Unit = {
         TrainingBar(trainingWorkout?.name ?: "", start ?: 0L, restEnd, onOpen = { trainingOpen = true })
@@ -315,6 +317,10 @@ fun GymApp(store: GymStore) {
                     BackHandler { showCatalog = false }
                     CatalogScreen(store, catalogFilter, onFilter = { catalogFilter = it }, onBack = { showCatalog = false })
                 }
+                showDebug -> {
+                    BackHandler { showDebug = false }
+                    DebugScreen(store, onBack = { showDebug = false })
+                }
                 showSettings -> {
                     BackHandler { showSettings = false }
                     SettingsScreen(store, onBack = { showSettings = false })
@@ -353,6 +359,7 @@ fun GymApp(store: GymStore) {
                     onWiki = { showWiki = true },
                     onBot = { showBot = true },
                     onSettings = { showSettings = true },
+                    onDebug = if (BuildConfig.DEBUG) ({ showDebug = true }) else null,
                     onOpenWorkout = { workoutId = it },
                     onCreatedWorkout = { workoutId = it; pickForWorkout = true },
                     calMonth = calMonth,
