@@ -105,6 +105,8 @@ class GymStore {
   restSeconds = 90;
   lastExport = 0;
   weeklyGoal = 3;
+  /** Meerschweinchen-Sprüche im Summary (Roadmap 64); JSON settings.quotes = false nur wenn aus */
+  quotesOn = true;
   themeMode = 'system';
   profile = {};          // optional für genauere kcal: { sex: 'm'|'f', birthYear, height } – wie GymStore.profile
   measures = [];         // Körpermaße [{ time, type, value }] (measures.js) – wie GymStore.measures
@@ -249,6 +251,7 @@ class GymStore {
     this.meals = uniq(objs(root.meals).map(readMeal).filter(Boolean));
     this.foodLog = uniq(objs(root.foodLog).map(readFoodEntry).filter(Boolean)).sort((a, b) => a.time - b.time);
     this.restSeconds = num(s.restSeconds) ?? 90;
+    this.quotesOn = s.quotes !== false;
     this.lastExport = num(s.lastExport) ?? 0;
     this.themeMode = s.theme ?? 'system';
     setAppLanguage(s.language ?? 'de');
@@ -330,6 +333,7 @@ class GymStore {
         language: appLanguage,
         ...(isLb() ? { unit: 'lb' } : {}),
         weeklyGoal: this.weeklyGoal,
+        ...(this.quotesOn ? {} : { quotes: false }),
         ...(this.nutritionGoal.kcal > 0 ? { kcalGoal: this.nutritionGoal.kcal } : {}),
         ...(this.nutritionGoal.protein > 0 ? { proteinGoal: this.nutritionGoal.protein } : {}),
       },
@@ -392,6 +396,7 @@ class GymStore {
     this.foods = []; this.meals = []; this.foodLog = [];
     this.nutritionGoal = { kcal: 0, protein: 0 };
     this.weeklyGoal = 3; // Sicherung ohne „settings“ → Standard statt des alten Werts
+    this.quotesOn = true;
   }
 
   markExported() { this.lastExport = nowMs(); this.#save(); }
@@ -399,6 +404,7 @@ class GymStore {
   // ----- Einstellungen -----
 
   setRest(sec) { this.restSeconds = sec; this.#save(); }
+  setQuotes(on) { this.quotesOn = on; this.#save(); }
   setTheme(mode) { this.themeMode = mode; this.#save(); }
   /** Profil ändern; null/ungültig = Feld entfernen */
   updateProfile(changes) {

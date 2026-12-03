@@ -256,7 +256,7 @@ nichts davon übernehmbar oder verlinkbar.)
 63. **„Training überspringen“ im Plan:** `planPick` (Plan.kt) schlägt „Heute dran“/„Als Nächstes“/„Weiter mit“ vor. Neu: auf der Schnellstart-Karte
     „Überspringen“ → nächstes Workout der Reihe wird vorgeschlagen; gemerkt als `settings.skipped` = { workoutId, day } (gilt nur für diesen Tag).
     Offen: nur für „Weiter mit“ (Reihenfolge) oder auch für feste Wochentage.
-64. **Schalter für Sprüche**: Einstellungen → Darstellung „Meerschweinchen-Sprüche“ an/aus (JSON `settings.quotes = false` nur wenn aus);
+64. ✅ (03.12.2026; Einstellungs-Zeilen etwas enger, damit die Übersicht weiter auf einen Bildschirm passt) **Schalter für Sprüche**: Einstellungen → Darstellung „Meerschweinchen-Sprüche“ an/aus (JSON `settings.quotes = false` nur wenn aus);
     aus = `QuoteBubble` (Quotes.kt) im Summary nicht zeigen. Web gleich (quotes.js / summary).
 65. **Textgröße in der App** (Einstellungen → Darstellung, Chips 90 / 100 / 115 / 130 %, JSON `settings.textScale`): Android in `MainActivity`
     `CompositionLocalProvider(LocalDensity provides Density(density, fontScale = system × Faktor))`; Web `--text-scale` am `:root`.

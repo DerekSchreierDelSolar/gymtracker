@@ -385,7 +385,7 @@ export function summaryScreen(t, onDone, onOpenWorkout = () => {}) {
     actions: [h('button', { class: 'btn text', onclick: onDone }, tr('Fertig', 'Done'))],
     content: h('div', { class: 'stack pad' },
       achievementsCard(wins, celebrate, t.id),
-      quoteBubble(quoteFor(t, wins, stats)), // Meerschweinchen-Spruch (quotes.js)
+      store.quotesOn ? quoteBubble(quoteFor(t, wins, stats)) : null, // Meerschweinchen-Spruch (quotes.js), abschaltbar (Roadmap 64)
       h('div', null,
         h('h2', { class: 'headline' }, t.workoutName),
         muted(fmtDateTime(t.start)),

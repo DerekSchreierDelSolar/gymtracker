@@ -77,6 +77,15 @@ class GymStore(context: Context) {
         save()
     }
 
+    /** Meerschweinchen-Sprüche im Summary (Roadmap 64, Quotes.kt); JSON settings.quotes = false nur wenn aus. */
+    var quotesOn by mutableStateOf(true)
+        private set
+
+    fun setQuotes(on: Boolean) {
+        quotesOn = on
+        save()
+    }
+
     /** Zeitpunkt des letzten Exports (0 = noch nie). */
     var lastExport by mutableLongStateOf(0L)
         private set
@@ -228,6 +237,7 @@ class GymStore(context: Context) {
         profile = Profile()
         cycle = null
         weeklyGoal = 3 // Sicherung ohne „settings“ → Standard statt des alten Werts
+        quotesOn = true
         foods.clear(); meals.clear(); foodLog.clear()
         nutritionGoal = NutritionGoal()
     }
@@ -325,6 +335,7 @@ class GymStore(context: Context) {
             }
             root.optJSONObject("settings")?.let {
                 restSeconds = it.optInt("restSeconds", 90)
+                quotesOn = it.optBoolean("quotes", true)
                 lastExport = it.optLong("lastExport", 0L)
                 themeMode = it.optString("theme", "system")
                 appLanguage = it.optString("language", "de")
@@ -451,6 +462,7 @@ class GymStore(context: Context) {
                 .put("language", appLanguage)
                 .apply { if (isLb) put("unit", "lb") }
                 .put("weeklyGoal", weeklyGoal)
+                .apply { if (!quotesOn) put("quotes", false) }
                 .apply {
                     if (nutritionGoal.kcal > 0) put("kcalGoal", nutritionGoal.kcal)
                     if (nutritionGoal.protein > 0) put("proteinGoal", nutritionGoal.protein)

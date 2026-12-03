@@ -39,7 +39,8 @@ fun SummaryScreen(store: GymStore, t: TrainingSession, celebrate: Boolean = fals
             // Erfolge (Achievements.kt) – das Erste, was man nach dem Training sieht
             item { AchievementsCard(wins, fresh = celebrate) }
             // Meerschweinchen-Spruch (Quotes.kt)
-            item { QuoteBubble(remember(t.id, stats.sets) { quoteFor(store, t, wins, stats) }) }
+            // Sprüche abschaltbar (Einstellungen → Darstellung, Roadmap 64)
+            if (store.quotesOn) item { QuoteBubble(remember(t.id, stats.sets) { quoteFor(store, t, wins, stats) }) }
 
             item {
                 Text(t.workoutName, style = MaterialTheme.typography.headlineSmall)

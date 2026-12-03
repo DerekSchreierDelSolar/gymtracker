@@ -44,22 +44,26 @@ fun pauseSince(p: Pause): String = tr("seit ${fmtDate(p.from)}", "since ${fmtDat
 @Composable
 fun PauseRow(store: GymStore) {
     val p = store.activePause
-    fun toggle() = if (p == null) store.startPause() else store.endPause()
+    SwitchRow("⏸", tr("Pause-Modus", "Break mode"),
+        if (p == null) tr("Aus – für Urlaub oder Krankheit", "Off – for holidays or illness")
+        else tr("An ", "On ") + pauseSince(p) + tr(" · Serie bleibt", " · streak kept"),
+        p != null) { if (p == null) store.startPause() else store.endPause() }
+}
+
+/** Einstellungs-Zeile wie NavRow, rechts ein Schalter (Pause-Modus, Sprüche). */
+@Composable
+fun SwitchRow(emoji: String, title: String, summary: String, checked: Boolean, onToggle: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clickable { toggle() }.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
+        Modifier.fillMaxWidth().clickable { onToggle() }.padding(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 0.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text("⏸", style = MaterialTheme.typography.titleMedium, modifier = Modifier.width(36.dp))
+        Text(emoji, style = MaterialTheme.typography.titleMedium, modifier = Modifier.width(36.dp))
         Column(Modifier.weight(1f)) {
-            Text(tr("Pause-Modus", "Break mode"), style = MaterialTheme.typography.bodyLarge)
-            Text(
-                if (p == null) tr("Aus – für Urlaub oder Krankheit", "Off – for holidays or illness")
-                else tr("An ", "On ") + pauseSince(p) + tr(" · Serie bleibt", " · streak kept"),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1, overflow = TextOverflow.Ellipsis
-            )
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Switch(checked = p != null, onCheckedChange = { toggle() })
+        Switch(checked = checked, onCheckedChange = { onToggle() })
     }
 }
 

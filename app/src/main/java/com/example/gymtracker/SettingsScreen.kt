@@ -66,7 +66,7 @@ fun SettingsScreen(store: GymStore, onBack: () -> Unit) {
                 .fillMaxSize()
                 .verticalScroll(scroll)
                 .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             when (page) {
                 null -> SettingsOverview(store, backup, onPage = { pageName = it.name }, onReset = { confirmReset = true })
@@ -95,6 +95,10 @@ private fun SettingsOverview(store: GymStore, backup: BackupActions, onPage: (Se
         LanguageRow(store)
         // nur Anzeige/Eingabe – gespeichert wird immer in kg, Umschalten ändert keine Daten
         ChoiceRow(tr("Einheit", "Unit"), listOf("kg" to "kg", "lb" to "lbs"), weightUnit) { store.setUnit(it) }
+        // Sprechblase im Summary (Quotes.kt, Roadmap 64)
+        SwitchRow("🐹", tr("Meerschweinchen-Sprüche", "Guinea pig quotes"),
+            if (store.quotesOn) tr("An – Spruch nach dem Training", "On – a quote after each workout") else tr("Aus", "Off"),
+            store.quotesOn) { store.setQuotes(!store.quotesOn) }
     }
 
     SettingsGroup(tr("Training", "Training")) {
@@ -197,7 +201,7 @@ private fun SettingsGroup(title: String?, content: @Composable ColumnScope.() ->
             modifier = Modifier.padding(start = 4.dp)
         )
         Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(vertical = 6.dp), content = content)
+            Column(Modifier.padding(vertical = 4.dp), content = content)
         }
     }
 }
@@ -207,7 +211,7 @@ private fun SettingsGroup(title: String?, content: @Composable ColumnScope.() ->
 private fun LanguageRow(store: GymStore) {
     var open by remember { mutableStateOf(false) }
     Row(
-        Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+        Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
@@ -232,7 +236,7 @@ private fun LanguageRow(store: GymStore) {
 @Composable
 private fun ChoiceRow(label: String, options: List<Pair<String, String>>, selected: String, onSelect: (String) -> Unit) {
     Row(
-        Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+        Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
@@ -257,7 +261,7 @@ private fun NavRow(
         Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = 16.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(emoji, style = MaterialTheme.typography.titleMedium, modifier = Modifier.width(36.dp))

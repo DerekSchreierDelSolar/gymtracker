@@ -53,7 +53,10 @@ function overview() {
         store.themeMode, m => store.setTheme(m)),
       languageRow(),
       // nur Anzeige/Eingabe – gespeichert wird immer kg
-      choiceRow(tr('Einheit', 'Unit'), [['kg', 'kg'], ['lb', 'lbs']], weightUnit, u => store.setUnit(u))),
+      choiceRow(tr('Einheit', 'Unit'), [['kg', 'kg'], ['lb', 'lbs']], weightUnit, u => store.setUnit(u)),
+      // Sprechblase im Summary (quotes.js, Roadmap 64)
+      (r => (r.append(switchMark(store.quotesOn)), r))(navRow('🐹', tr('Meerschweinchen-Sprüche', 'Guinea pig quotes'),
+        store.quotesOn ? tr('An – Spruch nach dem Training', 'On – a quote after each workout') : off, () => store.setQuotes(!store.quotesOn), false))),
     group(tr('Training', 'Training'),
       navRow('👤', PAGES.profile(), profileSummary, () => openPage('profile')),
       navRow('⏱️', PAGES.rest(), store.restSeconds > 0 ? tr('Standard: ', 'Default: ') + fmtRest(store.restSeconds) : off, () => openPage('rest')),
