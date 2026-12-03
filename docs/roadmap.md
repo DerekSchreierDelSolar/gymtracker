@@ -97,13 +97,21 @@ Bereits vorhanden und daher nicht aufgenommen: Supersätze, Alternativen, Favori
 neue gerätegebundene Prefs in `backup_rules.xml`/`data_extraction_rules.xml` prüfen; Antwort in `assets/bot.json` ergänzen; Dateitabelle in
 CLAUDE.md nachziehen; Punkt hier abhaken (✅ + Datum). **„Offen:“** = vor dem Umsetzen mit dem Nutzer klären.
 
-**Empfohlene Reihenfolge** (Vorschlag vom 02.12.2026, Nutzer entscheidet):
-1. **67** Debug-Menü (Uhr verstellen, Testdaten) – macht alles Weitere schneller testbar.
-2. Schnelle Gewinne ohne offene Fragen: **34** Ø-Pause, **60** Video-Knopf, **96** Eiweiß-Ampel (Ziel Abnehmen), **92** Mess-Anleitung,
-   **97** Trainingstage, **79** Fortschrittsbalken, **64** Sprüche-Schalter.
-3. Training spürbar besser: **28 + 81** Pause pro Übung, **78 + 33** Auto-Wechsel mit Countdown, **80** „letzte Übung – beenden?“, **75** Eingabe-Hinweis.
-4. Motivation: **88** Pause-Modus, **84** Kennzahlen erklärbar.
-5. Größer, erst Fragen klären: **29** Satzschema (dann 35, 76, 91), **41/70/86** Startseite anpassen, **47 + 71** Bericht teilen, **43** Wissensartikel.
+**Plan (vom Nutzer bestätigt 03.12.2026)** – ausgerichtet an Weihnachten/Neujahr und an genug Ernährungsdaten (Tracking seit 02.12.):
+1. **Release 1.28 (bis ~20.12.):** **67** Debug-Menü zuerst (Uhr verstellen: erster Jahresrückblick am 1.1., Neuanfang 1.–7. Januar und
+   Abzeichen „1. Januar“ sonst erst live testbar; Umstellung auf `now()` als eigener Commit ohne andere Änderungen), dann **88** Pause-Modus
+   (Feiertage, Serie soll nicht am Jahreswechsel brechen), schnelle Gewinne **97** Trainingstage, **34** Ø-Pause (beide gleich im ersten Wrapped),
+   **64** Sprüche-Schalter, **92** Mess-Anleitung, **60** Video-Knopf.
+2. **Release 1.29 (erste Januarhälfte), Trainingsablauf am Stück:** **28 + 81** Pause pro Übung / „Keine Pause“, **78 + 33** Auto-Wechsel mit
+   Countdown, **80** „letzte Übung – beenden?“, **79** Fortschrittsbalken (alle in TrainingScreen.kt / `supersetNext` / `RestTimerEffect`).
+   Dazu Ernährung aus 27: „wie gestern“ / Mahlzeit kopieren, Vorlage aus heutigem Essen, **96** Eiweiß-Ampel.
+3. **Release 1.30 (ab Mitte/Ende Januar, wenn 3–4 Wochen Ernährungsdaten da sind):** echter Verbrauch aus Gewichtstrend + Essen mit
+   automatisch angepassten Tageszielen, Wochen-Bilanz im Rückblick (beide aus 27).
+4. **Danach, erst Fragen klären:** **29** Satzschema (dann 35, 76, 91), **70 → 41 → 86** Startseite aus Bausteinen/anpassen/anheften,
+   **47 + 71** Bericht teilen (nur bei Bedarf), Inhaltsarbeit **43, 44, 95** (fachlich gegenlesen lassen), **84** Kennzahlen erklärbar, **75** Eingabe-Hinweis.
+5. **Zurückgestellt:** 49–51 (3D), 77, 69, 98 (erst mit Play Store); 38, 72, 87 und 22 überschneiden sich mit Vorhandenem (Favoriten).
+Offene Fragen vor Paket 1/2: 88 – Pause endet automatisch beim ersten Training (Vorschlag ja)? Wochenziel-Karte in der Pause sichtbar?
+28 – Übungs-Pause nur im Workout oder auch im freien Training? 78 – Countdown 3 s okay?
 
 #### Training
 28. **Pause pro Übung.** Heute gibt es nur die globale Standard-Pause `store.restSeconds` (Einstellungen → Pausen-Timer, `RestSettings`;
