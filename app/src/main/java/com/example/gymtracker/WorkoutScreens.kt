@@ -744,7 +744,12 @@ fun WorkoutExerciseRow(
     if (editTarget) AlertDialog(
         onDismissRequest = { editTarget = false },
         title = { Text(exName(name)) },
-        text = { TargetStepper(target, group, onChange = { store.setTarget(workout.id, name, it) }) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                TargetStepper(target, group, onChange = { store.setTarget(workout.id, name, it) })
+                RestStepper(store, workout, name) // Pause pro Übung (Roadmap 28)
+            }
+        },
         confirmButton = { TextButton(onClick = { editTarget = false }) { Text("OK") } }
     )
     Card(
@@ -783,7 +788,9 @@ fun WorkoutExerciseRow(
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 ) {
                     Text(
-                        tr("Ziel: ", "Goal: ") + (if (target == 0) "–" else targetLabel(target, group)) + " ✎",
+                        tr("Ziel: ", "Goal: ") + (if (target == 0) "–" else targetLabel(target, group)) +
+                            // eigene Pause (Roadmap 28) nur anzeigen, wenn sie vom Standard abweicht
+                            (workout.rests[name]?.let { " · ⏱ " + restLabel(it) } ?: "") + " ✎",
                         style = MaterialTheme.typography.labelMedium,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                     )
@@ -956,6 +963,39 @@ private fun targetLabel(target: Int, group: MuscleGroup): String = when {
     else -> plural(target, tr("Satz", "set"), tr("Sätze", "sets"))
 }
 
+/** Pause pro Übung (Roadmap 28): −/+ in 15-s-Schritten, 0 = keine Pause; Standard über „↺ Standard“. */
+@Composable
+fun RestStepper(store: GymStore, workout: Workout, name: String) {
+    val own = workout.rests[name]
+    val sec = own ?: store.restSeconds
+    fun change(s: Int) = store.setExerciseRest(workout.id, name, s)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(tr("Pause", "Rest"), style = MaterialTheme.typography.titleSmall)
+            if (own == null) Text(
+                tr("Standard", "Default"),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+            ) else Text(
+                tr("↺ Standard", "↺ Default") + " (" + restLabel(store.restSeconds) + ")",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.clickable { store.setExerciseRest(workout.id, name, null) }.padding(vertical = 4.dp)
+            )
+        }
+        FilledTonalButton(
+            onClick = { change(sec - REST_STEP) }, enabled = sec > 0,
+            contentPadding = PaddingValues(0.dp), modifier = Modifier.size(48.dp)
+        ) { Text("−", style = MaterialTheme.typography.titleLarge) }
+        Text(restLabel(sec), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, modifier = Modifier.width(88.dp))
+        FilledTonalButton(
+            onClick = { change(sec + REST_STEP) }, enabled = sec < MAX_REST_SECONDS,
+            contentPadding = PaddingValues(0.dp), modifier = Modifier.size(48.dp)
+        ) { Text("+", style = MaterialTheme.typography.titleLarge) }
+    }
+}
+
+/** „1:30“ bzw. „Keine“ (0 = keine Pause, Roadmap 81) */
+fun restLabel(sec: Int) = if (sec > 0) fmtDuration(sec * 1000L) else tr("Keine", "None")
+
 /** „Ziel-Sätze  − 3 Sätze +“ (0 = optional, max. 20) – Workout bearbeiten und Ziel-Dialog in der Workout-Liste. */
 @Composable
 fun TargetStepper(target: Int, group: MuscleGroup, onChange: (Int) -> Unit) {
@@ -1028,6 +1068,8 @@ fun WorkoutExercisePage(store: GymStore, workout: Workout, name: String, onBack:
                     Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp)) {
                         if (added) {
                             TargetStepper(target, group, onChange = { store.setTarget(workout.id, name, it) })
+                            Spacer(Modifier.height(8.dp))
+                            RestStepper(store, workout, name)
                             TextButton(
                                 onClick = { store.toggleInWorkout(workout.id, name) },
                                 modifier = Modifier.align(Alignment.End)

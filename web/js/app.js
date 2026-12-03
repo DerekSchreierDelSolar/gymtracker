@@ -226,6 +226,8 @@ function sessionWorkout(w, swaps = {}, deload = isDeload()) {
     // Deload-Woche (cycle.js): halbe Ziel-Sätze
     targets: Object.fromEntries(Object.entries(w.targets).map(([k, v]) => [swaps[k] ?? k, deload ? deloadTarget(v) : v])),
     links: (w.links ?? []).map(e => swaps[e] ?? e),
+    // Pause pro Übung (Roadmap 28): die Alternative bekommt die Pause des Originals
+    rests: Object.fromEntries(Object.entries(w.rests ?? {}).map(([k, v]) => [swaps[k] ?? k, v])),
   };
 }
 

@@ -1,5 +1,6 @@
 package com.example.gymtracker
 
+import android.widget.Toast
 import android.content.Context
 import android.Manifest
 import android.content.pm.PackageManager
@@ -142,9 +143,11 @@ fun TrainingScreen(
             dismissButton = { TextButton(onClick = { explainNotify = false }) { Text(tr("Nicht jetzt", "Not now")) } }
         )
     }
-    fun startRest() {
-        if (store.restSeconds <= 0) return
-        val total = store.restSeconds * 1000L
+    /** Pause nach einem Satz von `exercise`: eigene Pause der Übung bzw. Standard (Roadmap 28); bei Supersätzen die der letzten Übung */
+    fun startRest(exercise: String) {
+        val sec = store.restFor(workout, exercise)
+        if (sec <= 0) return
+        val total = sec * 1000L
         onRest(nowMs() + total, total)
     }
 
@@ -285,7 +288,7 @@ fun TrainingScreen(
                         val ex = workout.exercises[page]
                         val warmup = store.setsFor(ex).firstOrNull()?.type == SetType.WARMUP
                         val (next, rest) = supersetNext(store, workout, ex, start, warmup)
-                        if (rest) startRest()
+                        if (rest) startRest(ex)
                         next?.let { onIndex(workout.exercises.indexOf(it)) }
                     },
                     onSwap = { to -> onSwap(workout.exercises[page], to) },
@@ -409,7 +412,7 @@ fun TrainingExercisePage(
                     value = goal?.first ?: "–",
                     label = goal?.second ?: tr("Wdh.-Ziel", "Rep goal")
                 )
-                RestCircle(store, now, restEnd, restTotal, onSkipRest)
+                RestCircle(store, workout, original ?: name, name, now, restEnd, restTotal, onSkipRest)
                 val reached = target > 0 && todayWork >= target
                 CircleStat(
                     progress = if (target > 0) todayWork.toFloat() / target else if (todayWork > 0) 1f else 0f,
@@ -502,7 +505,18 @@ private fun ElapsedText(start: Long, now: () -> Long) {
 
 /** Pausen-Kreis: Countdown (antippen = überspringen) bzw. Pausenlänge (antippen = ändern). Liest als Einziges die Uhr. */
 @Composable
-private fun RestCircle(store: GymStore, now: () -> Long, restEnd: Long?, restTotal: Long, onSkipRest: () -> Unit) {
+private fun RestCircle(
+    store: GymStore, workout: Workout,
+    /** Name im gespeicherten Workout (bei Tausch das Original) */
+    exercise: String,
+    /** angezeigte Übung (Schlüssel im Trainings-Workout) */
+    shown: String,
+    now: () -> Long, restEnd: Long?, restTotal: Long, onSkipRest: () -> Unit
+) {
+    val context = LocalContext.current
+    // Freies Training hat kein gespeichertes Workout → Kreis ändert den Standard (wie bisher)
+    val free = workout.id == FREE_WORKOUT_ID
+    val own = !free && shown in workout.rests
     val t = now()
     val resting = restEnd != null && restEnd > t
     val restOptions = listOf(0, 60, 90, 120, 180)
@@ -516,18 +530,29 @@ private fun RestCircle(store: GymStore, now: () -> Long, restEnd: Long?, restTot
             onClick = onSkipRest
         )
     } else {
-        val sec = store.restSeconds
+        val sec = store.restFor(workout, shown)
         CircleStat(
             progress = if (sec > 0) 1f else 0f,
             color = MaterialTheme.colorScheme.primary,
             value = if (sec > 0) fmtDuration(sec * 1000L) else tr("Aus", "Off"),
             // „tippen zum Ändern“, bis die Pausenlänge einmal geändert wurde; danach reicht das ✎
-            label = if (Hints.show(Hints.REST)) tr("Pause · tippen zum Ändern", "Rest · tap to change") else tr("Pause ✎", "Rest ✎"),
+            label = if (Hints.show(Hints.REST)) tr("Pause · tippen zum Ändern", "Rest · tap to change")
+                else if (own) tr("Pause (Übung) ✎", "Rest (exercise) ✎") else tr("Pause ✎", "Rest ✎"),
             big = true,
             // nächste Pausenlänge (Aus → 1 min → 90 s → 2 min → 3 min → Aus; eigene Länge aus den Einstellungen → nächstgrößere Stufe)
             onClick = {
                 Hints.used(Hints.REST)
-                store.setRest(restOptions.firstOrNull { it > sec } ?: 0)
+                val next = restOptions.firstOrNull { it > sec } ?: 0
+                if (free) store.setRest(next)
+                else {
+                    store.setExerciseRest(workout.id, exercise, next)
+                    // Einmal erklären: gilt nur für diese Übung (Verhalten bis 1.28: Standard für alle)
+                    if (Hints.show(Hints.REST_EXERCISE)) {
+                        Hints.used(Hints.REST_EXERCISE)
+                        Toast.makeText(context, tr("Gilt nur für diese Übung. Standard: Einstellungen → Pausen-Timer",
+                            "Only for this exercise. Default: Settings → Rest timer"), Toast.LENGTH_LONG).show()
+                    }
+                }
             }
         )
     }

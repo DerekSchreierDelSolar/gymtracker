@@ -3,7 +3,7 @@
 import { wikiButton, wikiFor, wikiContent } from '../wiki.js';
 import { FREE_WORKOUT_ID, lastFreeSession } from '../free.js';
 import { musclePicker, musclesOf, muscleSideCard, levelsOf, heatCard, workoutRegionScore } from '../bodymap.js';
-import { store, TEMPLATES } from '../store.js';
+import { store, TEMPLATES, MAX_REST_SECONDS, REST_STEP } from '../store.js';
 import { CATALOG } from '../data.js';
 import { fmtVol,
   tr, exName, sortByName, favoritesFirst, fmtDate, fmtDateTime, fmtDuration, fmtW, fmtVolume, fmtKcal, plural, isCardio, isTimed, equipmentOf, catalogEntry,
@@ -250,7 +250,9 @@ function exerciseRow(w, name, groups, sel, sortMode = false) {
   h('span', { html: exerciseIconHtml(name, g, 44) }),
   h('div', { class: 'grow' }, h('b', null, exName(name)), h('small', null, sub),
     // Ziel-Sätze immer sichtbar („Ziel: –“ = optional) und direkt antippbar (span, da die Zeile selbst ein button ist)
-    h('span', { class: 'target-pill', role: 'button' }, tr('Ziel: ', 'Goal: ') + (target === 0 ? '–' : targetLabel(target, g)) + ' ✎')),
+    h('span', { class: 'target-pill', role: 'button' }, tr('Ziel: ', 'Goal: ') + (target === 0 ? '–' : targetLabel(target, g)) +
+      // eigene Pause (Roadmap 28) nur, wenn sie vom Standard abweicht
+      (w.rests?.[name] != null ? ' · ⏱ ' + restLabel(w.rests[name]) : '') + ' ✎')),
   sel ? h('span', { class: ['select-box', sel.has(name) && 'on'] }, sel.has(name) ? '✓' : '')
     : sortMode ? h('span', { class: 'drag-handle', 'aria-label': tr('Ziehen', 'Drag') }, icon('drag')) : null);
 }
@@ -259,8 +261,25 @@ function exerciseRow(w, name, groups, sel, sortMode = false) {
 function targetDialog(w, name) {
   openDialog(() => {
     const g = store.groupOf(name), target = store.targetFor(w, name);
-    return dialog(exName(name), targetStepper(w, name, target, g), [{ label: 'OK', onClick: closeDialog }], closeDialog);
+    return dialog(exName(name), h('div', { class: 'stack' }, targetStepper(w, name, target, g), restStepper(w, name)), [{ label: 'OK', onClick: closeDialog }], closeDialog);
   });
+}
+
+/** „1:30“ bzw. „Keine“ (0 = keine Pause, Roadmap 81) */
+export const restLabel = sec => (sec > 0 ? fmtDuration(sec * 1000) : tr('Keine', 'None'));
+
+/** Pause pro Übung (Roadmap 28, wie RestStepper in WorkoutScreens.kt): −/+ in 15-s-Schritten, „↺ Standard“ */
+function restStepper(w, name) {
+  const own = w.rests?.[name], sec = own ?? store.restSeconds;
+  return h('div', { class: 'pick-bar-row' },
+    h('div', { class: 'grow' }, h('b', null, tr('Pause', 'Rest')),
+      own == null ? muted(tr('Standard', 'Default'), 'small')
+        : h('button', { class: 'btn text small rest-default', onclick: () => store.setExerciseRest(w.id, name, null) },
+          tr('↺ Standard', '↺ Default') + ' (' + restLabel(store.restSeconds) + ')')),
+    h('span', { class: 'stepper' },
+      h('button', { class: 'step tonal', onclick: () => store.setExerciseRest(w.id, name, sec - REST_STEP), disabled: sec <= 0 }, '−'),
+      h('span', { class: 'step-value wide' }, restLabel(sec)),
+      h('button', { class: 'step tonal', onclick: () => store.setExerciseRest(w.id, name, sec + REST_STEP), disabled: sec >= MAX_REST_SECONDS }, '+')));
 }
 
 /** „Ziel-Sätze  − 3 Sätze +“ (wie TargetStepper in WorkoutScreens.kt) */
@@ -450,6 +469,7 @@ export function workoutExercisePage(w, name) {
   const bar = added
     ? h('div', { class: 'pick-bar' },
       targetStepper(w, name, target, g),
+      restStepper(w, name),
       h('button', { class: 'btn text danger pick-remove', onclick: () => store.toggleInWorkout(w.id, name) }, tr('Aus dem Workout entfernen', 'Remove from workout')))
     : h('div', { class: 'pick-bar' },
       h('button', {

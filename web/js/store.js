@@ -11,6 +11,9 @@ import { isLb, setWeightUnit,
 
 const KEY = 'gym_data';
 /** Körpermaße: Typ → [Einheit, min, max, de, en] (wie MeasureType in Measures.kt) */
+/** Pausenlänge: höchstens 10 min, Schritte 15 s (wie MAX_REST_SECONDS/REST_STEP in Model.kt) */
+export const MAX_REST_SECONDS = 600;
+export const REST_STEP = 15;
 export const MEASURE_TYPES = {
   WAIST: ['cm', 40, 250, 'Taille', 'Waist'],
   CHEST: ['cm', 40, 250, 'Brust', 'Chest'],
@@ -240,6 +243,8 @@ class GymStore {
       days: arr(o.days).map(Number).filter(d => d >= 1 && d <= 7),
       // Supersätze: mit der nächsten Übung verbunden (wie Workout.links)
       links: names(o.links),
+      // Pause pro Übung in Sekunden (wie Workout.rests, Roadmap 28): 0 = keine Pause
+      rests: Object.fromEntries(Object.entries(intMap(o.rests)).filter(([, v]) => v >= 0 && v <= MAX_REST_SECONDS)),
     }));
     const s = obj(root.settings);
     this.weeklyGoal = num(s.weeklyGoal) ?? 3;
@@ -319,9 +324,10 @@ class GymStore {
       customEquipment: CustomMeta.equipment,
       customTimed: [...CustomMeta.timed],
       customMuscles: CustomMeta.muscles,
-      workouts: this.workouts.map(({ days, links, ...w }) => {
+      workouts: this.workouts.map(({ days, links, rests, ...w }) => {
         const l = (links ?? []).filter(e => w.exercises.includes(e));
-        return { ...w, ...(days?.length ? { days } : {}), ...(l.length ? { links: l } : {}) };
+        const r = Object.fromEntries(Object.entries(rests ?? {}).filter(([e]) => w.exercises.includes(e)));
+        return { ...w, ...(days?.length ? { days } : {}), ...(l.length ? { links: l } : {}), ...(Object.keys(r).length ? { rests: r } : {}) };
       }),
       sessions: this.sessions,
       weights: this.weights,
@@ -513,6 +519,7 @@ class GymStore {
       w.exercises = w.exercises.filter(e => e !== name);
       delete w.targets[name];
       if (w.links) w.links = w.links.filter(e => e !== name);
+      if (w.rests) delete w.rests[name];
     }
     this.#save();
   }
@@ -539,6 +546,20 @@ class GymStore {
     if (!w) return;
     const days = w.days ?? [];
     w.days = days.includes(day) ? days.filter(d => d !== day) : [...days, day].sort();
+    this.#save();
+  }
+
+  /** Pause einer Übung im Workout in Sekunden: eigene (Roadmap 28) oder Standard restSeconds (wie restFor in GymStore.kt) */
+  restFor(w, exercise) { return w.rests?.[exercise] ?? this.restSeconds; }
+
+  /** Eigene Pause setzen; null oder gleich dem Standard = Eintrag entfällt */
+  setExerciseRest(workoutId, exercise, sec) {
+    const w = this.workout(workoutId);
+    if (!w) return;
+    const r = { ...(w.rests ?? {}) };
+    if (sec == null || sec === this.restSeconds) delete r[exercise];
+    else r[exercise] = Math.min(MAX_REST_SECONDS, Math.max(0, sec));
+    w.rests = r;
     this.#save();
   }
 

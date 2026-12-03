@@ -180,7 +180,9 @@ data class Workout(
     /** Trainingstage laut Plan: 1 = Montag … 7 = Sonntag (leer = ohne festen Tag) */
     val days: Set<Int> = emptySet(),
     /** Supersätze: Übungen, die mit der NÄCHSTEN in der Liste verbunden sind (Supersets.kt). JSON "links" nur wenn nicht leer. */
-    val links: Set<String> = emptySet()
+    val links: Set<String> = emptySet(),
+    /** Pause pro Übung in Sekunden (0 = keine Pause, Roadmap 28/81); fehlt ein Eintrag, gilt store.restSeconds. JSON "rests" nur wenn nicht leer. */
+    val rests: Map<String, Int> = emptyMap()
 )
 
 /**
@@ -324,3 +326,7 @@ fun migrateArmGroup(muscles: MuscleSet?): MuscleGroup = when (muscles?.primary?.
     "forearms" -> MuscleGroup.UNTERARM
     else -> MuscleGroup.BIZEPS
 }
+
+/** Pausenlänge: höchstens 10 min, Schritte 15 s (Einstellungen, Pause pro Übung) */
+const val MAX_REST_SECONDS = 600
+const val REST_STEP = 15

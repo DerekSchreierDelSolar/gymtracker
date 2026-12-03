@@ -12,7 +12,7 @@ import { fmtVol,
 import { sessionStats, maxHeartRate, heartZoneMinutes, heartZoneNames, setHeartRates } from '../stats.js';
 import { exerciseIconHtml, exerciseImageUrl } from '../pictograms.js';
 import {
-  h, chip, dialog, statBox, chartCard, horizontalBars, historyBars, lineChart, percentRing, onTick, muted, icon, iconBtn, showHint, hintUsed,
+  h, chip, dialog, statBox, chartCard, horizontalBars, historyBars, lineChart, percentRing, onTick, muted, icon, iconBtn, showHint, hintUsed, toast,
 } from '../ui.js';
 import { nav, update, go, openDialog, closeDialog, onSwipe, rerender } from '../nav.js';
 import { FREE_WORKOUT_ID, freeAddPage, saveAsWorkoutButton } from '../free.js';
@@ -63,10 +63,12 @@ document.addEventListener('visibilitychange', () => { if (nav.trainingStart != n
 
 // ---------- Pausen-Timer ----------
 
-function startRest() {
+/** Pause nach einem Satz: eigene Pause der Übung bzw. Standard (Roadmap 28); bei Supersätzen die der letzten Übung */
+function startRest(w, name) {
   unlockAudio();
-  if (store.restSeconds <= 0) return;
-  const total = store.restSeconds * 1000;
+  const sec = store.restFor(w, name);
+  if (sec <= 0) return;
+  const total = sec * 1000;
   update({ restEnd: nowMs() + total, restTotal: total });
 }
 function adjustRest(delta) {
@@ -132,10 +134,20 @@ export function restWatch() {
   if (secLeft <= 3 && secLeft !== lastTickSecond) { lastTickSecond = secLeft; tick(); }
 }
 /** Mittlerer Kreis: eingestellte Pause (antippen = ändern) bzw. Countdown nach einem Satz (antippen = überspringen). */
-function restCircle() {
+function restCircle(w, name) {
+  // Freies Training hat kein gespeichertes Workout → Kreis ändert den Standard (wie bisher)
+  const free = w.id === FREE_WORKOUT_ID;
   const el = circleStat(true, () => {
-    if (nav.restEnd != null && nav.restEnd > nowMs()) update({ restEnd: null });
-    else { hintUsed('rest'); store.setRest(REST_OPTIONS.find(o => o > store.restSeconds) ?? 0); }
+    if (nav.restEnd != null && nav.restEnd > nowMs()) { update({ restEnd: null }); return; }
+    hintUsed('rest');
+    const next = REST_OPTIONS.find(o => o > store.restFor(w, name)) ?? 0;
+    if (free) { store.setRest(next); return; }
+    store.setExerciseRest(w.id, originalOf(name) ?? name, next);
+    // Einmal erklären: gilt nur für diese Übung (bis 1.28 galt der Kreis für alle)
+    if (showHint('restExercise')) {
+      hintUsed('restExercise');
+      toast(tr('Gilt nur für diese Übung. Standard: Einstellungen → Pausen-Timer', 'Only for this exercise. Default: Settings → Rest timer'));
+    }
   });
   const refresh = () => {
     const now = nowMs();
@@ -145,9 +157,12 @@ function restCircle() {
       el.set(remaining / nav.restTotal, fmtDuration(remaining + 999), tr('Pause · tippen = weiter', 'Rest · tap to skip'), '#E8703A');
     } else {
       el.classList.remove('final');
-      const sec = store.restSeconds;
+      // w wird nach jeder Änderung neu aufgebaut (render) → w.rests ist aktuell
+      const sec = free ? store.restSeconds : store.restFor(w, name);
+      const own = !free && w.rests?.[name] != null;
       el.set(sec > 0 ? 1 : 0, sec > 0 ? fmtDuration(sec * 1000) : tr('Aus', 'Off'),
-        showHint('rest') ? tr('Pause · tippen zum Ändern', 'Rest · tap to change') : tr('Pause ✎', 'Rest ✎'), 'var(--primary)');
+        showHint('rest') ? tr('Pause · tippen zum Ändern', 'Rest · tap to change')
+          : own ? tr('Pause (Übung) ✎', 'Rest (exercise) ✎') : tr('Pause ✎', 'Rest ✎'), 'var(--primary)');
     }
   };
   refresh();
@@ -277,14 +292,14 @@ function exercisePage(w, start, name) {
       iconBtn('swap', () => alternativesSheet(w, start, name), { label: tr('Alternative', 'Alternative'), cls: 'accent' })),
     originalOf(name) ? h('div', { class: 'accent swap-note' }, tr(`Heute statt „${exName(originalOf(name))}“`, `Today instead of "${exName(originalOf(name))}"`)) : null,
     recordLine(store.setsFor(name), cardio, timed),
-    h('div', { class: 'circle-row' }, reps, restCircle(), sets),
+    h('div', { class: 'circle-row' }, reps, restCircle(w, name), sets),
     // Übung in diesem Training noch nicht gemacht → erster Satz „Aufwärmen“
     (ss => (ss ? supersetHint(ss, name) : null))(supersetOf(w, name)), // Supersatz-Hinweis
     setInput(name, () => {
       // Supersatz (supersets.js): direkt zur nächsten Übung der Gruppe, Pause erst nach der letzten
       const warmup = store.setsFor(name)[0]?.type === 'WARMUP';
       const { next, rest } = supersetNext(w, name, start, warmup);
-      if (rest) startRest();
+      if (rest) startRest(w, name);
       if (next) update({ trainingIndex: w.exercises.indexOf(next) });
     }, today.length ? null : start),
     noteButton(name),

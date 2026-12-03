@@ -413,7 +413,9 @@ fun sessionWorkout(w: Workout, swaps: Map<String, String>, deload: Boolean = fal
         exercises = w.exercises.map { swaps[it] ?: it }.distinct(),
         // Deload-Woche (Cycle.kt): halbe Ziel-Sätze; fehlende Einträge = Standard 0 (optional) bleiben so
         targets = w.targets.mapKeys { (k, _) -> swaps[k] ?: k }.mapValues { (_, t) -> if (deload) deloadTarget(t) else t },
-        links = w.links.map { swaps[it] ?: it }.toSet()
+        links = w.links.map { swaps[it] ?: it }.toSet(),
+        // Pause pro Übung (Roadmap 28): die Alternative bekommt die Pause des Originals
+        rests = w.rests.mapKeys { (k, _) -> swaps[k] ?: k }
     )
 }
 

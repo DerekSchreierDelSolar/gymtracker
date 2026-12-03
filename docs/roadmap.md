@@ -113,7 +113,7 @@ CLAUDE.md nachziehen; Punkt hier abhaken (✅ + Datum). **„Offen:“** = vor d
 Offene Fragen vor Paket 2: 28 – Übungs-Pause nur im Workout oder auch im freien Training? 78 – Countdown 3 s okay?
 
 #### Training
-28. **Pause pro Übung.** Heute gibt es nur die globale Standard-Pause `store.restSeconds` (Einstellungen → Pausen-Timer, `RestSettings`;
+28. ✅ (03.12.2026; freies Training ändert weiter den Standard, Pausen-Kreis ändert im Workout nur die Übung + einmaliger Hinweis, Supersatz = Pause der letzten Übung, Einstellung auch im Ziel-Dialog der Workout-Liste) **Pause pro Übung.** Heute gibt es nur die globale Standard-Pause `store.restSeconds` (Einstellungen → Pausen-Timer, `RestSettings`;
     im Training `TrainingScreen.kt` ~Z. 146/519, Pausen-Kreis antippen = Länge ändern, Web `training.js`).
     Neu: eigene Pause je Übung im Workout, z. B. Kniebeuge 180 s, Seitheben 60 s; fehlt sie, gilt `restSeconds`.
     Daten: `Workout.rests: Map<String, Int>` (Sekunden), JSON `rests` nur wenn nicht leer (wie `targets`); in `sessionWorkout` beim Tausch mitnehmen.
@@ -314,7 +314,7 @@ nichts davon übernehmbar oder verlinkbar.)
 80. **„Das war die letzte Übung. Training beenden?“**: sobald nach einem Satz alle Ziel-Sätze aller Übungen erreicht sind, einmal pro Training
     Dialog „Alle Ziele geschafft 🎉 – Training beenden?“ mit „Beenden“ (→ normaler Beenden-Ablauf `finishTraining`) / „Weitermachen“.
     Nicht bei Ziel-Summe 0 und nicht im freien Training (`FREE_WORKOUT_ID`). Merker in `TrainingPrefs` (TrainingState.kt), damit er nicht wiederkommt.
-81. **„Keine Pause“**: im Pausen-Editor (Pausen-Kreis antippen) bzw. bei der Übungs-Pause (28) Option „Keine Pause“ = 0 → kein Countdown.
+81. ✅ (03.12.2026, mit 28: „Aus“ im Pausen-Kreis bzw. 0 im Pausen-Schritt = „Keine“) **„Keine Pause“**: im Pausen-Editor (Pausen-Kreis antippen) bzw. bei der Übungs-Pause (28) Option „Keine Pause“ = 0 → kein Countdown.
 82. **Einstellung „Bei Ablauf des Timers“** (nur Android sinnvoll): Ton / Vibration / beides / lautlos (`settings.restAlert` oder gerätegebunden?
     → Offen); in `RestTimer.kt` und `RestTimerEffect` beachten. Ton → 57. Web: nur Ton an/aus (Vibration gibt es auf iOS nicht).
 83. **Kurze Feature-Einführung pro Bildschirm**: beim ersten Öffnen (Workout-Liste, Training, Ernährung) ein `ModalBottomSheet` mit 4–8 Seiten

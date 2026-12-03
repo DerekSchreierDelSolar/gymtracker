@@ -875,3 +875,5 @@ button.card:active, .card[onclick]:active { filter: brightness(.97); }
 .switch.on::after { left: 22px; top: 2px; width: 24px; height: 24px; background: var(--on-primary, #fff); }
 .switch-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 0; text-align: left; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; }
 .week-card .pause-end { display: flex; width: fit-content; padding: 0; margin-top: 4px; min-height: 40px; }
+/* Pause pro Übung (Roadmap 28): „↺ Standard“ unter „Pause“, linksbündig wie der Hinweistext */
+.btn.text.rest-default { display: block; height: auto; padding: 2px 0; font-size: 13px; }

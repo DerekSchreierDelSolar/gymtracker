@@ -13,6 +13,7 @@ object Hints {
     const val LIST = "list"          // Übungen-Tab: Tippen / gedrückt halten
     const val DRAG = "drag"          // Workout: am Griff ziehen
     const val REST = "rest"          // Training: Pause-Kreis antippen
+    const val REST_EXERCISE = "restExercise" // Training: Pause gilt nur für diese Übung (Roadmap 28)
     const val WEEK_GOAL = "weekGoal" // Startseite: Wochenziel antippen
     const val WEIGHT = "weight"      // Körper: Punkt im Gewichtsverlauf antippen
     const val SET = "set"            // Übung: Satz antippen zum Bearbeiten

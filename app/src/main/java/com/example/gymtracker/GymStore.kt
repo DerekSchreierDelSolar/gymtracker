@@ -329,7 +329,8 @@ class GymStore(context: Context) {
                         exercises = (0 until list.length()).map { migrateName(list.getString(it)) },
                         targets = o.optJSONObject("targets").toIntMap().mapKeys { migrateName(it.key) },
                         days = o.optJSONArray("days")?.let { d -> (0 until d.length()).map { d.getInt(it) }.filter { it in 1..7 }.toSet() }.orEmpty(),
-                        links = o.optJSONArray("links")?.let { l -> (0 until l.length()).map { migrateName(l.getString(it)) }.toSet() }.orEmpty()
+                        links = o.optJSONArray("links")?.let { l -> (0 until l.length()).map { migrateName(l.getString(it)) }.toSet() }.orEmpty(),
+                        rests = o.optJSONObject("rests").toIntMap().mapKeys { migrateName(it.key) }.filterValues { it in 0..MAX_REST_SECONDS }
                     )
                 )
             }
@@ -423,6 +424,7 @@ class GymStore(context: Context) {
             o.put("targets", w.targets.toJson())
             if (w.days.isNotEmpty()) o.put("days", JSONArray(w.days.sorted()))
             w.links.filter { it in w.exercises }.takeIf { it.isNotEmpty() }?.let { o.put("links", JSONArray(it)) }
+            w.rests.filterKeys { it in w.exercises }.takeIf { it.isNotEmpty() }?.let { o.put("rests", it.toJson()) }
             wo.put(o)
         }
         root.put("workouts", wo)
@@ -606,6 +608,7 @@ class GymStore(context: Context) {
             workouts[i] = workouts[i].copy(
                 exercises = workouts[i].exercises - name,
                 targets = workouts[i].targets - name,
+                rests = workouts[i].rests - name,
                 links = workouts[i].links - name
             )
         }
@@ -628,6 +631,19 @@ class GymStore(context: Context) {
     /** Ziel-Sätze einer Übung im Workout (gespeichert oder Standard). */
     fun targetFor(w: Workout, exercise: String): Int =
         w.targets[exercise] ?: defaultTarget(groupOf(exercise))
+
+    /** Pause einer Übung im Workout in Sekunden: eigene (Roadmap 28) oder Standard restSeconds. */
+    fun restFor(w: Workout, exercise: String): Int = w.rests[exercise] ?: restSeconds
+
+    /** Eigene Pause setzen; null oder gleich dem Standard = Eintrag entfällt (folgt dann wieder dem Standard). */
+    fun setExerciseRest(workoutId: Long, exercise: String, seconds: Int?) {
+        val i = workouts.indexOfFirst { it.id == workoutId }
+        if (i < 0) return
+        val w = workouts[i]
+        val s = seconds?.coerceIn(0, MAX_REST_SECONDS)
+        workouts[i] = w.copy(rests = if (s == null || s == restSeconds) w.rests - exercise else w.rests + (exercise to s))
+        save()
+    }
 
     fun setTarget(workoutId: Long, exercise: String, target: Int) {
         val i = workouts.indexOfFirst { it.id == workoutId }
