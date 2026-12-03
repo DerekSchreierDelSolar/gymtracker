@@ -5,7 +5,7 @@ import { wikiButton } from '../wiki.js';
 import { similarExercises } from '../wizard.js';
 import { heatCard, regionScore } from '../bodymap.js';
 import { store } from '../store.js';
-import { fmtVol,
+import { fmtVol, fmtKg,
   tr, exName, fmtSet, fmtW, fmtVolume, fmtKcal, fmtDate, fmtDateTime, fmtDuration, fmtTime, fmtShortDate, plural, isCardio, isTimed,
   goalCompletion, completionColor, dayKey, fmtSeconds, isWork, isTop, setTypeShort,
 } from '../core.js';
@@ -23,6 +23,8 @@ import { achievementsCard, celebrateOnce } from '../celebration.js';
 import { quoteFor, quoteBubble } from '../quotes.js';
 import { supersetOf, supersetNext, supersetHint } from '../supersets.js';
 import { repSchemeFor, schemeShort, schemeRepsFor, estimatedRepGoal } from '../repscheme.js';
+import { loadTarget } from '../stats.js';
+import { applyWeight } from './exercise.js';
 
 // ---------- Ton, Vibration, Bildschirm an ----------
 
@@ -103,6 +105,14 @@ function circleStat(big, onClick) {
 }
 
 /** Wiederholungs-Ziel (wie repsGoal in TrainingScreen.kt): [Wert, Beschriftung] oder null. */
+/** „🎯 70 % von 1RM 100 kg ≈ 70 kg“ – antippen füllt das kg-Feld (wie LoadTargetLine in RepScheme.kt) */
+function loadTargetLine(name, t) {
+  const pct = t.pct, orm = fmtKg(t.orm), kg = fmtKg(t.kg);
+  return h('button', { class: 'card load-target', onclick: () => applyWeight(name, t.kg) },
+    h('span', null, '🎯 ' + (t.setNo ? (n => tr(`Satz ${n}: `, `Set ${n}: `))(t.setNo) : '') + tr(`${pct} % von 1RM ${orm} ≈ ${kg}`, `${pct} % of 1RM ${orm} ≈ ${kg}`)),
+    h('small', { class: 'muted' }, tr('Antippen = ins kg-Feld übernehmen', 'Tap to fill the weight field')));
+}
+
 function repsGoal(name, before, scheme = null, done = 0) {
   // Wdh.-Schema aus dem Workout (Roadmap 29) statt Schätzung; Pyramide = Ziel des aktuellen Satzes
   if (scheme) {
@@ -390,6 +400,8 @@ function exercisePage(w, start, name, index, onFinish) {
     recordLine(store.setsFor(name), cardio, timed),
     h('div', { class: 'circle-row' }, reps, restCircle(w, name), sets),
     // Übung in diesem Training noch nicht gemacht → erster Satz „Aufwärmen“
+    // % vom 1RM (Roadmap 76): Zielgewicht des nächsten Satzes, antippen = ins kg-Feld
+    (lt => (lt ? loadTargetLine(name, lt) : null))(loadTarget(store, w, name, done, start)),
     (ss => (ss ? supersetHint(ss, name) : null))(supersetOf(w, name)), // Supersatz-Hinweis
     setInput(name, () => {
       // Supersatz (supersets.js): direkt zur nächsten Übung der Gruppe, Pause erst nach der letzten

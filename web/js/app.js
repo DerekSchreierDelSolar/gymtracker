@@ -230,6 +230,7 @@ function sessionWorkout(w, swaps = {}, deload = isDeload()) {
     rests: Object.fromEntries(Object.entries(w.rests ?? {}).map(([k, v]) => [swaps[k] ?? k, v])),
     // Wdh.-Schema (Roadmap 29) ebenso
     reps: Object.fromEntries(Object.entries(w.reps ?? {}).map(([k, v]) => [swaps[k] ?? k, v])),
+    load: Object.fromEntries(Object.entries(w.load ?? {}).map(([k, v]) => [swaps[k] ?? k, v])),
   };
 }
 

@@ -793,6 +793,8 @@ fun WorkoutExerciseRow(
                     Text(
                         tr("Ziel: ", "Goal: ") + (store.repSchemeFor(workout, name)?.let { schemeLabel(it, target) }
                             ?: if (target == 0) "–" else targetLabel(target, group)) +
+                            // % vom 1RM (Roadmap 76)
+                            (store.loadFor(workout, name)?.let { " · " + loadShort(it) } ?: "") +
                             // eigene Pause (Roadmap 28) nur anzeigen, wenn sie vom Standard abweicht
                             (workout.rests[name]?.let { " · ⏱ " + restLabel(it) } ?: "") + " ✎",
                         style = MaterialTheme.typography.labelMedium,

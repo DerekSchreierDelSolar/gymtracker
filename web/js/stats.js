@@ -4,7 +4,7 @@ import { nowMs } from './core.js';
 import { STRENGTH_MET, MINUTES_PER_SET } from './data.js';
 import { isDeload as cycleIsDeload } from './cycle.js';
 import { pauseWeeks } from './pause.js';
-import { repSchemeFor, schemeShort, schemeTop } from './repscheme.js';
+import { repSchemeFor, schemeShort, schemeTop, loadFor, loadPct, recentOneRm } from './repscheme.js';
 import { fmtKg, roundPlate, plateStep, isLb,
   isCardio, isTimed, profileComplete, dayKey, goalCompletion, cardioMet, tr, fmtW, fmtSeconds, equipmentOf, startOfWeek, addDays, isWork, isTop, setLabels,
 } from './core.js';
@@ -289,15 +289,38 @@ export function weeklyKcal(store, count) {
 
 /** Schema einer Übung ohne bekanntes Workout (Übungsdetails): aus dem zuletzt trainierten Workout, das eins hat (wie repSchemeOf) */
 export function repSchemeOf(store, exercise) {
-  const withScheme = store.workouts.filter(w => w.exercises.includes(exercise) && w.reps?.[exercise] != null);
-  if (!withScheme.length) return null;
-  const lastStart = new Map();
-  for (const t of allSessions(store)) lastStart.set(t.workoutId, Math.max(lastStart.get(t.workoutId) ?? 0, t.start));
-  const w = withScheme.reduce((a, b) => ((lastStart.get(b.id) ?? 0) > (lastStart.get(a.id) ?? 0) ? b : a));
-  return repSchemeFor(store, w, exercise);
+  const w = latestWorkoutWith(store, exercise, x => x.reps?.[exercise] != null);
+  return w ? repSchemeFor(store, w, exercise) : null;
 }
 
-export function progressionSuggestion(store, name, before, scheme = repSchemeOf(store, name)) {
+/** Zuletzt trainiertes Workout mit der Übung, das `has` erfüllt (für Übungsdetails ohne Workout) */
+function latestWorkoutWith(store, exercise, has) {
+  const candidates = store.workouts.filter(w => w.exercises.includes(exercise) && has(w));
+  if (!candidates.length) return null;
+  const lastStart = new Map();
+  for (const t of allSessions(store)) lastStart.set(t.workoutId, Math.max(lastStart.get(t.workoutId) ?? 0, t.start));
+  return candidates.reduce((a, b) => ((lastStart.get(b.id) ?? 0) > (lastStart.get(a.id) ?? 0) ? b : a));
+}
+
+/** %-Vorgabe ohne bekanntes Workout (Roadmap 76): aus dem zuletzt trainierten Workout, das eine hat */
+export function loadOf(store, exercise) {
+  const w = latestWorkoutWith(store, exercise, x => x.load?.[exercise] != null);
+  return w ? loadFor(store, w, exercise) : null;
+}
+
+/** Zielgewicht des nächsten Arbeitssatzes (Roadmap 76): { pct, orm, kg, setNo } oder null (keine Vorgabe, kein 1RM, Deload-Woche) */
+export function loadTarget(store, w, exercise, done, before) {
+  const values = loadFor(store, w, exercise);
+  if (!values || cycleIsDeload()) return null;
+  const orm = recentOneRm(store, exercise, before);
+  if (orm == null) return null;
+  const scheme = repSchemeFor(store, w, exercise);
+  const pct = loadPct(values, scheme, done);
+  const pyramid = scheme?.kind === 'PYRAMID' && new Set(values).size > 1;
+  return { pct, orm, kg: roundPlate(orm * pct / 100), setNo: pyramid ? Math.min(done, scheme.values.length - 1) + 1 : null };
+}
+
+export function progressionSuggestion(store, name, before, scheme = repSchemeOf(store, name), load = loadOf(store, name)) {
   if (isCardio(store.groupOf(name))) return null;
   const prev = store.setsFor(name).filter(s => s.time < before && isTop(s)); // ohne Aufwärm-/Drop-Sätze
   if (!prev.length) return null;
@@ -335,6 +358,18 @@ export function progressionSuggestion(store, name, before, scheme = repSchemeOf(
       reason: tr(`Leichte Woche – ca. 60 % von ${fmtKg(top)} und weniger Sätze, damit du dich erholst`, `Light week – about 60 % of ${fmtKg(top)} and fewer sets so you recover`),
       weight: d,
     };
+  }
+  // % vom 1RM (Roadmap 76): Gewicht aus dem 1RM statt Schritt für Schritt – steigt mit dem 1RM von selbst
+  if (load) {
+    const orm = recentOneRm(store, name, before);
+    if (orm != null) {
+      const pct = load[0], kg = roundPlate(orm * pct / 100), k = fmtKg(kg), o = fmtKg(orm);
+      return {
+        title: tr(`Heute ${k}?`, `Try ${k} today?`),
+        reason: tr(`${pct} % von deinem 1RM ≈ ${o} (beste Sätze der letzten 90 Tage)`, `${pct} % of your 1RM ≈ ${o} (best sets of the last 90 days)`),
+        weight: kg,
+      };
+    }
   }
   // Ziel erreicht → mehr Gewicht. Ohne Schema: 2 Sätze mit 8+ Wdh.; mit Schema (Roadmap 29): fest = alle Sätze mit der Zahl,
   // Bereich = alle mit der Obergrenze, Pyramide = jeder Satz (in Reihenfolge) mit seinem Ziel

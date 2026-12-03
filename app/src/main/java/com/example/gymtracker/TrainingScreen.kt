@@ -409,6 +409,9 @@ fun TrainingExercisePage(
     // Frühere Trainings dieser Übung (vor diesem Training), nach Tag gruppiert, neuester zuerst
     val previousDays = store.setsFor(name).filter { it.time < start }.groupBy { fmtDate(it.time) }
     var showAlternatives by remember { mutableStateOf(false) }
+    // 🎯-Zeile antippen → Gewicht ins kg-Feld (Roadmap 76)
+    var applied by remember(name) { mutableStateOf<Double?>(null) }
+    var applyKey by remember(name) { mutableIntStateOf(0) }
     if (showAlternatives) AlternativesSheet(store, workout, start, name, original, onPick = { showAlternatives = false; onSwap(it) }, onDismiss = { showAlternatives = false })
 
     LazyColumn(
@@ -455,6 +458,11 @@ fun TrainingExercisePage(
             }
         }
 
+        // % vom 1RM (Roadmap 76): Zielgewicht des nächsten Satzes, antippen = ins kg-Feld
+        store.loadTarget(workout, name, todayWork, start)?.let { lt ->
+            item { LoadTargetLine(lt, onApply = { applied = it; applyKey++ }) }
+        }
+
         // Supersatz-Hinweis (Supersets.kt)
         supersetOf(workout, name)?.let { g -> item { SupersetHint(g, name) } }
 
@@ -464,7 +472,8 @@ fun TrainingExercisePage(
             val strength = !store.groupOf(name).isCardio && !isTimed(name)
             SetInput(
                 store, name, onAdded = onAdded,
-                startWithWarmup = today.isEmpty() && strength
+                startWithWarmup = today.isEmpty() && strength,
+                weightOverride = applied, weightApplyKey = applyKey
             )
         }
         item { NoteButton(store, name) }

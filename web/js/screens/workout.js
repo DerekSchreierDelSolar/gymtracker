@@ -5,7 +5,8 @@ import { FREE_WORKOUT_ID, lastFreeSession } from '../free.js';
 import { musclePicker, musclesOf, muscleSideCard, levelsOf, heatCard, workoutRegionScore } from '../bodymap.js';
 import { store, TEMPLATES, MAX_REST_SECONDS, REST_STEP } from '../store.js';
 import { CATALOG } from '../data.js';
-import { fmtVol,
+import { switchMark } from '../pause.js';
+import { fmtVol, fmtKg, roundPlate, nowMs,
   tr, exName, sortByName, favoritesFirst, fmtDate, fmtDateTime, fmtDuration, fmtW, fmtVolume, fmtKcal, plural, isCardio, isTimed, equipmentOf, catalogEntry,
   catalogGroup, GROUP_KEYS, EQUIPMENT_KEYS, groupLabel, equipmentLabel, groupColor, fmtSet,
 } from '../core.js';
@@ -15,7 +16,8 @@ import { h, icon, iconBtn, chip, dialog, textField, groupHeader, muted, toast, s
 import { nav, go, rerender, openDialog, closeDialog, goBack, update } from '../nav.js';
 import { screen, fab } from '../layout.js';
 import { supersetHead, supersetGroups, groupedWorkout, keepLinks } from '../supersets.js';
-import { repSchemeFor, schemeLabel, defaultScheme, MIN_SCHEME_REPS, MAX_SCHEME_REPS } from '../repscheme.js';
+import { repSchemeFor, schemeLabel, defaultScheme, MIN_SCHEME_REPS, MAX_SCHEME_REPS,
+  supportsLoad, loadFor, loadShort, defaultLoad, recentOneRm, MIN_LOAD_PCT, MAX_LOAD_PCT, LOAD_STEP } from '../repscheme.js';
 import { favoriteBtn, favoritesHeader, nameWithStar, isFav } from '../favorites.js';
 
 let pickFavsOpen = false; // Favoriten-Abschnitt beim Workout-Bearbeiten aufgeklappt
@@ -253,6 +255,8 @@ function exerciseRow(w, name, groups, sel, sortMode = false) {
     // Ziel-Sätze immer sichtbar („Ziel: –“ = optional) und direkt antippbar (span, da die Zeile selbst ein button ist)
     h('span', { class: 'target-pill', role: 'button' }, tr('Ziel: ', 'Goal: ') +
       ((s => (s ? schemeLabel(s, target) : target === 0 ? '–' : targetLabel(target, g)))(repSchemeFor(store, w, name))) +
+      // % vom 1RM (Roadmap 76)
+      ((l => (l ? ' · ' + loadShort(l) : ''))(loadFor(store, w, name))) +
       // eigene Pause (Roadmap 28) nur, wenn sie vom Standard abweicht
       (w.rests?.[name] != null ? ' · ⏱ ' + restLabel(w.rests[name]) : '') + ' ✎')),
   sel ? h('span', { class: ['select-box', sel.has(name) && 'on'] }, sel.has(name) ? '✓' : '')
@@ -268,12 +272,31 @@ function targetDialog(w, name) {
 }
 
 /** Kleines −/+ mit Zahl in der Mitte (Wdh.-Schema) */
-function miniStepper(label, value, onChange, min = MIN_SCHEME_REPS, max = MAX_SCHEME_REPS) {
+function miniStepper(label, value, onChange, min = MIN_SCHEME_REPS, max = MAX_SCHEME_REPS, step = 1, suffix = '') {
   return h('div', { class: 'scheme-row' }, h('span', { class: 'grow' }, label),
     h('span', { class: 'stepper' },
-      h('button', { class: 'step tonal', onclick: () => onChange(value - 1), disabled: value <= min }, '−'),
-      h('span', { class: 'step-value' }, String(value)),
-      h('button', { class: 'step tonal', onclick: () => onChange(value + 1), disabled: value >= max }, '+')));
+      h('button', { class: 'step tonal', onclick: () => onChange(Math.max(min, value - step)), disabled: value <= min }, '−'),
+      h('span', { class: ['step-value', suffix && 'wide'] }, String(value) + suffix),
+      h('button', { class: 'step tonal', onclick: () => onChange(Math.min(max, value + step)), disabled: value >= max }, '+')));
+}
+
+/** „Gewicht: % vom 1RM“ (Roadmap 76, wie LoadEditor in RepScheme.kt): Schalter, Prozent (Pyramide je Satz), Umrechnung */
+function loadEditor(w, name, scheme) {
+  if (!supportsLoad(store, name)) return null;
+  const load = loadFor(store, w, name);
+  const set = v => store.setLoad(w.id, name, v);
+  const head = h('button', { class: 'scheme-row load-switch', onclick: () => set(load ? null : defaultLoad(scheme)) },
+    h('b', { class: 'grow' }, tr('Gewicht: % vom 1RM', 'Weight: % of 1RM')), switchMark(!!load));
+  if (!load) return head;
+  const rows = scheme?.kind === 'PYRAMID'
+    ? (per => per.map((v, i) => miniStepper(tr(`Satz ${i + 1}`, `Set ${i + 1}`), v, n => set(per.map((x, j) => (j === i ? n : x))), MIN_LOAD_PCT, MAX_LOAD_PCT, LOAD_STEP, ' %')))(scheme.values.map((_, i) => load[i] ?? load[load.length - 1]))
+    : [miniStepper(tr('Prozent', 'Percent'), load[0], n => set([n]), MIN_LOAD_PCT, MAX_LOAD_PCT, LOAD_STEP, ' %')];
+  const orm = recentOneRm(store, name, nowMs());
+  const p = load[0];
+  const info = orm == null
+    ? tr('Noch kein 1RM – die Vorgabe erscheint nach dem ersten Satz mit Gewicht.', 'No 1RM yet – the target appears after your first set with weight.')
+    : ((o, kg) => tr(`1RM (beste Sätze der letzten 90 Tage) ≈ ${o} → ${p} % ≈ ${kg}`, `1RM (best sets of the last 90 days) ≈ ${o} → ${p} % ≈ ${kg}`))(fmtKg(orm), fmtKg(roundPlate(orm * p / 100)));
+  return [head, ...rows, muted(info, 'small')];
 }
 
 /**
@@ -300,7 +323,8 @@ function repSchemeEditor(w, name) {
           note(tr('Schaffst du in allen Sätzen die Obergrenze, schlägt 💡 mehr Gewicht vor.', 'Once you hit the upper limit in all sets, 💡 suggests more weight.'))]
           : [
             ...v.map((x, i) => miniStepper(tr(`Satz ${i + 1}`, `Set ${i + 1}`), x, n => set({ ...s, values: v.map((y, j) => (j === i ? n : y)) }))),
-            note(tr('Die Pyramide legt die Ziel-Sätze fest (oben ändern = Sätze dazu oder weg).', 'The pyramid sets the target sets (change them above to add or remove sets).'))]);
+            note(tr('Die Pyramide legt die Ziel-Sätze fest (oben ändern = Sätze dazu oder weg).', 'The pyramid sets the target sets (change them above to add or remove sets).'))],
+    loadEditor(w, name, s));
 }
 
 /** „1:30“ bzw. „Keine“ (0 = keine Pause, Roadmap 81) */

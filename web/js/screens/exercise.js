@@ -90,6 +90,12 @@ function lastWarmupText(name) {
   return { weight: wu ? fmtWU(wu.weight) : '', reps: wu ? String(wu.reps) : '' };
 }
 
+/** Gewicht ins kg-Feld der Übung schreiben (🎯-Zeile im Training, Roadmap 76) */
+export function applyWeight(name, kg) {
+  inputState(name).weight = fmtWU(kg);
+  rerender();
+}
+
 function inputState(name) {
   if (!inputs.has(name)) inputs.set(name, { weight: '', reps: '', watchStart: null, type: 'NORMAL' });
   return inputs.get(name);

@@ -3563,5 +3563,14 @@
  "🌱 Hier steckt noch Potenzial": "🌱 Burada hâlâ potansiyel var",
  "Sätze unter dem Wdh.-Ziel – genau hier wächst du als Nächstes.": "Tekr. hedefinin altındaki setler – bir sonraki gelişimin burada.",
  "Sätzen": "set",
- "{0} von {1} unter dem Ziel": "{1} içinden {0} hedefin altında"
+ "{0} von {1} unter dem Ziel": "{1} içinden {0} hedefin altında",
+ "🎯 Statt eines festen Gewichts kannst du pro Übung im Workout „% vom 1RM“ vorgeben: Workout öffnen → „Ziel: …“ unter der Übung → Schalter „Gewicht: % vom 1RM“ → Prozent mit −/+ (5er-Schritte, 40–100 %; bei einer Pyramide je Satz, z. B. 65/70/75 %). Das 1RM schätzt die App aus deinen besten Arbeitssätzen der letzten 90 Tage (Epley-Formel) und rundet auf Scheiben. Im Training steht dann über der Eingabe „🎯 70 % von 1RM 100 kg ≈ 70 kg“ – antippen trägt das Gewicht ein. Der 💡-Vorschlag nennt dasselbe Gewicht; die Steigerung kommt von selbst, weil dein 1RM wächst. In der Deload-Woche gilt wie immer ≈ 60 %. Nicht für Körpergewicht, Cardio und Zeitübungen.": "🎯 Sabit bir ağırlık yerine antrenmandaki her egzersiz için „1RM’nin %’si“ belirleyebilirsin: antrenmanı aç → egzersizin altındaki „Hedef: …“ → „Ağırlık: 1RM’nin %’si“ anahtarı → yüzdeyi −/+ ile ayarla (5’lik adımlar, %40–100; piramitte set başına, ör. 65/70/75 %). Uygulama 1RM’ini son 90 günün en iyi çalışma setlerinden tahmin eder (Epley formülü) ve plakalara yuvarlar. Antrenmanda girişin üstünde „🎯 1RM 100 kg’ın %70’i ≈ 70 kg“ görünür – dokununca ağırlık girilir. 💡 önerisi aynı ağırlığı söyler; 1RM’in büyüdükçe artış kendiliğinden gelir. Deload haftasında her zamanki gibi yaklaşık %60 geçerlidir. Vücut ağırlığı, kardiyo ve süreli egzersizler için değil.",
+ "{0} % von deinem 1RM ≈ {1} (beste Sätze der letzten 90 Tage)": "1RM’inin {0} %’si ≈ {1} (son 90 günün en iyi setleri)",
+ "Satz {0}: ": "Set {0}: ",
+ "{0} % von 1RM {1} ≈ {2}": "1RM {1} için {0} % ≈ {2}",
+ "Antippen = ins kg-Feld übernehmen": "Dokun = kg alanına yaz",
+ "Gewicht: % vom 1RM": "Ağırlık: 1RM’nin %’si",
+ "Prozent": "Yüzde",
+ "Noch kein 1RM – die Vorgabe erscheint nach dem ersten Satz mit Gewicht.": "Henüz 1RM yok – hedef, ağırlıklı ilk setinden sonra görünür.",
+ "1RM (beste Sätze der letzten 90 Tage) ≈ {0} → {1} % ≈ {2}": "1RM (son 90 günün en iyi setleri) ≈ {0} → {1} % ≈ {2}"
 }

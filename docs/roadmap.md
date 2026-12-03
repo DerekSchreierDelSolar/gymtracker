@@ -304,7 +304,7 @@ nichts davon übernehmbar oder verlinkbar.)
     KURZHANTEL „Gewicht einer Hantel“, LANGHANTEL „inkl. Stange“, MASCHINE „wie auf dem Gerät angezeigt“, KABEL „Gewicht am Stapel“,
     KOERPER „nur Zusatzgewicht (0 = ohne)“, einseitig (31) „Wdh. pro Arm/Bein“. Nur so lange zeigen, bis die Übung 3 Sätze hat (wie `Hints`)?
     → Offen. Beinpresse/Hackenschmidt: „nur Scheiben, Schlitten nicht mitzählen“ als Sonderfall je Grundübung.
-76. **Satz-Vorgabe als % vom 1RM** („70 % 1RM“): Teil des Satzschemas (29) – statt Gewicht ein Prozentwert, umgerechnet über das geschätzte 1RM
+76. ✅ (umgesetzt 03.12.2026: eigenes Feld `Workout.load`, 40–100 % in 5er-Schritten, Pyramide je Satz (Start 65/70/75 %), auch ohne Wdh.-Schema; 1RM = bestes Epley-1RM der letzten 90 Tage, sonst aller Zeiten; im Training antippbare Zeile „🎯 … ≈ … kg“ statt vorbelegtem Feld; 💡 nennt das Prozent-Gewicht; Deload wie bisher) **Satz-Vorgabe als % vom 1RM** („70 % 1RM“): Teil des Satzschemas (29) – statt Gewicht ein Prozentwert, umgerechnet über das geschätzte 1RM
     (`oneRepMax`, Model.kt; Tabelle `OneRmTable` in Effort.kt) und `roundPlate`; Anzeige im Training als Zielgewicht. Ohne 1RM keine Vorgabe.
 77. **Dieselbe Übung mehrmals im Workout** – **großer Umbau**, nur notiert: Übungsname ist überall Schlüssel (`Workout.exercises`/`targets`/`links`,
     Pager-Keys, `sessionWorkout` entfernt Doppelte absichtlich, Sätze hängen nur am Namen). Bräuchte eine Einträge-ID je Workout-Position.

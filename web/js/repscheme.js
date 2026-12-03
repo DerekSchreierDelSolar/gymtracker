@@ -2,7 +2,7 @@
 // Je Übung im Workout optional: fest („5“), Bereich („8-12“) oder Pyramide („12,10,8“, Wdh. je Satz).
 // Gespeichert als Text in w.reps (JSON "reps" nur wenn nicht leer). Pyramide legt die Zahl der Ziel-Sätze fest.
 // Reine Logik ohne store-Import (store.js nutzt parseRepScheme beim Laden → kein Kreis-Import).
-import { tr, isCardio, isTimed, isTop, dayKey } from './core.js';
+import { tr, isCardio, isTimed, isTop, dayKey, equipmentOf, oneRepMax } from './core.js';
 
 export const MIN_SCHEME_REPS = 1, MAX_SCHEME_REPS = 50, MAX_PYRAMID_SETS = 10;
 
@@ -53,6 +53,35 @@ export function estimatedRepGoal(store, name, before) {
   const atTop = last.filter(s => s.weight === top);
   const heavier = top > 0 && atTop.length >= 2 && Math.min(...atTop.map(s => s.reps)) >= 8;
   return heavier ? 8 : Math.max(...atTop.map(s => s.reps)) + 1;
+}
+
+// ---------- Gewicht als % vom 1RM (Roadmap 76, wie RepScheme.kt) ----------
+export const MIN_LOAD_PCT = 40, MAX_LOAD_PCT = 100, LOAD_STEP = 5, ORM_DAYS = 90;
+
+/** „70“ / „65,70,75“ → Prozentwerte; Ungültiges = null */
+export function parseLoad(s) {
+  if (typeof s !== 'string' || !s.trim()) return null;
+  const l = s.split(',').map(x => (/^\s*\d+\s*$/.test(x) ? Number(x) : NaN));
+  return l.length <= MAX_PYRAMID_SETS && l.every(n => n >= MIN_LOAD_PCT && n <= MAX_LOAD_PCT) ? l : null;
+}
+export const encodeLoad = values => values.join(',');
+/** Anzeige: „70 %“ bzw. „65/70/75 %“ */
+export const loadShort = values => (new Set(values).size === 1 ? String(values[0]) : values.join('/')) + ' %';
+/** Vorgabe beim Einschalten: 70 %, Pyramide ansteigend ab 65 % in 5er-Schritten */
+export const defaultLoad = scheme => (scheme?.kind === 'PYRAMID' ? scheme.values.map((_, i) => Math.min(MAX_LOAD_PCT, 65 + LOAD_STEP * i)) : [70]);
+/** Prozent-Vorgabe möglich: nicht bei Körpergewicht, Cardio, Zeitübungen */
+export const supportsLoad = (store, ex) => !isCardio(store.groupOf(ex)) && !isTimed(ex) && equipmentOf(ex) !== 'KOERPER';
+/** %-Vorgabe der Übung im Workout (null = keine) */
+export const loadFor = (store, w, ex) => (supportsLoad(store, ex) ? parseLoad(w?.load?.[ex]) : null);
+/** Prozent für den Satz `i` (0 = erster Arbeitssatz): Pyramide je Satz, sonst der erste Wert */
+export const loadPct = (values, scheme, i) => (scheme?.kind === 'PYRAMID' ? values[Math.min(Math.max(i, 0), values.length - 1)] : values[0]);
+
+/** Bestes geschätztes 1RM der Arbeitssätze der letzten 90 Tage vor `before`, sonst aller Zeiten; null ohne Gewicht */
+export function recentOneRm(store, ex, before) {
+  const tops = store.setsFor(ex).filter(s => s.time < before && isTop(s) && s.weight > 0 && s.reps > 0);
+  const recent = tops.filter(s => s.time >= before - ORM_DAYS * 86400000);
+  const list = recent.length ? recent : tops;
+  return list.length ? Math.max(...list.map(s => oneRepMax(s.weight, s.reps))) : null;
 }
 
 /** Pyramide auf `n` Sätze bringen: kürzen bzw. mit 2 Wdh. weniger je Satz verlängern (mind. 1) */

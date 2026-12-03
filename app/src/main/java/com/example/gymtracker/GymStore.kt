@@ -342,7 +342,9 @@ class GymStore(context: Context) {
                         links = o.optJSONArray("links")?.let { l -> (0 until l.length()).map { migrateName(l.getString(it)) }.toSet() }.orEmpty(),
                         rests = o.optJSONObject("rests").toIntMap().mapKeys { migrateName(it.key) }.filterValues { it in 0..MAX_REST_SECONDS },
                         // Wdh.-Schema (Roadmap 29): Ungültiges fällt weg
-                        reps = o.optJSONObject("reps").toStringMap().mapKeys { migrateName(it.key) }.filterValues { parseRepScheme(it) != null }
+                        reps = o.optJSONObject("reps").toStringMap().mapKeys { migrateName(it.key) }.filterValues { parseRepScheme(it) != null },
+                        // % vom 1RM (Roadmap 76)
+                        load = o.optJSONObject("load").toStringMap().mapKeys { migrateName(it.key) }.filterValues { parseLoad(it) != null }
                     )
                 )
             }
@@ -439,6 +441,7 @@ class GymStore(context: Context) {
             w.links.filter { it in w.exercises }.takeIf { it.isNotEmpty() }?.let { o.put("links", JSONArray(it)) }
             w.rests.filterKeys { it in w.exercises }.takeIf { it.isNotEmpty() }?.let { o.put("rests", it.toJson()) }
             w.reps.filterKeys { it in w.exercises }.takeIf { it.isNotEmpty() }?.let { r -> o.put("reps", JSONObject().also { j -> r.forEach { (k, v) -> j.put(k, v) } }) }
+            w.load.filterKeys { it in w.exercises }.takeIf { it.isNotEmpty() }?.let { r -> o.put("load", JSONObject().also { j -> r.forEach { (k, v) -> j.put(k, v) } }) }
             wo.put(o)
         }
         root.put("workouts", wo)
@@ -625,6 +628,7 @@ class GymStore(context: Context) {
                 targets = workouts[i].targets - name,
                 rests = workouts[i].rests - name,
                 reps = workouts[i].reps - name,
+                load = workouts[i].load - name,
                 links = workouts[i].links - name
             )
         }
@@ -658,6 +662,15 @@ class GymStore(context: Context) {
         val w = workouts[i]
         val s = seconds?.coerceIn(0, MAX_REST_SECONDS)
         workouts[i] = w.copy(rests = if (s == null || s == restSeconds) w.rests - exercise else w.rests + (exercise to s))
+        save()
+    }
+
+    /** Gewicht als % vom 1RM setzen (Roadmap 76); null = aus, Pyramide = ein Wert je Satz */
+    fun setLoad(workoutId: Long, exercise: String, values: List<Int>?) {
+        val i = workouts.indexOfFirst { it.id == workoutId }
+        if (i < 0) return
+        val w = workouts[i]
+        workouts[i] = w.copy(load = if (values.isNullOrEmpty()) w.load - exercise else w.load + (exercise to encodeLoad(values)))
         save()
     }
 

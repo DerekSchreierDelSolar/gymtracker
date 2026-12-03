@@ -4,7 +4,7 @@
 
 import { nowMs } from './core.js';
 import { RENAMED_EXERCISES, TEMPLATES } from './data.js';
-import { parseRepScheme, encodeScheme, pyramidOf, MAX_PYRAMID_SETS } from './repscheme.js';
+import { parseRepScheme, encodeScheme, pyramidOf, MAX_PYRAMID_SETS, parseLoad, encodeLoad } from './repscheme.js';
 import { isLb, setWeightUnit,
   CustomMeta, catalogGroup, isCardio, setAppLanguage, appLanguage, tr, dayKey, SET_TYPES, setTypeOf, isWork,
   GROUP_KEYS, EQUIPMENT_KEYS, migrateArmGroup, validYear, validHeight,
@@ -250,6 +250,8 @@ class GymStore {
       rests: Object.fromEntries(Object.entries(intMap(o.rests)).filter(([, v]) => v >= 0 && v <= MAX_REST_SECONDS)),
       // Wdh.-Schema pro Übung (wie Workout.reps, Roadmap 29): Ungültiges fällt weg
       reps: Object.fromEntries(entries(o.reps).map(([k, v]) => [migrateName(k), v]).filter(([, v]) => parseRepScheme(v))),
+      // % vom 1RM (wie Workout.load, Roadmap 76)
+      load: Object.fromEntries(entries(o.load).map(([k, v]) => [migrateName(k), v]).filter(([, v]) => parseLoad(v))),
     }));
     const s = obj(root.settings);
     this.weeklyGoal = num(s.weeklyGoal) ?? 3;
@@ -330,12 +332,13 @@ class GymStore {
       customEquipment: CustomMeta.equipment,
       customTimed: [...CustomMeta.timed],
       customMuscles: CustomMeta.muscles,
-      workouts: this.workouts.map(({ days, links, rests, reps, ...w }) => {
+      workouts: this.workouts.map(({ days, links, rests, reps, load, ...w }) => {
         const l = (links ?? []).filter(e => w.exercises.includes(e));
         const r = Object.fromEntries(Object.entries(rests ?? {}).filter(([e]) => w.exercises.includes(e)));
         const rp = Object.fromEntries(Object.entries(reps ?? {}).filter(([e]) => w.exercises.includes(e)));
+        const ld = Object.fromEntries(Object.entries(load ?? {}).filter(([e]) => w.exercises.includes(e)));
         return { ...w, ...(days?.length ? { days } : {}), ...(l.length ? { links: l } : {}), ...(Object.keys(r).length ? { rests: r } : {}),
-          ...(Object.keys(rp).length ? { reps: rp } : {}) };
+          ...(Object.keys(rp).length ? { reps: rp } : {}), ...(Object.keys(ld).length ? { load: ld } : {}) };
       }),
       sessions: this.sessions,
       weights: this.weights,
@@ -532,6 +535,7 @@ class GymStore {
       if (w.links) w.links = w.links.filter(e => e !== name);
       if (w.rests) delete w.rests[name];
       if (w.reps) delete w.reps[name];
+      if (w.load) delete w.load[name];
     }
     this.#save();
   }
@@ -585,6 +589,17 @@ class GymStore {
     if (p?.kind === 'PYRAMID') {
       w.reps[exercise] = t >= 2 ? encodeScheme({ kind: 'PYRAMID', values: pyramidOf(p.values, Math.min(t, MAX_PYRAMID_SETS)) }) : String(p.values[0]);
     }
+    this.#save();
+  }
+
+  /** Gewicht als % vom 1RM setzen (Roadmap 76); null = aus, Pyramide = ein Wert je Satz */
+  setLoad(workoutId, exercise, values) {
+    const w = this.workout(workoutId);
+    if (!w) return;
+    const l = { ...(w.load ?? {}) };
+    if (!values?.length) delete l[exercise];
+    else l[exercise] = encodeLoad(values);
+    w.load = l;
     this.#save();
   }
 

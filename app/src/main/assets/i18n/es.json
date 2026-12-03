@@ -3563,5 +3563,14 @@
  "🌱 Hier steckt noch Potenzial": "🌱 Aquí hay margen de mejora",
  "Sätze unter dem Wdh.-Ziel – genau hier wächst du als Nächstes.": "Series por debajo del objetivo de rep. – aquí es donde creces a continuación.",
  "Sätzen": "series",
- "{0} von {1} unter dem Ziel": "{0} de {1} por debajo del objetivo"
+ "{0} von {1} unter dem Ziel": "{0} de {1} por debajo del objetivo",
+ "🎯 Statt eines festen Gewichts kannst du pro Übung im Workout „% vom 1RM“ vorgeben: Workout öffnen → „Ziel: …“ unter der Übung → Schalter „Gewicht: % vom 1RM“ → Prozent mit −/+ (5er-Schritte, 40–100 %; bei einer Pyramide je Satz, z. B. 65/70/75 %). Das 1RM schätzt die App aus deinen besten Arbeitssätzen der letzten 90 Tage (Epley-Formel) und rundet auf Scheiben. Im Training steht dann über der Eingabe „🎯 70 % von 1RM 100 kg ≈ 70 kg“ – antippen trägt das Gewicht ein. Der 💡-Vorschlag nennt dasselbe Gewicht; die Steigerung kommt von selbst, weil dein 1RM wächst. In der Deload-Woche gilt wie immer ≈ 60 %. Nicht für Körpergewicht, Cardio und Zeitübungen.": "🎯 En lugar de un peso fijo puedes fijar «% del 1RM» para cada ejercicio de un entrenamiento: abre el entrenamiento → «Objetivo: …» debajo del ejercicio → interruptor «Peso: % del 1RM» → ajusta el porcentaje con −/+ (pasos de 5, 40–100 %; en una pirámide por serie, p. ej. 65/70/75 %). La app estima tu 1RM a partir de tus mejores series efectivas de los últimos 90 días (fórmula de Epley) y redondea a discos. Durante el entrenamiento verás «🎯 70 % del 1RM 100 kg ≈ 70 kg» encima de la entrada: tócalo para rellenar el peso. La sugerencia 💡 indica el mismo peso; el progreso llega solo porque tu 1RM crece. En la semana de descarga se aplica como siempre aprox. el 60 %. No para peso corporal, cardio ni ejercicios por tiempo.",
+ "{0} % von deinem 1RM ≈ {1} (beste Sätze der letzten 90 Tage)": "{0} % de tu 1RM ≈ {1} (mejores series de los últimos 90 días)",
+ "Satz {0}: ": "Serie {0}: ",
+ "{0} % von 1RM {1} ≈ {2}": "{0} % del 1RM {1} ≈ {2}",
+ "Antippen = ins kg-Feld übernehmen": "Toca para rellenar el campo kg",
+ "Gewicht: % vom 1RM": "Peso: % del 1RM",
+ "Prozent": "Porcentaje",
+ "Noch kein 1RM – die Vorgabe erscheint nach dem ersten Satz mit Gewicht.": "Aún no hay 1RM: la indicación aparece tras tu primera serie con peso.",
+ "1RM (beste Sätze der letzten 90 Tage) ≈ {0} → {1} % ≈ {2}": "1RM (mejores series de los últimos 90 días) ≈ {0} → {1} % ≈ {2}"
 }

@@ -3563,5 +3563,14 @@
  "🌱 Hier steckt noch Potenzial": "🌱 Une marge de progression",
  "Sätze unter dem Wdh.-Ziel – genau hier wächst du als Nächstes.": "Séries sous l'objectif de rép. – c'est ici que tu progresses ensuite.",
  "Sätzen": "séries",
- "{0} von {1} unter dem Ziel": "{0} sur {1} sous l'objectif"
+ "{0} von {1} unter dem Ziel": "{0} sur {1} sous l'objectif",
+ "🎯 Statt eines festen Gewichts kannst du pro Übung im Workout „% vom 1RM“ vorgeben: Workout öffnen → „Ziel: …“ unter der Übung → Schalter „Gewicht: % vom 1RM“ → Prozent mit −/+ (5er-Schritte, 40–100 %; bei einer Pyramide je Satz, z. B. 65/70/75 %). Das 1RM schätzt die App aus deinen besten Arbeitssätzen der letzten 90 Tage (Epley-Formel) und rundet auf Scheiben. Im Training steht dann über der Eingabe „🎯 70 % von 1RM 100 kg ≈ 70 kg“ – antippen trägt das Gewicht ein. Der 💡-Vorschlag nennt dasselbe Gewicht; die Steigerung kommt von selbst, weil dein 1RM wächst. In der Deload-Woche gilt wie immer ≈ 60 %. Nicht für Körpergewicht, Cardio und Zeitübungen.": "🎯 Au lieu d'un poids fixe, tu peux définir « % du 1RM » pour chaque exercice d'une séance : ouvre la séance → « Objectif : … » sous l'exercice → interrupteur « Poids : % du 1RM » → règle le pourcentage avec −/+ (pas de 5, 40–100 % ; pour une pyramide par série, p. ex. 65/70/75 %). L'appli estime ton 1RM à partir de tes meilleures séries de travail des 90 derniers jours (formule d'Epley) et arrondit aux disques. Pendant l'entraînement, tu vois alors « 🎯 70 % du 1RM 100 kg ≈ 70 kg » au-dessus de la saisie – touche-le pour remplir le poids. La suggestion 💡 indique le même poids ; la progression vient d'elle-même, car ton 1RM augmente. En semaine de décharge, c'est comme toujours environ 60 %. Pas pour le poids du corps, le cardio ni les exercices chronométrés.",
+ "{0} % von deinem 1RM ≈ {1} (beste Sätze der letzten 90 Tage)": "{0} % de ton 1RM ≈ {1} (meilleures séries des 90 derniers jours)",
+ "Satz {0}: ": "Série {0} : ",
+ "{0} % von 1RM {1} ≈ {2}": "{0} % du 1RM {1} ≈ {2}",
+ "Antippen = ins kg-Feld übernehmen": "Touche pour remplir le champ kg",
+ "Gewicht: % vom 1RM": "Poids : % du 1RM",
+ "Prozent": "Pourcentage",
+ "Noch kein 1RM – die Vorgabe erscheint nach dem ersten Satz mit Gewicht.": "Pas encore de 1RM – la consigne apparaît après ta première série avec du poids.",
+ "1RM (beste Sätze der letzten 90 Tage) ≈ {0} → {1} % ≈ {2}": "1RM (meilleures séries des 90 derniers jours) ≈ {0} → {1} % ≈ {2}"
 }

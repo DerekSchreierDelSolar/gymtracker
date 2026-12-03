@@ -184,7 +184,9 @@ data class Workout(
     /** Pause pro Übung in Sekunden (0 = keine Pause, Roadmap 28/81); fehlt ein Eintrag, gilt store.restSeconds. JSON "rests" nur wenn nicht leer. */
     val rests: Map<String, Int> = emptyMap(),
     /** Wdh.-Schema pro Übung (Roadmap 29, RepScheme.kt): „5“, „8-12“ oder „12,10,8“. JSON "reps" nur wenn nicht leer. */
-    val reps: Map<String, String> = emptyMap()
+    val reps: Map<String, String> = emptyMap(),
+    /** Gewicht als % vom 1RM pro Übung (Roadmap 76, RepScheme.kt): „70“ bzw. bei Pyramiden je Satz „65,70,75“. JSON "load" nur wenn nicht leer. */
+    val load: Map<String, String> = emptyMap()
 )
 
 /**

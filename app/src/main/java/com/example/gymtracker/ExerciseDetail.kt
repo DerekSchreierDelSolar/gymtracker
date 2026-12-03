@@ -38,7 +38,9 @@ fun SetInput(
     exercise: String,
     onAdded: () -> Unit = {},
     weightOverride: Double? = null,
-    startWithWarmup: Boolean = false
+    startWithWarmup: Boolean = false,
+    /** hochzählen, damit dasselbe Gewicht erneut eingetragen wird (z. B. 🎯 je Satz antippen) */
+    weightApplyKey: Int = 0
 ) {
     Column { // Stoppuhr, Eingabezeile und −/+ untereinander
     val cardio = store.groupOf(exercise).isCardio
@@ -59,7 +61,7 @@ fun SetInput(
     // Nach einem Arbeitssatz: freiwillige Abfrage „Wdh. in Reserve“ (Effort.kt); ID des Satzes, null = keine Abfrage
     var rirFor by remember(exercise) { mutableStateOf<Long?>(null) }
     // Übernommener Vorschlag überschreibt das Gewichtsfeld
-    LaunchedEffect(weightOverride) { if (weightOverride != null) weightText = fmtWU(weightOverride) }
+    LaunchedEffect(weightOverride, weightApplyKey) { if (weightOverride != null) weightText = fmtWU(weightOverride) }
 
     // Stoppuhr für Zeitübungen: Startzeitpunkt (null = steht)
     // Läuft global je Übung (stopwatchStarts), damit sie beim Wischen im Training nicht zurückgesetzt wird

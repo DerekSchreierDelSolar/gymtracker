@@ -22,7 +22,11 @@ fun startOfToday(): Long = nowCal().apply {
  * „Doppelte Progression“: Erst die Wiederholungen steigern, dann das Gewicht.
  * Grundlage ist der letzte Trainingstag dieser Übung vor `before`.
  */
-fun progressionSuggestion(store: GymStore, name: String, before: Long, scheme: RepScheme? = store.repSchemeOf(name)): Suggestion? {
+fun progressionSuggestion(
+    store: GymStore, name: String, before: Long,
+    scheme: RepScheme? = store.repSchemeOf(name),
+    load: List<Int>? = store.loadOf(name)
+): Suggestion? {
     if (store.groupOf(name).isCardio) return null
     val prev = store.setsFor(name).filter { it.time < before && it.isTop } // ohne Aufwärm-/Drop-Sätze
     val lastDay = prev.firstOrNull()?.let { dayKey(it.time) } ?: return null
@@ -61,6 +65,12 @@ fun progressionSuggestion(store: GymStore, name: String, before: Long, scheme: R
         tr("Leichte Woche – ca. 60 % von ${fmtKg(top)} und weniger Sätze, damit du dich erholst", "Light week – about 60 % of ${fmtKg(top)} and fewer sets so you recover"),
         deloadWeight(top)
     )
+    // % vom 1RM (Roadmap 76): Gewicht aus dem 1RM statt Schritt für Schritt – steigt mit dem 1RM von selbst
+    if (load != null) store.recentOneRm(name, before)?.let { orm ->
+        val pct = load[0]; val kg = roundPlate(orm * pct / 100); val k = fmtKg(kg); val o = fmtKg(orm)
+        return Suggestion(tr("Heute $k?", "Try $k today?"),
+            tr("$pct % von deinem 1RM ≈ $o (beste Sätze der letzten 90 Tage)", "$pct % of your 1RM ≈ $o (best sets of the last 90 days)"), kg)
+    }
     // Ziel erreicht → mehr Gewicht. Ohne Schema: 2 Sätze mit 8+ Wdh.; mit Schema (Roadmap 29): fest = alle Sätze mit der Zahl,
     // Bereich = alle mit der Obergrenze, Pyramide = jeder Satz (in Reihenfolge) mit seinem Ziel
     val chrono = last.sortedBy { it.time }

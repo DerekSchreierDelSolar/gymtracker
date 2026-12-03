@@ -40,7 +40,7 @@ fun anticipation(store: GymStore, w: Workout, today: Boolean = true): String? {
     val dayStart = startOfToday()
     for (ex in w.exercises.sortedBy { if (it in goalEx) 0 else 1 }) {
         if (store.groupOf(ex).isCardio) continue
-        val s = progressionSuggestion(store, ex, dayStart, store.repSchemeFor(w, ex)) ?: continue
+        val s = progressionSuggestion(store, ex, dayStart, store.repSchemeFor(w, ex), store.loadFor(w, ex)) ?: continue
         val last = store.setsFor(ex).filter { it.time < dayStart && it.isTop }
         val day = dayKey(last.first().time)
         val lastDay = last.filter { dayKey(it.time) == day }
