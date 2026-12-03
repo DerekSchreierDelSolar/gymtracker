@@ -37,8 +37,8 @@
     },
     {
       "keys": ["training starten", "workout starten", "trainingsmodus", "starten", "start workout", "workout mode", "commencer la seance", "demarrer", "iniziare allenamento", "avviare", "empezar entrenamiento", "iniciar", "antrenmani baslat", "baslat"],
-      "a": ["Auf der Startseite bei „Weiter mit“ auf ▶ tippen oder ein Workout öffnen und starten. Im Trainingsmodus wischst du von Übung zu Übung; oben siehst du Dauer und Fortschritt, mit „Beenden“ kommt die Übersicht.",
-            "Tap ▶ next to \"Continue with\" on the home screen, or open a workout and start it. In workout mode you swipe from exercise to exercise; duration and progress are at the top, \"Finish\" shows the summary."]
+      "a": ["Auf der Startseite bei „Weiter mit“ auf ▶ tippen oder ein Workout öffnen und starten. Im Trainingsmodus wischst du von Übung zu Übung; oben siehst du die Dauer und einen Balken mit dem Fortschritt (erledigte von allen Ziel-Sätzen, grün bei 100 %), mit „Beenden“ kommt die Übersicht.",
+            "Tap ▶ next to \"Continue with\" on the home screen, or open a workout and start it. In workout mode you swipe from exercise to exercise; the duration and a progress bar are at the top (completed of all target sets, green at 100%), \"Finish\" shows the summary."]
     },
     {
       "keys": ["spruch", "sprueche", "meerschweinchen sprueche", "spruch ausschalten", "sprueche ausschalten", "sprechblase", "quote", "quotes", "guinea pig quotes", "turn off quotes", "citation", "citations", "citazione", "citazioni", "frase", "frases", "soz", "sozler", "alinti"],

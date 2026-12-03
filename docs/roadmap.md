@@ -309,7 +309,7 @@ nichts davon übernehmbar oder verlinkbar.)
 78. ✅ (03.12.2026: 3 s, Supersätze immer mit Countdown; Abbruch durch „Abbrechen“, selbst blättern, Tippen ins Eingabefeld; Pause läuft weiter) **Automatischer Wechsel mit Countdown + „Abbrechen“**: statt sofortigem Sprung (Supersatz `supersetNext`, künftig auch 33) erscheint unten im
     Training eine Leiste mit kleinem Kreis-Countdown (3 s) „Weiter zur nächsten Übung“ / „Supersatz: weiter zur ersten Übung“ + „Abbrechen“;
     nach Ablauf `pager.animateScrollToPage`. Abbrechen = auf der Übung bleiben. Bei Eingabe-Fokus/Tippen automatisch abbrechen.
-79. **Fortschrittsbalken oben im Training**: dünner `LinearProgressIndicator` unter der Titelzeile („1/6 · Workout“) mit `goalCompletion`
+79. ✅ (03.12.2026: ohne Zahl, 4 dp über volle Breite, grün bei 100 %, nicht im freien Training) **Fortschrittsbalken oben im Training**: dünner `LinearProgressIndicator` unter der Titelzeile („1/6 · Workout“) mit `goalCompletion`
     (erledigte Ziel-Sätze / Summe Ziel-Sätze); bei Ziel-Summe 0 ausblenden. Web gleich.
 80. ✅ (03.12.2026: hängt am Schalter „Automatisch zur nächsten Übung“; „Beenden“ beendet direkt; kein Merker nötig – nur der Satz, der das letzte Ziel erreicht, löst aus, Extra-Sätze nie) **„Das war die letzte Übung. Training beenden?“**: sobald nach einem Satz alle Ziel-Sätze aller Übungen erreicht sind, einmal pro Training
     Dialog „Alle Ziele geschafft 🎉 – Training beenden?“ mit „Beenden“ (→ normaler Beenden-Ablauf `finishTraining`) / „Weitermachen“.

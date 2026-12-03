@@ -244,6 +244,18 @@ fun TrainingScreen(
                 .imePadding()
                 .fillMaxSize()
         ) {
+            // Fortschrittsbalken (Roadmap 79): erledigte / alle Ziel-Sätze (pro Übung höchstens das Ziel), ohne Ziele bzw. frei: keiner
+            if (goalTotal > 0 && !free) {
+                val p by animateFloatAsState(goalDone.toFloat() / goalTotal, label = "goal")
+                LinearProgressIndicator(
+                    progress = { p },
+                    modifier = Modifier.fillMaxWidth().height(4.dp),
+                    color = if (goalDone >= goalTotal) completionColor(1f) else MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                    gapSize = 0.dp,
+                    drawStopIndicator = {}
+                )
+            }
             // Fester Kopf: Fortschritt + Sprungleiste zu allen Übungen (✓ = Ziel erreicht)
             Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp)) {
                 // LazyRow statt Row, damit wir automatisch zur aktuellen Übung scrollen können

@@ -887,3 +887,7 @@ button.card:active, .card[onclick]:active { filter: brightness(.97); }
   animation: auto-ring var(--dur) linear var(--delay) forwards; }
 @property --p { syntax: '<percentage>'; inherits: false; initial-value: 100%; }
 @keyframes auto-ring { from { --p: 100%; } to { --p: 0%; } }
+
+/* Fortschrittsbalken im Training (Roadmap 79): volle Breite unter der Titelzeile */
+.training-goal { height: 4px; background: var(--container-high); }
+.training-goal span { display: block; height: 100%; transition: width .3s; }

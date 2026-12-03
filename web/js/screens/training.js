@@ -285,6 +285,20 @@ export function confirmEndTraining(w, onFinish) {
   });
 }
 
+// Fortschrittsbalken (Roadmap 79, wie LinearProgressIndicator in TrainingScreen.kt): erledigte / alle Ziel-Sätze,
+// pro Übung höchstens das Ziel; ohne Ziele bzw. im freien Training keiner. Startet bei der letzten Breite → Übergang beim Neuzeichnen.
+let lastGoalPct = null;
+function goalBar(w, start) {
+  const total = w.id === FREE_WORKOUT_ID ? 0 : w.exercises.reduce((a, e) => a + store.targetFor(w, e), 0);
+  if (total <= 0) { lastGoalPct = null; return null; }
+  const done = w.exercises.reduce((a, e) => a + Math.min(store.setsBetween(e, start, Infinity).filter(isWork).length, store.targetFor(w, e)), 0);
+  const pct = Math.min(100, done / total * 100);
+  const fill = h('span', { style: `width:${lastGoalPct ?? pct}%;background:${done >= total ? completionColor(1) : 'var(--primary)'}` });
+  if (lastGoalPct != null && lastGoalPct !== pct) requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.width = pct + '%'; }));
+  lastGoalPct = pct;
+  return h('div', { class: 'training-goal', role: 'progressbar', 'aria-valuenow': Math.round(pct), 'aria-valuemin': 0, 'aria-valuemax': 100 }, fill);
+}
+
 export function trainingScreen(w, onFinish) {
   keepScreenOn(true);
   const start = nav.trainingStart;
@@ -321,6 +335,7 @@ export function trainingScreen(w, onFinish) {
       h('button', { class: 'btn text', onclick: endDialog }, tr('Beenden', 'Finish')),
     ],
     top: h('div', { class: 'training-head' },
+      goalBar(w, start),
       h('div', { class: 'hscroll' }, w.exercises.map((e, i) => {
         const count = countOf(e), goal = store.targetFor(w, e);
         const done = goal === 0 ? count > 0 : count >= goal;
