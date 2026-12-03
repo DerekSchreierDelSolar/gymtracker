@@ -38,6 +38,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
@@ -167,6 +168,9 @@ fun TrainingScreen(
     //  - Wischen → sobald die Seite eingerastet ist („settled“), wird `index` aktualisiert
     // Freies Training: eine Seite mehr am Ende („＋ Übung“, Index n)
     val pages = if (free) n + 1 else n
+    // Anstehender automatischer Wechsel (AutoNext.kt); jede andere Seitenänderung (Wischen, Chips, Knöpfe) bricht ihn ab
+    var autoNext by remember { mutableStateOf<AutoNext?>(null) }
+    LaunchedEffect(index) { autoNext = null }
     val pagerState = rememberPagerState(initialPage = index) { pages }
     val currentOnIndex by rememberUpdatedState(onIndex)
     LaunchedEffect(index) {
@@ -197,6 +201,12 @@ fun TrainingScreen(
         },
         bottomBar = {
             Column {
+                autoNext?.let { a ->
+                    AutoNextBar(a, onDone = {
+                        autoNext = null
+                        workout.exercises.indexOf(a.target).takeIf { it >= 0 }?.let(onIndex)
+                    }, onCancel = { autoNext = null })
+                }
                 BottomAppBar {
                     Row(
                         Modifier
@@ -289,9 +299,12 @@ fun TrainingScreen(
                         val warmup = store.setsFor(ex).firstOrNull()?.type == SetType.WARMUP
                         val (next, rest) = supersetNext(store, workout, ex, start, warmup)
                         if (rest) startRest(ex)
-                        next?.let { onIndex(workout.exercises.indexOf(it)) }
+                        // Wechsel mit Countdown (AutoNext.kt): Supersatz immer, Satzziel erreicht nur mit Schalter
+                        val target = next ?: if (!warmup && store.autoNextOn) goalNext(store, workout, ex, start) else null
+                        autoNext = target?.let { AutoNext(it, superset = next != null) }
                     },
                     onSwap = { to -> onSwap(workout.exercises[page], to) },
+                    onFocusInput = { autoNext = null }, // ins Eingabefeld getippt → hier bleiben
                     original = originalOf(workout.exercises[page])
                 )
             }
@@ -366,7 +379,9 @@ fun TrainingExercisePage(
     /** Für heute durch eine ähnliche Übung ersetzen */
     onSwap: (String) -> Unit = {},
     /** Original, falls diese Seite schon eine Alternative zeigt */
-    original: String? = null
+    original: String? = null,
+    /** Fokus kommt in ein Eingabefeld (bricht den automatischen Wechsel ab) */
+    onFocusInput: () -> Unit = {}
 ) {
     val group = store.groupOf(name)
     val cardio = group.isCardio
@@ -380,7 +395,7 @@ fun TrainingExercisePage(
     if (showAlternatives) AlternativesSheet(store, workout, start, name, original, onPick = { showAlternatives = false; onSwap(it) }, onDismiss = { showAlternatives = false })
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().onFocusChanged { if (it.hasFocus) onFocusInput() },
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {

@@ -135,7 +135,7 @@ Offene Fragen vor Paket 2: 28 – Übungs-Pause nur im Workout oder auch im frei
 32. **Geschätzte Workout-Dauer** („~ 55 min“) in der Workout-Liste (`WorkoutScreens.kt`, Karte je Workout; Web `workout.js`) und im Workout-Kopf.
     Rechnung: Summe Ziel-Sätze (Ziel 0 → Ø-Sätze dieser Übung aus den letzten Trainings, sonst 3) × (Ø-Satzdauer + Pause aus 28 bzw. `restSeconds`).
     Besser: Ø-Dauer der letzten 3 abgeschlossenen `TrainingSession` dieses Workouts (`end − start`), Schätzung nur ohne Verlauf.
-33. **Schalter „Automatisch zur nächsten Übung“** (Einstellungen → Training, `SettingsScreen.kt` + Web `screens/settings.js`, JSON `settings.autoNext`):
+33. ✅ (03.12.2026, mit 78: Standard an, nur beim Erreichen des Ziels – Aufwärm- und Extra-Sätze nie, Ziel 0 nie; nächste offene Übung ringsum, `AutoNext.kt`) **Schalter „Automatisch zur nächsten Übung“** (Einstellungen → Training, `SettingsScreen.kt` + Web `screens/settings.js`, JSON `settings.autoNext`):
     Ist das Satzziel (`Workout.targets`) einer Übung erreicht, springt der Pager zur nächsten offenen Übung. Supersätze machen das schon
     (`supersetNext`, Supersets.kt). Am besten zusammen mit 78 (Countdown mit „Abbrechen“). Ziel 0 = nie automatisch.
 
@@ -306,7 +306,7 @@ nichts davon übernehmbar oder verlinkbar.)
     Pager-Keys, `sessionWorkout` entfernt Doppelte absichtlich, Sätze hängen nur am Namen). Bräuchte eine Einträge-ID je Workout-Position.
 
 #### UX-Ideen (Favoriten: 78, 80, 84, 88)
-78. **Automatischer Wechsel mit Countdown + „Abbrechen“**: statt sofortigem Sprung (Supersatz `supersetNext`, künftig auch 33) erscheint unten im
+78. ✅ (03.12.2026: 3 s, Supersätze immer mit Countdown; Abbruch durch „Abbrechen“, selbst blättern, Tippen ins Eingabefeld; Pause läuft weiter) **Automatischer Wechsel mit Countdown + „Abbrechen“**: statt sofortigem Sprung (Supersatz `supersetNext`, künftig auch 33) erscheint unten im
     Training eine Leiste mit kleinem Kreis-Countdown (3 s) „Weiter zur nächsten Übung“ / „Supersatz: weiter zur ersten Übung“ + „Abbrechen“;
     nach Ablauf `pager.animateScrollToPage`. Abbrechen = auf der Übung bleiben. Bei Eingabe-Fokus/Tippen automatisch abbrechen.
 79. **Fortschrittsbalken oben im Training**: dünner `LinearProgressIndicator` unter der Titelzeile („1/6 · Workout“) mit `goalCompletion`

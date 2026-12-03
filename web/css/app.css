@@ -877,3 +877,13 @@ button.card:active, .card[onclick]:active { filter: brightness(.97); }
 .week-card .pause-end { display: flex; width: fit-content; padding: 0; margin-top: 4px; min-height: 40px; }
 /* Pause pro Übung (Roadmap 28): „↺ Standard“ unter „Pause“, linksbündig wie der Hinweistext */
 .btn.text.rest-default { display: block; height: auto; padding: 2px 0; font-size: 13px; }
+
+/* Automatisch zur nächsten Übung (Roadmap 33 + 78): Leiste mit Countdown-Ring über „Vorherige / Nächste“ */
+.auto-next { display: flex; align-items: center; gap: 12px; padding: 6px 8px 6px 16px; background: var(--secondary-container, var(--container-high)); }
+.auto-ring { position: relative; width: 32px; height: 32px; flex: none; display: grid; place-items: center; font-size: 14px; }
+.auto-ring::before { content: ''; position: absolute; inset: 0; border-radius: 50%;
+  background: conic-gradient(var(--primary) var(--p, 100%), transparent 0);
+  -webkit-mask: radial-gradient(circle, transparent 12px, #000 13px); mask: radial-gradient(circle, transparent 12px, #000 13px);
+  animation: auto-ring var(--dur) linear var(--delay) forwards; }
+@property --p { syntax: '<percentage>'; inherits: false; initial-value: 100%; }
+@keyframes auto-ring { from { --p: 100%; } to { --p: 0%; } }

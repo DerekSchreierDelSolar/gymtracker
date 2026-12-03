@@ -61,6 +61,9 @@ function overview() {
       navRow('👤', PAGES.profile(), profileSummary, () => openPage('profile')),
       navRow('⏱️', PAGES.rest(), store.restSeconds > 0 ? tr('Standard: ', 'Default: ') + fmtRest(store.restSeconds) : off, () => openPage('rest')),
       navRow('📆', PAGES.cycle(), cycleSummary, () => openPage('cycle')),
+      // Nach erreichtem Satzziel automatisch weiter (Roadmap 33, training.js)
+      (r => (r.append(switchMark(store.autoNextOn)), r))(navRow('⏭', tr('Automatisch zur nächsten Übung', 'Auto-advance to next exercise'),
+        store.autoNextOn ? tr('An – wenn das Satzziel erreicht ist', 'On – when the set target is reached') : off, () => store.setAutoNext(!store.autoNextOn), false)),
       // Pause-Modus (pause.js): Zeile mit Schalter statt Unterseite
       (r => (r.append(switchMark(store.isPaused)), r))(navRow('⏸', tr('Pause-Modus', 'Break mode'), pauseSummary(store), () => togglePause(store), false))),
     group(tr('Daten', 'Data'),

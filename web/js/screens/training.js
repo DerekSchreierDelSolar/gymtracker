@@ -170,6 +170,59 @@ function restCircle(w, name) {
   return el;
 }
 
+// ---------- Automatisch zur nächsten Übung (Roadmap 33 + 78, wie AutoNext.kt) ----------
+// Nach einem Satz: Leiste „Weiter zu: …“ mit 3-s-Countdown + „Abbrechen“, danach Seitenwechsel.
+// Auslöser: Supersatz (immer) oder Satzziel erreicht (store.autoNextOn). Abbruch: „Abbrechen“, selbst blättern/wischen
+// (anderer Index beim Zeichnen), ins Eingabefeld tippen.
+
+const AUTO_NEXT_MS = 3000;
+/** Anstehender Wechsel: { target, superset, from (Index), until, timer } oder null */
+let autoNext = null;
+
+function cancelAutoNext() {
+  if (!autoNext) return;
+  clearTimeout(autoNext.timer);
+  autoNext = null;
+  document.querySelector('.auto-next')?.remove();
+}
+
+/** Nächste offene Übung, wenn `name` gerade ihr Satzziel erreicht hat (ringsum; Ziel 0 löst nie aus und ist nie Ziel) */
+function goalNext(w, name, start) {
+  const done = e => store.setsBetween(e, start, Infinity).filter(isWork).length;
+  const target = store.targetFor(w, name), i = w.exercises.indexOf(name), n = w.exercises.length;
+  if (target <= 0 || done(name) < target || i < 0) return null;
+  for (let k = 1; k < n; k++) {
+    const e = w.exercises[(i + k) % n], g = store.targetFor(w, e);
+    if (g > 0 && done(e) < g) return e;
+  }
+  return null;
+}
+
+function startAutoNext(w, from, target, superset) {
+  cancelAutoNext();
+  const until = nowMs() + AUTO_NEXT_MS;
+  autoNext = { target, superset, from, until, timer: setTimeout(() => {
+    autoNext = null;
+    // nur, wenn das Training noch offen ist (nicht minimiert/beendet)
+    if (nav.trainingStart != null && nav.trainingOpen && nav.trainingIndex === from) update({ trainingIndex: w.exercises.indexOf(target) });
+    else rerender();
+  }, AUTO_NEXT_MS) };
+  rerender();
+}
+
+/** Leiste über „Vorherige / Nächste“ (wie AutoNextBar) */
+function autoNextBar() {
+  const a = autoNext, left = () => Math.max(0, a.until - nowMs());
+  const num = h('b', null, String(Math.ceil(left() / 1000) || 1));
+  onTick(() => { if (autoNext === a) num.textContent = String(Math.ceil(left() / 1000) || 1); });
+  const name = exName(a.target);
+  return h('div', { class: 'auto-next' },
+    // Ring per CSS-Animation; negativer Delay setzt sie nach dem Neuzeichnen an der richtigen Stelle fort
+    h('span', { class: 'auto-ring', style: `--dur:${AUTO_NEXT_MS}ms;--delay:-${AUTO_NEXT_MS - left()}ms` }, num),
+    h('span', { class: 'grow' }, a.superset ? tr(`Supersatz: weiter zu ${name}`, `Superset: on to ${name}`) : tr(`Weiter zu: ${name}`, `Next: ${name}`)),
+    h('button', { class: 'btn text', onclick: cancelAutoNext }, tr('Abbrechen', 'Cancel')));
+}
+
 // ---------- Trainingsmodus ----------
 
 /** Ab so langer Zeit ohne neuen Satz bietet „Beenden“ an, beim letzten Satz zu enden (wie FORGOTTEN_END_MS in TrainingState.kt). */
@@ -230,7 +283,11 @@ export function trainingScreen(w, onFinish) {
   const updateClock = () => { clock.textContent = '⏱ ' + fmtDuration(nowMs() - start); };
   updateClock();
   onTick(updateClock);
-  const page = h('div', { class: 'stack pad training-page' }, index >= n ? freeAddPage(w, start) : exercisePage(w, start, name));
+  // Anderer Index als beim Start des Countdowns (gewischt, Chip, Knopf) → abbrechen
+  if (autoNext && autoNext.from !== index) cancelAutoNext();
+  const page = h('div', { class: 'stack pad training-page' }, index >= n ? freeAddPage(w, start) : exercisePage(w, start, name, index));
+  // Ins Eingabefeld getippt → hier bleiben (pointerdown statt focusin: das Neuzeichnen stellt den Fokus selbst wieder her)
+  page.addEventListener('pointerdown', e => { if (e.target.closest('input, textarea')) cancelAutoNext(); });
   onSwipe(page, () => setIndex(index + 1), () => setIndex(index - 1));
 
   return screen({
@@ -255,6 +312,7 @@ export function trainingScreen(w, onFinish) {
       }), free ? (el => { if (index >= n) el.dataset.autoscroll = '1'; return el; })(chip(tr('＋ Übung', '＋ Exercise'), index >= n, () => setIndex(n))) : null)),
     content: page,
     bottom: h('div', { class: 'bottom-area' },
+      autoNext ? autoNextBar() : null,
       h('div', { class: 'bottom-buttons' },
         h('button', { class: 'btn outline', disabled: index === 0, onclick: () => setIndex(index - 1) }, tr('‹ Vorherige', '‹ Previous')),
         index < pages - 1
@@ -263,7 +321,7 @@ export function trainingScreen(w, onFinish) {
   });
 }
 
-function exercisePage(w, start, name) {
+function exercisePage(w, start, name, index) {
   const group = store.groupOf(name);
   const cardio = isCardio(group);
   const today = store.setsBetween(name, start, Infinity);
@@ -300,7 +358,9 @@ function exercisePage(w, start, name) {
       const warmup = store.setsFor(name)[0]?.type === 'WARMUP';
       const { next, rest } = supersetNext(w, name, start, warmup);
       if (rest) startRest(w, name);
-      if (next) update({ trainingIndex: w.exercises.indexOf(next) });
+      // Wechsel mit Countdown: Supersatz immer, Satzziel erreicht nur mit Schalter
+      const target = next ?? (!warmup && store.autoNextOn ? goalNext(w, name, start) : null);
+      if (target) startAutoNext(w, index, target, next != null);
     }, today.length ? null : start),
     noteButton(name),
     today.length ? [h('h2', { class: 'section' }, tr('Heute', 'Today')),

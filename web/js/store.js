@@ -110,6 +110,8 @@ class GymStore {
   weeklyGoal = 3;
   /** Meerschweinchen-Sprüche im Summary (Roadmap 64); JSON settings.quotes = false nur wenn aus */
   quotesOn = true;
+  /** Automatisch zur nächsten Übung, wenn das Satzziel erreicht ist (Roadmap 33); JSON settings.autoNext = false nur wenn aus */
+  autoNextOn = true;
   themeMode = 'system';
   profile = {};          // optional für genauere kcal: { sex: 'm'|'f', birthYear, height } – wie GymStore.profile
   measures = [];         // Körpermaße [{ time, type, value }] (measures.js) – wie GymStore.measures
@@ -257,6 +259,7 @@ class GymStore {
     this.foodLog = uniq(objs(root.foodLog).map(readFoodEntry).filter(Boolean)).sort((a, b) => a.time - b.time);
     this.restSeconds = num(s.restSeconds) ?? 90;
     this.quotesOn = s.quotes !== false;
+    this.autoNextOn = s.autoNext !== false;
     this.lastExport = num(s.lastExport) ?? 0;
     this.themeMode = s.theme ?? 'system';
     setAppLanguage(s.language ?? 'de');
@@ -340,6 +343,7 @@ class GymStore {
         ...(isLb() ? { unit: 'lb' } : {}),
         weeklyGoal: this.weeklyGoal,
         ...(this.quotesOn ? {} : { quotes: false }),
+        ...(this.autoNextOn ? {} : { autoNext: false }),
         ...(this.nutritionGoal.kcal > 0 ? { kcalGoal: this.nutritionGoal.kcal } : {}),
         ...(this.nutritionGoal.protein > 0 ? { proteinGoal: this.nutritionGoal.protein } : {}),
       },
@@ -403,6 +407,7 @@ class GymStore {
     this.nutritionGoal = { kcal: 0, protein: 0 };
     this.weeklyGoal = 3; // Sicherung ohne „settings“ → Standard statt des alten Werts
     this.quotesOn = true;
+    this.autoNextOn = true;
   }
 
   markExported() { this.lastExport = nowMs(); this.#save(); }
@@ -411,6 +416,7 @@ class GymStore {
 
   setRest(sec) { this.restSeconds = sec; this.#save(); }
   setQuotes(on) { this.quotesOn = on; this.#save(); }
+  setAutoNext(on) { this.autoNextOn = on; this.#save(); }
   setTheme(mode) { this.themeMode = mode; this.#save(); }
   /** Profil ändern; null/ungültig = Feld entfernen */
   updateProfile(changes) {

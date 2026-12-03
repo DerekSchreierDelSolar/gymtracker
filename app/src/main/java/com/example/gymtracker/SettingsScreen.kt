@@ -66,7 +66,7 @@ fun SettingsScreen(store: GymStore, onBack: () -> Unit) {
                 .fillMaxSize()
                 .verticalScroll(scroll)
                 .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             when (page) {
                 null -> SettingsOverview(store, backup, onPage = { pageName = it.name }, onReset = { confirmReset = true })
@@ -122,6 +122,10 @@ private fun SettingsOverview(store: GymStore, backup: BackupActions, onPage: (Se
         NavRow("🔔", SettingsPage.REMINDER.title(),
             if (Reminder.enabled(context)) tr("An · ", "On · ") + "%02d:%02d".format(minutes / 60, minutes % 60) else off
         ) { onPage(SettingsPage.REMINDER) }
+        // Nach erreichtem Satzziel automatisch weiter (AutoNext.kt, Roadmap 33)
+        SwitchRow("⏭", tr("Automatisch zur nächsten Übung", "Auto-advance to next exercise"),
+            if (store.autoNextOn) tr("An – wenn das Satzziel erreicht ist", "On – when the set target is reached") else tr("Aus", "Off"),
+            store.autoNextOn) { store.setAutoNext(!store.autoNextOn) }
         PauseRow(store) // Pause-Modus (Pause.kt)
     }
 
@@ -195,7 +199,7 @@ private fun RestSettings(store: GymStore) {
 /** Karte mit kleiner Überschrift darüber (null = ohne). */
 @Composable
 private fun SettingsGroup(title: String?, content: @Composable ColumnScope.() -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         if (title != null) Text(
             title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(start = 4.dp)
@@ -261,7 +265,7 @@ private fun NavRow(
         Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 5.dp),
+            .padding(horizontal = 16.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(emoji, style = MaterialTheme.typography.titleMedium, modifier = Modifier.width(36.dp))

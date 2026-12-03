@@ -86,6 +86,15 @@ class GymStore(context: Context) {
         save()
     }
 
+    /** Automatisch zur nächsten Übung, wenn das Satzziel erreicht ist (Roadmap 33, AutoNext.kt); JSON settings.autoNext = false nur wenn aus. */
+    var autoNextOn by mutableStateOf(true)
+        private set
+
+    fun setAutoNext(on: Boolean) {
+        autoNextOn = on
+        save()
+    }
+
     /** Zeitpunkt des letzten Exports (0 = noch nie). */
     var lastExport by mutableLongStateOf(0L)
         private set
@@ -238,6 +247,7 @@ class GymStore(context: Context) {
         cycle = null
         weeklyGoal = 3 // Sicherung ohne „settings“ → Standard statt des alten Werts
         quotesOn = true
+        autoNextOn = true
         foods.clear(); meals.clear(); foodLog.clear()
         nutritionGoal = NutritionGoal()
     }
@@ -337,6 +347,7 @@ class GymStore(context: Context) {
             root.optJSONObject("settings")?.let {
                 restSeconds = it.optInt("restSeconds", 90)
                 quotesOn = it.optBoolean("quotes", true)
+                autoNextOn = it.optBoolean("autoNext", true)
                 lastExport = it.optLong("lastExport", 0L)
                 themeMode = it.optString("theme", "system")
                 appLanguage = it.optString("language", "de")
@@ -465,6 +476,7 @@ class GymStore(context: Context) {
                 .apply { if (isLb) put("unit", "lb") }
                 .put("weeklyGoal", weeklyGoal)
                 .apply { if (!quotesOn) put("quotes", false) }
+                .apply { if (!autoNextOn) put("autoNext", false) }
                 .apply {
                     if (nutritionGoal.kcal > 0) put("kcalGoal", nutritionGoal.kcal)
                     if (nutritionGoal.protein > 0) put("proteinGoal", nutritionGoal.protein)
