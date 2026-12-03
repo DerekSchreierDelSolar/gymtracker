@@ -101,7 +101,7 @@ CLAUDE.md nachziehen; Punkt hier abhaken (✅ + Datum). **„Offen:“** = vor d
 1. **Release 1.28 (bis ~20.12.):** **67** Debug-Menü zuerst (Uhr verstellen: erster Jahresrückblick am 1.1., Neuanfang 1.–7. Januar und
    Abzeichen „1. Januar“ sonst erst live testbar; Umstellung auf `now()` als eigener Commit ohne andere Änderungen), dann **88** Pause-Modus
    (Feiertage, Serie soll nicht am Jahreswechsel brechen), schnelle Gewinne **97** Trainingstage, **34** Ø-Pause (beide gleich im ersten Wrapped),
-   **64** Sprüche-Schalter, **92** Mess-Anleitung, **60** Video-Knopf.
+   **64** Sprüche-Schalter, **92** Mess-Anleitung (**60** Video-Knopf am 03.12. auf Wunsch nach hinten gestellt → nach Paket 2).
 2. **Release 1.29 (erste Januarhälfte), Trainingsablauf am Stück:** **28 + 81** Pause pro Übung / „Keine Pause“, **78 + 33** Auto-Wechsel mit
    Countdown, **80** „letzte Übung – beenden?“, **79** Fortschrittsbalken (alle in TrainingScreen.kt / `supersetNext` / `RestTimerEffect`).
    Dazu Ernährung aus 27: „wie gestern“ / Mahlzeit kopieren, Vorlage aus heutigem Essen, **96** Eiweiß-Ampel.
