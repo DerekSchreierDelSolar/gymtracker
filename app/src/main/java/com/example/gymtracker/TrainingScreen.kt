@@ -170,6 +170,7 @@ fun TrainingScreen(
     val pages = if (free) n + 1 else n
     // Anstehender automatischer Wechsel (AutoNext.kt); jede andere Seitenänderung (Wischen, Chips, Knöpfe) bricht ihn ab
     var autoNext by remember { mutableStateOf<AutoNext?>(null) }
+    var allDone by remember { mutableStateOf(false) } // Roadmap 80: Dialog „Alle Ziele geschafft“
     LaunchedEffect(index) { autoNext = null }
     val pagerState = rememberPagerState(initialPage = index) { pages }
     val currentOnIndex by rememberUpdatedState(onIndex)
@@ -302,6 +303,8 @@ fun TrainingScreen(
                         // Wechsel mit Countdown (AutoNext.kt): Supersatz immer, Satzziel erreicht nur mit Schalter
                         val target = next ?: if (!warmup && store.autoNextOn) goalNext(store, workout, ex, start) else null
                         autoNext = target?.let { AutoNext(it, superset = next != null) }
+                        // Letztes Ziel erreicht → einmal fragen, ob Schluss ist (am selben Schalter wie der Auto-Wechsel)
+                        if (!warmup && store.autoNextOn && allGoalsJustDone(store, workout, ex, start)) { autoNext = null; allDone = true }
                     },
                     onSwap = { to -> onSwap(workout.exercises[page], to) },
                     onFocusInput = { autoNext = null }, // ins Eingabefeld getippt → hier bleiben
@@ -310,6 +313,8 @@ fun TrainingScreen(
             }
         }
     }
+
+    if (allDone) AllGoalsDialog(onFinish = { allDone = false; onFinish(null) }, onDismiss = { allDone = false })
 
     if (confirmEnd) {
         // Letzter Satz > 30 min her → wohl vergessen zu beenden: Ende auf den letzten Satz anbieten (TrainingState.kt)

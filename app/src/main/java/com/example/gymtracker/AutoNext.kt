@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -52,6 +53,31 @@ fun goalNext(store: GymStore, w: Workout, name: String, start: Long): String? {
         val g = store.targetFor(w, e)
         g > 0 && done(e) < g
     }
+}
+
+/**
+ * Roadmap 80: hat `name` mit diesem Satz genau ihr Satzziel erreicht und sind damit alle Ziele des Workouts geschafft?
+ * Nur der Übergang zählt (Extra-Sätze lösen nichts aus) → kein Merker nötig, der Dialog kommt pro Training einmal.
+ * Ziel-Summe 0 und freies Training: nie.
+ */
+fun allGoalsJustDone(store: GymStore, w: Workout, name: String, start: Long): Boolean {
+    if (w.id == FREE_WORKOUT_ID) return false
+    fun done(e: String) = store.setsBetween(e, start, Long.MAX_VALUE).count { it.isWork }
+    val target = store.targetFor(w, name)
+    if (target <= 0 || done(name) != target) return false
+    return w.exercises.all { e -> store.targetFor(w, e).let { it <= 0 || done(e) >= it } }
+}
+
+/** Dialog „Alle Ziele geschafft 🎉 – Training beenden?“ (Roadmap 80) */
+@Composable
+fun AllGoalsDialog(onFinish: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(tr("Alle Ziele geschafft 🎉", "All targets done 🎉")) },
+        text = { Text(tr("Du hast alle Ziel-Sätze erledigt. Training jetzt beenden?", "You've completed all target sets. Finish the workout now?")) },
+        confirmButton = { TextButton(onClick = onFinish) { Text(tr("Beenden", "Finish")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Weitermachen", "Keep going")) } }
+    )
 }
 
 /** Leiste über „Vorherige / Nächste“: Kreis-Countdown, Ziel-Übung, „Abbrechen“. Nach Ablauf onDone(). */

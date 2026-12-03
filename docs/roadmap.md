@@ -311,7 +311,7 @@ nichts davon übernehmbar oder verlinkbar.)
     nach Ablauf `pager.animateScrollToPage`. Abbrechen = auf der Übung bleiben. Bei Eingabe-Fokus/Tippen automatisch abbrechen.
 79. **Fortschrittsbalken oben im Training**: dünner `LinearProgressIndicator` unter der Titelzeile („1/6 · Workout“) mit `goalCompletion`
     (erledigte Ziel-Sätze / Summe Ziel-Sätze); bei Ziel-Summe 0 ausblenden. Web gleich.
-80. **„Das war die letzte Übung. Training beenden?“**: sobald nach einem Satz alle Ziel-Sätze aller Übungen erreicht sind, einmal pro Training
+80. ✅ (03.12.2026: hängt am Schalter „Automatisch zur nächsten Übung“; „Beenden“ beendet direkt; kein Merker nötig – nur der Satz, der das letzte Ziel erreicht, löst aus, Extra-Sätze nie) **„Das war die letzte Übung. Training beenden?“**: sobald nach einem Satz alle Ziel-Sätze aller Übungen erreicht sind, einmal pro Training
     Dialog „Alle Ziele geschafft 🎉 – Training beenden?“ mit „Beenden“ (→ normaler Beenden-Ablauf `finishTraining`) / „Weitermachen“.
     Nicht bei Ziel-Summe 0 und nicht im freien Training (`FREE_WORKOUT_ID`). Merker in `TrainingPrefs` (TrainingState.kt), damit er nicht wiederkommt.
 81. ✅ (03.12.2026, mit 28: „Aus“ im Pausen-Kreis bzw. 0 im Pausen-Schritt = „Keine“) **„Keine Pause“**: im Pausen-Editor (Pausen-Kreis antippen) bzw. bei der Übungs-Pause (28) Option „Keine Pause“ = 0 → kein Countdown.

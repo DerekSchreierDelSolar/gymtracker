@@ -198,6 +198,25 @@ function goalNext(w, name, start) {
   return null;
 }
 
+/**
+ * Roadmap 80: hat `name` mit diesem Satz genau ihr Satzziel erreicht und sind damit alle Ziele geschafft? (wie allGoalsJustDone)
+ * Nur der Übergang zählt → kommt pro Training einmal, ohne Merker. Ziel-Summe 0 / freies Training: nie.
+ */
+function allGoalsJustDone(w, name, start) {
+  if (w.id === FREE_WORKOUT_ID) return false;
+  const done = e => store.setsBetween(e, start, Infinity).filter(isWork).length;
+  const target = store.targetFor(w, name);
+  if (target <= 0 || done(name) !== target) return false;
+  return w.exercises.every(e => { const g = store.targetFor(w, e); return g <= 0 || done(e) >= g; });
+}
+
+function allGoalsDialog(onFinish) {
+  openDialog(() => dialog(tr('Alle Ziele geschafft 🎉', 'All targets done 🎉'),
+    h('p', null, tr('Du hast alle Ziel-Sätze erledigt. Training jetzt beenden?', "You've completed all target sets. Finish the workout now?")),
+    [{ label: tr('Weitermachen', 'Keep going'), onClick: closeDialog },
+     { label: tr('Beenden', 'Finish'), onClick: () => { closeDialog(); onFinish(null); } }], closeDialog));
+}
+
 function startAutoNext(w, from, target, superset) {
   cancelAutoNext();
   const until = nowMs() + AUTO_NEXT_MS;
@@ -285,7 +304,7 @@ export function trainingScreen(w, onFinish) {
   onTick(updateClock);
   // Anderer Index als beim Start des Countdowns (gewischt, Chip, Knopf) → abbrechen
   if (autoNext && autoNext.from !== index) cancelAutoNext();
-  const page = h('div', { class: 'stack pad training-page' }, index >= n ? freeAddPage(w, start) : exercisePage(w, start, name, index));
+  const page = h('div', { class: 'stack pad training-page' }, index >= n ? freeAddPage(w, start) : exercisePage(w, start, name, index, onFinish));
   // Ins Eingabefeld getippt → hier bleiben (pointerdown statt focusin: das Neuzeichnen stellt den Fokus selbst wieder her)
   page.addEventListener('pointerdown', e => { if (e.target.closest('input, textarea')) cancelAutoNext(); });
   onSwipe(page, () => setIndex(index + 1), () => setIndex(index - 1));
@@ -321,7 +340,7 @@ export function trainingScreen(w, onFinish) {
   });
 }
 
-function exercisePage(w, start, name, index) {
+function exercisePage(w, start, name, index, onFinish) {
   const group = store.groupOf(name);
   const cardio = isCardio(group);
   const today = store.setsBetween(name, start, Infinity);
@@ -361,6 +380,8 @@ function exercisePage(w, start, name, index) {
       // Wechsel mit Countdown: Supersatz immer, Satzziel erreicht nur mit Schalter
       const target = next ?? (!warmup && store.autoNextOn ? goalNext(w, name, start) : null);
       if (target) startAutoNext(w, index, target, next != null);
+      // Letztes Ziel erreicht → einmal fragen, ob Schluss ist (am selben Schalter wie der Auto-Wechsel)
+      if (!warmup && store.autoNextOn && allGoalsJustDone(w, name, start)) { cancelAutoNext(); allGoalsDialog(onFinish); }
     }, today.length ? null : start),
     noteButton(name),
     today.length ? [h('h2', { class: 'section' }, tr('Heute', 'Today')),
