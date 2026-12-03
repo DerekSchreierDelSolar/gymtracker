@@ -894,6 +894,18 @@ class GymStore {
     this.#save();
   }
   deleteFoodEntry(e) { this.foodLog = this.foodLog.filter(x => x.id !== e.id); this.#save(); }
+  /** „Wie gestern“ / „Auf heute kopieren“ (Roadmap 27, wie copyFoodEntries): Kopien ab Zeitpunkt `time`, gleiche Mahlzeit, Reihenfolge bleibt */
+  copyFoodEntries(entries, time) {
+    const added = [...entries].sort((a, b) => a.time - b.time).map((e, i) => {
+      const c = { ...e, id: nextId(this.foodLog), time: time + i };
+      this.foodLog.push(c);
+      return c;
+    });
+    this.foodLog.sort((a, b) => a.time - b.time);
+    this.#save();
+    return added;
+  }
+  deleteFoodEntries(entries) { const ids = new Set(entries.map(e => e.id)); this.foodLog = this.foodLog.filter(x => !ids.has(x.id)); this.#save(); }
   restoreFoodEntry(e) {
     if (!this.foodLog.some(x => x.id === e.id)) { this.foodLog.push(e); this.foodLog.sort((a, b) => a.time - b.time); }
     this.#save();

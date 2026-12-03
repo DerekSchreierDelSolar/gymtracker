@@ -1043,6 +1043,17 @@ class GymStore(context: Context) {
 
     fun deleteFoodEntry(e: FoodEntry) { foodLog.removeAll { it.id == e.id }; save() }
 
+    /** „Wie gestern“ / „Auf heute kopieren“ (Roadmap 27): Kopien am Tag `day` in derselben Mahlzeit, Reihenfolge bleibt; liefert die neuen Einträge */
+    fun copyFoodEntries(entries: List<FoodEntry>, day: Int): List<FoodEntry> {
+        val t = timeForDay(day)
+        val added = entries.sortedBy { it.time }.mapIndexed { i, e -> e.copy(id = nextId(foodLog.map { it.id }), time = t + i).also { foodLog.add(it) } }
+        foodLog.sortBy { it.time }
+        save()
+        return added
+    }
+
+    fun deleteFoodEntries(entries: List<FoodEntry>) { val ids = entries.map { it.id }.toSet(); foodLog.removeAll { it.id in ids }; save() }
+
     fun restoreFoodEntry(e: FoodEntry) {
         if (foodLog.none { it.id == e.id }) { foodLog.add(e); foodLog.sortBy { it.time } }
         save()

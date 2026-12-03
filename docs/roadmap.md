@@ -71,7 +71,8 @@ Mahlzeit-Vorlagen aus Zutaten, Barcode-Scan nur in Android (Bibliothek dafür au
 27. Ideen danach: Wochen-Bilanz im Rückblick (gegessen vs. Grundumsatz + Training), Ernährung nach Health Connect schreiben
     (`NutritionRecord`), persönliche Bot-Antworten („wie viel Eiweiß heute?“), echter Verbrauch aus Gewichtsverlauf + Essen
     (nach 2–3 Wochen Daten: Verbrauch = gegessen − Trendänderung × 7.700, Tagesziele automatisch anpassen), Eiweiß-Serie + Abzeichen,
-    „wie gestern“ / Mahlzeit kopieren, Vorlage aus dem heutigen Essen.
+    ✅ „wie gestern“ / Mahlzeit kopieren, Vorlage aus dem heutigen Essen (03.12.2026: „Wie gestern“ nur bei leerer Mahlzeit, ⋮ je Mahlzeit
+    = „Auf heute kopieren“ / „Als Vorlage speichern“, Schnelleinträge werden nicht übernommen).
 
 Weiterhin separat geplant (siehe CLAUDE.md): KI-Coach, weitere Health-Connect-Ideen, Play-Store-Veröffentlichung.
 

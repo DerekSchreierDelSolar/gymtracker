@@ -109,13 +109,19 @@ private fun NutrientBar(value: Double, goal: Int, protein: Boolean) {
  * onAdd(Tag, Mahlzeit) öffnet den Bildschirm zum Hinzufügen.
  */
 @Composable
-fun NutritionCard(store: GymStore, selectedDay: Int?, onDay: (Int?) -> Unit, onAdd: (Int, MealSlot) -> Unit) {
+fun NutritionCard(store: GymStore, selectedDay: Int?, onDay: (Int?) -> Unit, onAdd: (Int, MealSlot) -> Unit, onSaveAsMeal: (Int, MealSlot) -> Unit) {
     val today = rememberToday()
     val day = (selectedDay ?: today).coerceAtMost(today)
     val goTo: (Int) -> Unit = { d -> onDay(if (d >= today) null else d) }
     var editGoal by remember { mutableStateOf(false) }
     var editEntry by remember { mutableStateOf<FoodEntry?>(null) }
+    var menuSlot by remember { mutableStateOf<MealSlot?>(null) } // ⋮-Menü einer Mahlzeit
     val entries = dayEntries(store, day)
+    // Einträge kopieren (Roadmap 27) + Undo
+    val copyTo: (List<FoodEntry>, Int, String) -> Unit = { src, d, msg ->
+        val added = store.copyFoodEntries(src, d)
+        Undo.show(msg) { store.deleteFoodEntries(added) }
+    }
     val total = totalsOf(entries)
     val goal = store.nutritionGoal
 
@@ -157,9 +163,38 @@ fun NutritionCard(store: GymStore, selectedDay: Int?, onDay: (Int?) -> Unit, onA
                             Text("${fmtKcal(t.kcal)} kcal · ${fmtProtein(t.protein)} g", style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
+                        // ⋮ = Auf heute kopieren (andere Tage) / Als Vorlage speichern
+                        if (list.isNotEmpty()) Box {
+                            IconButton(onClick = { menuSlot = slot }) { AppIcon(Ico.MORE, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+                            DropdownMenu(expanded = menuSlot == slot, onDismissRequest = { menuSlot = null }) {
+                                if (day < today) DropdownMenuItem(
+                                    text = { Text(tr("Auf heute kopieren", "Copy to today")) },
+                                    onClick = { menuSlot = null; copyTo(list, today, tr("Auf heute kopiert", "Copied to today")); onDay(null) }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(tr("Als Vorlage speichern", "Save as template")) },
+                                    onClick = { menuSlot = null; onSaveAsMeal(day, slot) }
+                                )
+                            }
+                        }
                         IconButton(onClick = { onAdd(day, slot) }) { AppIcon(Ico.ADD, tint = MaterialTheme.colorScheme.primary) }
                     }
                     list.forEach { e -> EntryRow(e, onClick = { editEntry = e }) }
+                    // Mahlzeit noch leer, am Vortag gab es etwas → „Wie gestern“ (ein Tipp)
+                    if (list.isEmpty()) {
+                        val before = dayEntries(store, shiftDay(day, -1)).filter { it.slot == slot }
+                        if (before.isNotEmpty()) {
+                            val count = plural(before.size, tr("Eintrag", "entry"), tr("Einträge", "entries"))
+                            val kcal = fmtKcal(totalsOf(before).kcal)
+                            Text(
+                                tr("↻ Wie gestern · $count · $kcal kcal", "↻ Same as yesterday · $count · $kcal kcal"),
+                                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small)
+                                    .clickable { copyTo(before, day, tr("Eingetragen", "Logged")) }
+                                    .padding(start = 30.dp, top = 4.dp, bottom = 6.dp)
+                            )
+                        }
+                    }
                 }
             }
             if (store.foodLog.isEmpty()) Text(
@@ -679,12 +714,16 @@ private val MealItemsSaver = androidx.compose.runtime.saveable.Saver<List<MealIt
 /** Vorlage anlegen/bearbeiten (mealId 0 = neu, dann mit Mahlzeit `defaultSlot`). „Zutat hinzufügen“ öffnet eine eigene Seite. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MealEditorScreen(store: GymStore, mealId: Long, defaultSlot: MealSlot?, onBack: () -> Unit) {
+fun MealEditorScreen(store: GymStore, mealId: Long, defaultSlot: MealSlot?, onBack: () -> Unit, draft: MealDraft? = null) {
     val original = store.meal(mealId)
-    val startSlot = (if (original != null) original.slot else defaultSlot)?.name
-    var name by rememberSaveable { mutableStateOf(original?.name ?: "") }
+    // Entwurf aus dem Tagebuch („Als Vorlage speichern“, Roadmap 27) – nur für neue Vorlagen
+    val start = draft?.takeIf { original == null }
+    val startSlot = (if (original != null) original.slot else start?.slot ?: defaultSlot)?.name
+    val startName = original?.name ?: start?.name ?: ""
+    val startItems = original?.items ?: start?.items ?: emptyList()
+    var name by rememberSaveable { mutableStateOf(startName) }
     var slotName by rememberSaveable { mutableStateOf(startSlot) }
-    var items by rememberSaveable(stateSaver = MealItemsSaver) { mutableStateOf(original?.items ?: emptyList()) }
+    var items by rememberSaveable(stateSaver = MealItemsSaver) { mutableStateOf(startItems) }
     var picking by rememberSaveable { mutableStateOf(false) }
     // Mengen-Dialog: Lebensmittel-ID + Index (-1 = neue Zutat)
     var amountFood by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -694,7 +733,8 @@ fun MealEditorScreen(store: GymStore, mealId: Long, defaultSlot: MealSlot?, onBa
     // gelöschte Lebensmittel werden beim Speichern entfernt
     val validItems = items.filter { store.food(it.food) != null }
     val canSave = name.isNotBlank() && validItems.isNotEmpty()
-    val dirty = name.trim() != (original?.name ?: "") || slotName != startSlot || items != (original?.items ?: emptyList<MealItem>())
+    // Entwurf = noch nicht gespeichert → beim Verlassen immer nachfragen
+    val dirty = start != null || name.trim() != startName || slotName != startSlot || items != startItems
     val leave = { if (dirty) confirmLeave = true else onBack() }
 
     // Zurück: erst die Seite „Zutat wählen“ schließen, sonst bei Änderungen nachfragen (Vorrang vor dem BackHandler in GymApp)
@@ -744,6 +784,14 @@ fun MealEditorScreen(store: GymStore, mealId: Long, defaultSlot: MealSlot?, onBa
                 Text(fmtNutrients(total.kcal, total.protein), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
             }
             item { SectionTitle(tr("Zutaten", "Ingredients")) }
+            if (start != null && start.skipped > 0) item {
+                val count = plural(start.skipped, tr("Eintrag", "entry"), tr("Einträge", "entries"))
+                val kcal = fmtKcal(start.skippedKcal)
+                Text(
+                    tr("⚠ Nicht übernommen: $count ohne Lebensmittel ($kcal kcal, z. B. „Nur kcal“)", "⚠ Not included: $count without a food ($kcal kcal, e.g. \"Calories only\")"),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             items(items.size) { i ->
                 val it = items[i]
                 val f = store.food(it.food)

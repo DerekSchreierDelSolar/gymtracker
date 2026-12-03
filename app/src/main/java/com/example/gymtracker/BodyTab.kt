@@ -31,7 +31,7 @@ fun startOfWeek(t: Long = nowMs()): Long {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BodyTab(store: GymStore, modifier: Modifier, nutritionDay: Int?, onNutritionDay: (Int?) -> Unit, onAddFood: (Int, MealSlot) -> Unit) {
+fun BodyTab(store: GymStore, modifier: Modifier, nutritionDay: Int?, onNutritionDay: (Int?) -> Unit, onAddFood: (Int, MealSlot) -> Unit, onSaveAsMeal: (Int, MealSlot) -> Unit) {
     val focus = LocalFocusManager.current
     val last = store.weights.lastOrNull()
     var input by remember { mutableStateOf("") }
@@ -47,7 +47,7 @@ fun BodyTab(store: GymStore, modifier: Modifier, nutritionDay: Int?, onNutrition
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         // Ernährung (NutritionScreens.kt) ganz oben: wird täglich mehrmals benutzt
-        item { NutritionCard(store, nutritionDay, onNutritionDay, onAddFood) }
+        item { NutritionCard(store, nutritionDay, onNutritionDay, onAddFood, onSaveAsMeal) }
         // Bilanz (gegessen vs. Verbrauch) + Gewichtstrend mit Prognose (Balance.kt)
         item { BalanceCard(store) }
 

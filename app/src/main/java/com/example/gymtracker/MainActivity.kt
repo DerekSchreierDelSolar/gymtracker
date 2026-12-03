@@ -102,6 +102,8 @@ fun GymApp(store: GymStore) {
     var foodSlot by rememberSaveable { mutableStateOf<String?>(null) }
     var foodDay by rememberSaveable { mutableIntStateOf(dayKey(nowMs())) }
     var mealEdit by rememberSaveable { mutableStateOf<Long?>(null) }
+    // „Als Vorlage speichern“ (Roadmap 27): Quelle „Tag:MAHLZEIT“ des Entwurfs, null = normaler Editor
+    var mealFrom by rememberSaveable { mutableStateOf<String?>(null) }
     var workoutId by rememberSaveable { mutableStateOf<Long?>(null) }
     // Reiter im Workout (0 = Übungen, 1 = Überblick); liegt hier, damit er beim Zurückkehren aus Übung/Training erhalten bleibt
     var workoutTab by rememberSaveable(workoutId) { mutableIntStateOf(0) }
@@ -301,9 +303,12 @@ fun GymApp(store: GymStore) {
                 }
                 // Ernährung: Vorlage bearbeiten liegt über „Hinzufügen“ (von dort geöffnet)
                 mealEdit != null -> {
-                    BackHandler { mealEdit = null }
+                    BackHandler { mealEdit = null; mealFrom = null }
+                    val draft = remember(mealFrom) {
+                        mealFrom?.split(":")?.let { (d, s) -> MealSlot.parse(s)?.let { mealDraftFrom(store, d.toInt(), it) } }
+                    }
                     // neue Vorlage aus „Hinzufügen“ heraus → gleich unter dieser Mahlzeit
-                    MealEditorScreen(store, mealEdit ?: 0L, MealSlot.parse(foodSlot), onBack = { mealEdit = null })
+                    MealEditorScreen(store, mealEdit ?: 0L, MealSlot.parse(foodSlot), onBack = { mealEdit = null; mealFrom = null }, draft = draft)
                 }
                 foodSlot != null -> {
                     BackHandler { foodSlot = null }
@@ -372,6 +377,7 @@ fun GymApp(store: GymStore) {
                     nutritionDay = nutritionDay,
                     onNutritionDay = { nutritionDay = it },
                     onAddFood = { day, slot -> foodDay = day; foodSlot = slot.name },
+                    onSaveAsMeal = { day, slot -> mealFrom = "$day:${slot.name}"; mealEdit = 0L },
                     trainingBar = if (showBar) bar else null
                 )
             }

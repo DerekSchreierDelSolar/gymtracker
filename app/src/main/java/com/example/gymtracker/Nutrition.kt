@@ -239,6 +239,31 @@ fun timeForDay(day: Int): Long {
     }.timeInMillis
 }
 
+/**
+ * Entwurf für „Als Vorlage speichern“ (Roadmap 27): Einträge einer Mahlzeit → Zutaten. Lebensmittel-Einträge = Zutat mit Gramm,
+ * Vorlagen-Einträge werden in ihre Zutaten × Faktor aufgelöst, gleiche Lebensmittel zusammengezählt (Reihenfolge des ersten Auftretens).
+ * Schnelleinträge und Einträge mit gelöschtem Lebensmittel/gelöschter Vorlage fallen weg (`skipped`, Hinweis im Editor).
+ */
+data class MealDraft(val name: String, val slot: MealSlot, val items: List<MealItem>, val skipped: Int, val skippedKcal: Double)
+
+fun mealDraftFrom(store: GymStore, day: Int, slot: MealSlot): MealDraft {
+    val grams = LinkedHashMap<Long, Double>()
+    var skipped = 0
+    var skippedKcal = 0.0
+    for (e in dayEntries(store, day).filter { it.slot == slot }) {
+        val parts: List<MealItem>? = when {
+            e.food != null && e.grams != null -> store.food(e.food)?.let { listOf(MealItem(it.id, e.grams)) }
+            e.meal != null && e.factor != null -> store.meal(e.meal)?.items?.filter { store.food(it.food) != null }
+                ?.map { MealItem(it.food, it.grams * e.factor) }?.takeIf { it.isNotEmpty() }
+            else -> null
+        }
+        if (parts == null) { skipped++; skippedKcal += e.kcal; continue }
+        parts.forEach { grams[it.food] = (grams[it.food] ?: 0.0) + it.grams }
+    }
+    val items = grams.map { (food, g) -> MealItem(food, Math.round(g * 10) / 10.0) }
+    return MealDraft("${slot.label} ${fmtDate(timeForDay(day))}", slot, items, skipped, skippedKcal)
+}
+
 /** Tag ± n (dayKey-Arithmetik über den Kalender, Monats-/Jahreswechsel inklusive). */
 fun shiftDay(day: Int, n: Int): Int = dayKey(nowCal().apply {
     timeInMillis = timeForDay(day)

@@ -108,6 +108,25 @@ function entryRow(e, onClick) {
     h('small', { class: 'muted' }, (amount ? amount + ' · ' : '') + shortNutrients(e.kcal, e.protein)));
 }
 
+/** Einträge kopieren + Undo (Roadmap 27) */
+function copyEntries(list, day, msg) {
+  const added = store.copyFoodEntries(list, timeForDay(day));
+  undoToast(msg, () => store.deleteFoodEntries(added));
+}
+
+/** ⋮ einer Mahlzeit (wie das DropdownMenu in NutritionCard): Auf heute kopieren (andere Tage), Als Vorlage speichern */
+function slotMenu(day, slot, list, today) {
+  const option = (emoji, title, onClick) => h('button', { class: 'add-option', onclick: () => { closeDialog(); onClick(); } },
+    h('span', { class: 'add-emoji' }, emoji), h('span', { class: 'grow' }, h('b', null, title)));
+  openDialog(() => dialog(slotFull(slot), [
+    day < today ? option('📋', tr('Auf heute kopieren', 'Copy to today'), () => {
+      copyEntries(list, today, tr('Auf heute kopiert', 'Copied to today'));
+      update({ nutritionDay: null });
+    }) : null,
+    option('🍱', tr('Als Vorlage speichern', 'Save as template'), () => openMealEditorFrom(day, slot)),
+  ], [{ label: tr('Abbrechen', 'Cancel'), onClick: closeDialog }], closeDialog));
+}
+
 export function nutritionCard() {
   const today = dayKey(nowMs());
   const day = Math.min(nav.nutritionDay ?? today, today);
@@ -137,11 +156,23 @@ export function nutritionCard() {
         h('div', { class: 'row' },
           h('b', { class: 'grow' }, slotFull(slot)),
           list.length ? h('small', { class: 'muted' }, shortNutrients(t.kcal, t.protein)) : null,
+          list.length ? iconBtn('more', () => slotMenu(day, slot, list, today), { label: tr('Mehr', 'More'), cls: 'small muted' }) : null,
           iconBtn('add', () => go({ nutritionDay: day, foodSlot: slot }), { label: tr('Hinzufügen', 'Add'), cls: 'accent' })),
-        list.map(e => entryRow(e, () => entryDialog(e))));
+        list.map(e => entryRow(e, () => entryDialog(e))),
+        list.length ? null : sameAsYesterday(day, slot));
     }),
     store.foodLog.length ? null : muted(tr('Tipp: Leg deine Standard-Mahlzeiten einmal als Vorlage an – danach ist jeder Eintrag ein Tipp.',
       'Tip: create your usual meals once as templates – after that, logging is a single tap.'), 'small'));
+}
+
+/** Mahlzeit leer, am Vortag gab es etwas → „↻ Wie gestern“ (ein Tipp) */
+function sameAsYesterday(day, slot) {
+  const before = dayEntries(shiftDay(day, -1)).filter(e => e.slot === slot);
+  if (!before.length) return null;
+  const count = plural(before.length, tr('Eintrag', 'entry'), tr('Einträge', 'entries'));
+  const kcal = fmtKcal(totalsOf(before).kcal);
+  return h('button', { class: 'food-entry accent', onclick: () => copyEntries(before, day, tr('Eingetragen', 'Logged')) },
+    tr(`↻ Wie gestern · ${count} · ${kcal} kcal`, `↻ Same as yesterday · ${count} · ${kcal} kcal`));
 }
 
 /** Kompakte Karte auf der Startseite (nur, wenn Ernährung genutzt wird) – wie HomeNutritionCard */
@@ -425,6 +456,36 @@ function newDraft(m, slot) {
   draftStart = draftKey(draft);
   leaveOk = false;
 }
+
+/**
+ * Entwurf für „Als Vorlage speichern“ (Roadmap 27, wie mealDraftFrom): Lebensmittel-Einträge = Zutat, Vorlagen-Einträge in Zutaten × Faktor
+ * aufgelöst, gleiche Lebensmittel zusammengezählt; Schnelleinträge/Gelöschtes fallen weg (skipped → Hinweis im Editor).
+ */
+function mealDraftFrom(day, slot) {
+  const grams = new Map();
+  let skipped = 0, skippedKcal = 0;
+  for (const e of dayEntries(day).filter(x => x.slot === slot)) {
+    let parts = null;
+    if (e.food != null && e.grams != null) parts = store.food(e.food) ? [{ food: e.food, grams: e.grams }] : null;
+    else if (e.meal != null && e.factor != null) {
+      const m = store.meal(e.meal);
+      parts = m ? m.items.filter(it => store.food(it.food)).map(it => ({ food: it.food, grams: it.grams * e.factor })) : null;
+      if (parts && !parts.length) parts = null;
+    }
+    if (!parts) { skipped++; skippedKcal += e.kcal; continue; }
+    for (const p of parts) grams.set(p.food, (grams.get(p.food) ?? 0) + p.grams);
+  }
+  const items = [...grams].map(([food, g]) => ({ food, grams: Math.round(g * 10) / 10 }));
+  return { id: 0, name: `${slotLabel(slot)} ${fmtDate(timeForDay(day))}`, slot, items, fromLog: { skipped, skippedKcal } };
+}
+
+function openMealEditorFrom(day, slot) {
+  ingredientMode = 'meal';
+  draft = mealDraftFrom(day, slot);
+  draftStart = ''; // Entwurf ist noch nicht gespeichert → beim Verlassen immer nachfragen
+  leaveOk = false;
+  go({ mealEdit: 0 });
+}
 const ingredientUi = { query: '', cat: null };
 
 /** Zuletzt benutzte Lebensmittel: aus dem Tagebuch (neueste zuerst), danach Zutaten der zuletzt angelegten Vorlagen (wie recentFoods) */
@@ -629,6 +690,11 @@ export function mealEditorScreen() {
       h('div', { class: 'chips scroll-chips' }, MEAL_SLOTS.map(s => chip(slotFull(s), draft.slot === s, () => { draft.slot = s; rerender(); }))),
       h('h3', null, fmtNutrients(total.kcal, total.protein)),
       h('h4', { class: 'section-title' }, tr('Zutaten', 'Ingredients')),
+      draft.fromLog?.skipped ? muted((() => {
+        const count = plural(draft.fromLog.skipped, tr('Eintrag', 'entry'), tr('Einträge', 'entries'));
+        const kcal = fmtKcal(draft.fromLog.skippedKcal);
+        return tr(`⚠ Nicht übernommen: ${count} ohne Lebensmittel (${kcal} kcal, z. B. „Nur kcal“)`, `⚠ Not included: ${count} without a food (${kcal} kcal, e.g. "Calories only")`);
+      })(), 'small') : null,
       draft.items.map((it, i) => {
         const f = store.food(it.food);
         return h('div', { class: 'pick-row' },
