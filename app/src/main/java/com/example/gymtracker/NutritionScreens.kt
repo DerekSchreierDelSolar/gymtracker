@@ -453,6 +453,8 @@ fun FoodDialog(
                     DecimalField(kcal, { kcal = it }, "kcal", error = k == null && kcal.isNotEmpty(), modifier = Modifier.weight(1f))
                     DecimalField(protein, { protein = it }, tr("Eiweiß (g)", "Protein (g)"), error = p == null && protein.isNotEmpty(), modifier = Modifier.weight(1f))
                 }
+                // Ampel rechnet live mit (Getränke ohne Sättigungspunkt)
+                RatingLine(if (k != null && p != null) foodRating(k, p, category == FoodCategory.DRINKS) else null)
                 DecimalField(portion, { portion = it }, tr("Portion in g (optional)", "Portion in g (optional)"), error = !portionOk)
                 Text(tr("z. B. 1 Ei = 60 g – dann kannst du in Portionen eintragen", "e.g. 1 egg = 60 g – then you can log in portions"),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -492,7 +494,7 @@ fun FoodDialog(
 private fun matchesQuery(name: String, q: String): Boolean = q.isBlank() || Bot.norm(name).contains(Bot.norm(q.trim()))
 
 @Composable
-private fun PickRow(title: String, subtitle: String, onClick: () -> Unit, onEdit: (() -> Unit)? = null) {
+private fun PickRow(title: String, subtitle: String, onClick: () -> Unit, onEdit: (() -> Unit)? = null, rating: FoodRating? = null) {
     Row(
         Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(onClick = onClick).padding(start = 4.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -501,6 +503,8 @@ private fun PickRow(title: String, subtitle: String, onClick: () -> Unit, onEdit
             Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        // Ampel (FoodRating.kt): links Sättigung, rechts Eiweiß
+        RatingDots(rating, Modifier.padding(start = 8.dp))
         if (onEdit != null) IconAction(Ico.EDIT, onClick = onEdit, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         else Spacer(Modifier.width(12.dp))
     }
@@ -618,7 +622,7 @@ fun FoodPickerScreen(
                     onClick = { onEditMeal(m.id) }, onEdit = { onEditMeal(m.id) }
                 ) else PickRow(
                     m.name, plural(count, tr("Zutat", "ingredient"), tr("Zutaten", "ingredients")) + " · " + fmtNutrients(t.kcal, t.protein) + other,
-                    onClick = { factorFor = m to 1.0 }, onEdit = { onEditMeal(m.id) }
+                    onClick = { factorFor = m to 1.0 }, onEdit = { onEditMeal(m.id) }, rating = mealRating(store, m.items)
                 )
             }
             if (meals.isEmpty()) item {
@@ -969,19 +973,19 @@ private fun IngredientPage(store: GymStore, title: String = tr("Zutat wählen", 
             if (recent.isNotEmpty()) {
                 item { SectionTitle(tr("🕘 Zuletzt verwendet", "🕘 Recently used")) }
                 items(recent, key = { "r" + it.id }) { f ->
-                    PickRow(f.name, tr("pro 100 g: ", "per 100 g: ") + fmtNutrients(f.kcal, f.protein), onClick = { onPick(f) }, onEdit = { foodEdit = f })
+                    PickRow(f.name, tr("pro 100 g: ", "per 100 g: ") + fmtNutrients(f.kcal, f.protein), onClick = { onPick(f) }, onEdit = { foodEdit = f }, rating = f.rating())
                 }
             }
             if (grouped && counts.size > 1) {
                 foods.groupBy { it.cat }.toSortedMap().forEach { (c, list) ->
                     item(key = "h" + c.name) { SectionTitle("${c.emoji} ${c.label}") }
                     items(list, key = { it.id }) { f ->
-                        PickRow(f.name, tr("pro 100 g: ", "per 100 g: ") + fmtNutrients(f.kcal, f.protein), onClick = { onPick(f) }, onEdit = { foodEdit = f })
+                        PickRow(f.name, tr("pro 100 g: ", "per 100 g: ") + fmtNutrients(f.kcal, f.protein), onClick = { onPick(f) }, onEdit = { foodEdit = f }, rating = f.rating())
                     }
                 }
             } else items(foods, key = { it.id }) { f ->
                 PickRow(f.name, tr("pro 100 g: ", "per 100 g: ") + fmtNutrients(f.kcal, f.protein),
-                    onClick = { onPick(f) }, onEdit = { foodEdit = f })
+                    onClick = { onPick(f) }, onEdit = { foodEdit = f }, rating = f.rating())
             }
             if (foods.isEmpty() && query.isBlank()) item {
                 Text(

@@ -364,7 +364,7 @@ Unsere lokale MET/Keytel-Berechnung ist transparenter.)
 95. **Grund- vs. Isolationsübung**: neues Feld `compound: true|false` je Grundübung in `assets/wiki/*.json` (gen-data prüft, Warnung wenn fehlt),
     Etikett im Übungs-Info-Reiter + Wiki-Blatt, Anteil im Workout-Überblick (`WorkoutOverview` / `workoutOverview`: „4 Grund-, 3 Isolationsübungen“).
     Passt zu Wissensartikel (43). Offen: Werte für alle ~181 Grundübungen setzen (eigenes Fachwissen).
-96. **Sättigungs-/Eiweiß-Ampel bei Lebensmitteln** (Nutrition.kt / nutrition.js, `Food` hat kcal + Eiweiß pro 100 g): Kaloriendichte = kcal/100 g ÷ 100
+96. ✅ (03.12.2026; Datei FoodRating.kt; zwei Punkte grün/gelb/grau, kein Rot, in allen Lebensmittel-Listen, Vorlagen im Mahlzeit-Picker (Summe der Zutaten), Live-Zeile mit Text + ⓘ im `FoodDialog`; Getränke ohne Sättigungspunkt, unter 5 kcal/100 g keine Punkte) **Sättigungs-/Eiweiß-Ampel bei Lebensmitteln** (Nutrition.kt / nutrition.js, `Food` hat kcal + Eiweiß pro 100 g): Kaloriendichte = kcal/100 g ÷ 100
     (grün < 1,5, gelb < 4, sonst neutral) und Eiweiß pro 100 kcal (grün ≥ 10 g, gelb ≥ 5 g). Anzeige als zwei kleine Punkte/Chips in `IngredientPage`
     (Liste) und `FoodDialog`, Erklärung per ⓘ. Getränke (kcal sehr niedrig) nicht falsch als „sättigend“ markieren → Offen (Kategorie `FoodCategory`
     Getränke ausnehmen). Optional auch für Vorlagen über `mealTotals`.

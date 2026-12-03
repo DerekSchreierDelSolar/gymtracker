@@ -333,6 +333,8 @@ function foodDialog(food, onSaved = () => {}, initialName = '', prefill = null, 
       h('div', { class: 'row' },
         textField({ id: 'food-kcal', label: 'kcal', value: st.kcal, inputmode: 'decimal', error: !kOk && st.kcal ? ' ' : null, oninput: x => { st.kcal = x; rerender(); } }),
         textField({ id: 'food-protein', label: tr('Eiweiß (g)', 'Protein (g)'), value: st.protein, inputmode: 'decimal', error: !pOk && st.protein ? ' ' : null, oninput: x => { st.protein = x; rerender(); } })),
+      // Ampel rechnet live mit (Getränke ohne Sättigungspunkt)
+      ratingLine(kOk && pOk ? foodRating(k, p, st.category === 'DRINKS') : null, st),
       textField({ id: 'food-portion', label: tr('Portion in g (optional)', 'Portion in g (optional)'), value: st.portion, inputmode: 'decimal', error: porOk ? null : ' ',
         oninput: x => { st.portion = x; rerender(); } }),
       muted(tr('z. B. 1 Ei = 60 g – dann kannst du in Portionen eintragen', 'e.g. 1 egg = 60 g – then you can log in portions'), 'small'),
@@ -355,11 +357,56 @@ function foodDialog(food, onSaved = () => {}, initialName = '', prefill = null, 
 
 const picker = { query: '' };
 
-function pickRow(title, subtitle, onClick, onEdit = null) {
+function pickRow(title, subtitle, onClick, onEdit = null, rating = null) {
   return h('div', { class: 'pick-row' },
     h('button', { class: 'grow', onclick: onClick },
       h('span', { class: 'ellipsis' }, title), h('small', { class: 'muted' }, subtitle)),
+    ratingDots(rating),
     onEdit ? iconBtn('edit', onEdit, { label: tr('Bearbeiten', 'Edit'), cls: 'muted' }) : null);
+}
+
+// ---------- Sättigungs-/Eiweiß-Ampel (Roadmap 96, wie FoodRating.kt) ----------
+// Links Sättigung (Kaloriendichte: grün < 1,5 kcal/g, gelb < 4), rechts Eiweiß pro 100 kcal (grün ≥ 10 g, gelb ≥ 5 g), sonst grau.
+// Getränke ohne Sättigungspunkt, unter 5 kcal/100 g keine Punkte.
+
+const RATING_MIN_KCAL = 5;
+export function foodRating(kcal100, protein100, drink) {
+  if (!(kcal100 >= RATING_MIN_KCAL)) return null;
+  const density = kcal100 / 100, perKcal = protein100 / kcal100 * 100;
+  return {
+    satiety: drink ? null : density < 1.5 ? 'GOOD' : density < 4 ? 'OK' : 'LOW',
+    protein: perKcal >= 10 ? 'GOOD' : perKcal >= 5 ? 'OK' : 'LOW',
+  };
+}
+const ratingOfFood = f => foodRating(f.kcal, f.protein, f.category === 'DRINKS');
+/** Vorlage: Summe der vorhandenen Zutaten auf 100 g; Getränk nur, wenn alle Zutaten Getränke sind */
+function mealRating(items) {
+  const valid = items.map(it => [store.food(it.food), it.grams]).filter(([x]) => x);
+  const grams = valid.reduce((a, [, g]) => a + g, 0);
+  if (grams <= 0) return null;
+  const t = mealTotals(items);
+  return foodRating(t.kcal / grams * 100, t.protein / grams * 100, valid.every(([x]) => x.category === 'DRINKS'));
+}
+const satietyText = l => ({ GOOD: tr('sättigend', 'filling'), OK: tr('mittel sättigend', 'moderately filling'), LOW: tr('energiedicht', 'energy-dense') })[l];
+const proteinText = l => ({ GOOD: tr('eiweißreich', 'high in protein'), OK: tr('etwas Eiweiß', 'some protein'), LOW: tr('wenig Eiweiß', 'low in protein') })[l];
+const ratingText = r => [r.satiety ? satietyText(r.satiety) : null, proteinText(r.protein)].filter(Boolean).join(' · ');
+const dot = l => h('span', { class: 'rating-dot ' + (l ? l.toLowerCase() : 'none') });
+function ratingDots(r) {
+  if (!r) return null;
+  return h('span', { class: 'rating-dots', role: 'img', 'aria-label': ratingText(r), title: ratingText(r) }, dot(r.satiety), dot(r.protein));
+}
+const RATING_INFO = () => tr(
+  'Linker Punkt = Sättigung (Kaloriendichte): grün unter 150 kcal pro 100 g – viel Menge für wenige kcal (Gemüse, Obst, Magerquark, Kartoffeln), gelb unter 400 kcal, grau = energiedicht (Nüsse, Öl, Süßes; nicht verboten, aber kleine Portionen sättigen weniger).\n\nRechter Punkt = Eiweiß pro 100 kcal: grün ab 10 g, gelb ab 5 g, sonst grau.\n\nGetränke bekommen keinen Sättigungspunkt (wenig kcal, aber sie machen nicht satt), unter 5 kcal pro 100 g gibt es keine Punkte. Bei Vorlagen zählt die Summe der Zutaten.',
+  "Left dot = satiety (energy density): green below 150 kcal per 100 g – lots of food for few calories (vegetables, fruit, low-fat quark, potatoes), yellow below 400 kcal, grey = energy-dense (nuts, oil, sweets; not forbidden, but small portions fill you up less).\n\nRight dot = protein per 100 kcal: green from 10 g, yellow from 5 g, otherwise grey.\n\nDrinks get no satiety dot (few calories, but they don't fill you up); below 5 kcal per 100 g there are no dots. For templates the sum of the ingredients counts.");
+/** Zeile im Lebensmittel-Dialog (wie RatingLine): Punkte + Text + ⓘ klappt die Erklärung auf */
+function ratingLine(r, st) {
+  return [
+    h('div', { class: 'row rating-line' },
+      r ? h('div', { class: 'grow rating-items' }, r.satiety ? [dot(r.satiety), h('small', null, satietyText(r.satiety))] : null, dot(r.protein), h('small', null, proteinText(r.protein)))
+        : h('small', { class: 'muted grow' }, tr('Ampel: erscheint, sobald kcal und Eiweiß eingetragen sind', 'Rating: appears once calories and protein are filled in')),
+      iconBtn('info', () => { st.ratingInfo = !st.ratingInfo; rerender(); }, { label: tr('Was bedeuten die Punkte?', 'What do the dots mean?'), cls: 'small accent' })),
+    st.ratingInfo ? h('small', { class: 'muted pre-line' }, RATING_INFO()) : null,
+  ];
 }
 
 /** Runder ＋-Knopf unten rechts */
@@ -392,7 +439,7 @@ export function foodPickerScreen() {
         if (!count) return pickRow(m.name, tr('⚠ Keine Zutaten – antippen zum Bearbeiten', '⚠ No ingredients – tap to edit') + other,
           () => openMealEditor(m.id), () => openMealEditor(m.id));
         return pickRow(m.name, plural(count, tr('Zutat', 'ingredient'), tr('Zutaten', 'ingredients')) + ' · ' + fmtNutrients(t.kcal, t.protein) + other,
-          () => factorDialog(m, 1, x => logMeal(m, x)), () => openMealEditor(m.id));
+          () => factorDialog(m, 1, x => logMeal(m, x)), () => openMealEditor(m.id), mealRating(m.items));
       }),
       meals.length ? null : muted(q.trim() ? tr('Keine Vorlage gefunden.', 'No template found.')
         : tr(`Noch keine Vorlagen für ${slotLabel(slot)}. Tippe unten rechts auf ＋, um eine anzulegen – z. B. „Haferflocken mit Quark“. Dort kannst du auch einzelne Lebensmittel oder nur kcal eintragen.`,
@@ -620,7 +667,7 @@ export function ingredientScreen() {
   const used = Object.keys(FOOD_CATEGORIES).filter(c => counts[c]);
   const grouped = !q.trim() && !cat && used.length > 1;
   const recent = !q.trim() && !cat && store.foods.length > 6 ? recentFoods(5) : [];
-  const row = f => pickRow(f.name, tr('pro 100 g: ', 'per 100 g: ') + fmtNutrients(f.kcal, f.protein), () => pick(f), () => foodDialog(f));
+  const row = f => pickRow(f.name, tr('pro 100 g: ', 'per 100 g: ') + fmtNutrients(f.kcal, f.protein), () => pick(f), () => foodDialog(f), ratingOfFood(f));
   // gewählt → zurück in den Editor, dort die Menge
   const logMode = ingredientMode === 'log' && nav.mealEdit == null;
   const pick = logMode

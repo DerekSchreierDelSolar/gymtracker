@@ -891,3 +891,13 @@ button.card:active, .card[onclick]:active { filter: brightness(.97); }
 /* Fortschrittsbalken im Training (Roadmap 79): volle Breite unter der Titelzeile */
 .training-goal { height: 4px; background: var(--container-high); }
 .training-goal span { display: block; height: 100%; transition: width .3s; }
+
+/* Sättigungs-/Eiweiß-Ampel (Roadmap 96): zwei Punkte, grün/gelb/grau, kein Rot */
+.rating-dots { display: inline-flex; gap: 4px; align-items: center; flex: none; margin-left: 8px; }
+.rating-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--outline-variant); flex: none; }
+.rating-dot.good { background: #43A047; }
+.rating-dot.ok { background: #FFA000; }
+.rating-dot.none { background: transparent; }
+.rating-line { gap: 6px; }
+.rating-line { display: flex; align-items: center; }
+.rating-items { display: flex; flex-direction: row; flex-wrap: wrap; gap: 6px; align-items: center; }
