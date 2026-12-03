@@ -14,7 +14,7 @@ import { fmtKg, fmtVol, fmtWU, wUnit, toUnit, parseW, isLb,
 import { progressionSuggestion } from '../stats.js';
 import { exerciseIconHtml, exerciseImageUrl } from '../pictograms.js';
 import { h, icon, iconBtn, chip, dialog, textField, progressChart, onTick, muted, undoToast, showHint, hintUsed } from '../ui.js';
-import { nav, rerender, openDialog, closeDialog, goBack } from '../nav.js';
+import { nav, rerender, openDialog, closeDialog, goBack, go } from '../nav.js';
 import { screen } from '../layout.js';
 import { favoriteBtn, favoriteMark } from '../favorites.js';
 
@@ -295,6 +295,12 @@ export function editSetDialog(set, cardio) {
 
 // Zustand der Detailansicht (wie rememberSaveable): gewählter Reiter je Übung, Fortschritt-Einstellungen
 const tabOf = {};
+
+/** Übung mit bestimmtem Reiter öffnen (0 Training, 1 Fortschritt, 2 Info), z. B. aus dem Rückblick (Roadmap 35) */
+export function openExerciseTab(name, tab) {
+  tabOf[name] = tab;
+  go({ exercise: name });
+}
 let progBucket = 'DAY', progMetric = 'MAX';
 
 export function exerciseDetailScreen(name) {

@@ -71,6 +71,21 @@ fun GymStore.repSchemeOf(exercise: String): RepScheme? {
     return repSchemeFor(withScheme.maxByOrNull { lastStart[it.id] ?: 0L }!!, exercise)
 }
 
+/**
+ * Geschätztes Wdh.-Ziel ohne Schema (wie der Kreis im Training): letzter Trainingstag vor `before`, am Top-Gewicht
+ * mind. 2 Sätze mit 8+ Wdh. → 8 (nächstes Mal schwerer), sonst beste Wdh. + 1. Null ohne Verlauf bzw. bei Cardio/Zeitübung.
+ */
+fun estimatedRepGoal(store: GymStore, name: String, before: Long): Int? {
+    if (store.groupOf(name).isCardio || isTimed(name)) return null
+    val prev = store.setsFor(name).filter { it.time < before && it.isTop }
+    val lastDay = prev.firstOrNull()?.let { dayKey(it.time) } ?: return null
+    val last = prev.filter { dayKey(it.time) == lastDay }
+    val top = last.maxOf { it.weight }
+    val atTop = last.filter { it.weight == top }
+    val heavier = top > 0 && atTop.size >= 2 && atTop.minOf { it.reps } >= 8
+    return if (heavier) 8 else atTop.maxOf { it.reps } + 1
+}
+
 /** Pyramide auf `n` Sätze bringen: kürzen bzw. mit 2 Wdh. weniger je Satz verlängern (mind. 1) */
 fun pyramidOf(values: List<Int>, n: Int): List<Int> =
     if (n <= values.size) values.take(n)

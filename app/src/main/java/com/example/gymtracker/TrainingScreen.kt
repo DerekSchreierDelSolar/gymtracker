@@ -523,10 +523,7 @@ fun repsGoal(store: GymStore, name: String, before: Long, scheme: RepScheme? = n
     val last = prev.filter { dayKey(it.time) == lastDay }
     if (store.groupOf(name).isCardio) return "${last.sumOf { it.reps }}" to tr("Minuten zuletzt", "Minutes last time")
     if (isTimed(name)) return fmtSeconds(last.maxOf { it.reps } + 10) to tr("Zeit-Ziel", "Time goal")
-    val top = last.maxOf { it.weight }
-    val atTop = last.filter { it.weight == top }
-    val heavier = top > 0 && atTop.size >= 2 && atTop.minOf { it.reps } >= 8
-    return "${if (heavier) 8 else atTop.maxOf { it.reps } + 1}" to tr("Wdh.-Ziel", "Rep goal") // eindeutig: Ziel für heute
+    return "${estimatedRepGoal(store, name, before)}" to tr("Wdh.-Ziel", "Rep goal") // eindeutig: Ziel für heute
 }
 
 /**

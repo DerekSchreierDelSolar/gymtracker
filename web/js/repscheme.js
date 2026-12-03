@@ -2,7 +2,7 @@
 // Je Übung im Workout optional: fest („5“), Bereich („8-12“) oder Pyramide („12,10,8“, Wdh. je Satz).
 // Gespeichert als Text in w.reps (JSON "reps" nur wenn nicht leer). Pyramide legt die Zahl der Ziel-Sätze fest.
 // Reine Logik ohne store-Import (store.js nutzt parseRepScheme beim Laden → kein Kreis-Import).
-import { tr, isCardio, isTimed } from './core.js';
+import { tr, isCardio, isTimed, isTop, dayKey } from './core.js';
 
 export const MIN_SCHEME_REPS = 1, MAX_SCHEME_REPS = 50, MAX_PYRAMID_SETS = 10;
 
@@ -37,6 +37,22 @@ export const schemeRepsFor = (s, i) => (s.kind === 'PYRAMID' ? s.values[Math.min
 export function repSchemeFor(store, w, exercise) {
   if (isCardio(store.groupOf(exercise)) || isTimed(exercise)) return null;
   return parseRepScheme(w?.reps?.[exercise]);
+}
+
+/**
+ * Geschätztes Wdh.-Ziel ohne Schema (wie der Kreis im Training): letzter Trainingstag vor `before`, am Top-Gewicht
+ * mind. 2 Sätze mit 8+ Wdh. → 8, sonst beste Wdh. + 1. Null ohne Verlauf bzw. bei Cardio/Zeitübung (wie estimatedRepGoal).
+ */
+export function estimatedRepGoal(store, name, before) {
+  if (isCardio(store.groupOf(name)) || isTimed(name)) return null;
+  const prev = store.setsFor(name).filter(s => s.time < before && isTop(s));
+  if (!prev.length) return null;
+  const lastDay = dayKey(prev[0].time);
+  const last = prev.filter(s => dayKey(s.time) === lastDay);
+  const top = Math.max(...last.map(s => s.weight));
+  const atTop = last.filter(s => s.weight === top);
+  const heavier = top > 0 && atTop.length >= 2 && Math.min(...atTop.map(s => s.reps)) >= 8;
+  return heavier ? 8 : Math.max(...atTop.map(s => s.reps)) + 1;
 }
 
 /** Pyramide auf `n` Sätze bringen: kürzen bzw. mit 2 Wdh. weniger je Satz verlängern (mind. 1) */

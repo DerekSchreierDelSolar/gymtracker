@@ -3558,5 +3558,10 @@
  "Schaffst du in allen Sätzen die Obergrenze, schlägt 💡 mehr Gewicht vor.": "Si tu atteins la limite haute à toutes les séries, 💡 propose plus de poids.",
  "Satz {0}": "Série {0}",
  "Die Pyramide legt die Ziel-Sätze fest (oben ändern = Sätze dazu oder weg).": "La pyramide fixe les séries cibles (modifie-les en haut pour ajouter ou retirer des séries).",
- "Wdh. · Satz {0}": "Rép. · série {0}"
+ "Wdh. · Satz {0}": "Rép. · série {0}",
+ "🌱 „Hier steckt noch Potenzial“ steht unten im Rückblick (Startseite, Woche/Monat): bis zu 3 Übungen, bei denen deine Arbeitssätze im Zeitraum am häufigsten unter dem Wdh.-Ziel lagen. Ziel ist dein Wdh.-Schema aus dem Workout (Bereich: die Untergrenze, Pyramide: das Ziel des jeweiligen Satzes), ohne Schema die Schätzung von damals (letztes Mal + 1 Wdh.). Eine Übung erscheint erst ab 3 Trainingstagen im Zeitraum – meist also im Monat. Antippen öffnet ihren Fortschritt. Das ist keine Kritik, sondern zeigt, wo du als Nächstes wachsen kannst.": "🌱 « Une marge de progression » se trouve en bas du bilan (accueil, semaine/mois) : jusqu'à 3 exercices dont les séries de travail étaient le plus souvent sous l'objectif de rép. sur la période. L'objectif est ton schéma de rép. de la séance (plage : la limite basse, pyramide : l'objectif de chaque série) ; sans schéma, l'estimation de l'époque (dernière fois + 1 rép.). Un exercice n'apparaît qu'à partir de 3 jours d'entraînement sur la période – donc surtout dans la vue mois. Touche-le pour ouvrir sa progression. Ce n'est pas une critique : cela montre où tu peux progresser ensuite.",
+ "🌱 Hier steckt noch Potenzial": "🌱 Une marge de progression",
+ "Sätze unter dem Wdh.-Ziel – genau hier wächst du als Nächstes.": "Séries sous l'objectif de rép. – c'est ici que tu progresses ensuite.",
+ "Sätzen": "séries",
+ "{0} von {1} unter dem Ziel": "{0} sur {1} sous l'objectif"
 }

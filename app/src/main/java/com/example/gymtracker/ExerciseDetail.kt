@@ -436,7 +436,7 @@ fun EditSetDialog(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ExerciseDetailScreen(store: GymStore, exercise: String, onBack: () -> Unit) {
+fun ExerciseDetailScreen(store: GymStore, exercise: String, onBack: () -> Unit, initialTab: Int = 0) {
     val group = store.groupOf(exercise)
     val cardio = group.isCardio
     val timed = isTimed(exercise)
@@ -448,7 +448,7 @@ fun ExerciseDetailScreen(store: GymStore, exercise: String, onBack: () -> Unit) 
 
     // Reiter: Training (Eingabe + Verlauf), Fortschritt, Info (Muskeln + Wiki)
     val tabs = listOf(tr("Training", "Training"), tr("Fortschritt", "Progress"), tr("Info", "Info"))
-    var tab by rememberSaveable(exercise) { mutableIntStateOf(0) }
+    var tab by rememberSaveable(exercise) { mutableIntStateOf(initialTab) }
 
     // Nach Tag gruppiert, neuester Tag zuerst
     val days = history.groupBy { fmtDate(it.time) }

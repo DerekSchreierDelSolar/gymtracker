@@ -90,6 +90,7 @@ fun GymApp(store: GymStore) {
     // Übungsdetail > Workout-Übungsauswahl > Workout > Katalog > Startseite.
     // Dadurch führt „Zurück“ aus einer Übung wieder ins Workout, aus dem sie geöffnet wurde.
     var current by rememberSaveable { mutableStateOf<String?>(null) }
+    var exerciseTab by rememberSaveable { mutableIntStateOf(0) } // Reiter beim Öffnen einer Übung (Rückblick → Fortschritt)
     var showCatalog by rememberSaveable { mutableStateOf(false) }
     var showWiki by rememberSaveable { mutableStateOf(false) }
     var showSettings by rememberSaveable { mutableStateOf(false) } // Einstellungen (SettingsScreen.kt)
@@ -279,8 +280,8 @@ fun GymApp(store: GymStore) {
                     )
                 }
                 ex != null -> {
-                    BackHandler { current = null }
-                    ExerciseDetailScreen(store, ex, onBack = { current = null })
+                    BackHandler { current = null; exerciseTab = 0 }
+                    ExerciseDetailScreen(store, ex, onBack = { current = null; exerciseTab = 0 }, initialTab = exerciseTab)
                 }
                 workout != null && pickForWorkout -> {
                     BackHandler { pickForWorkout = false }
@@ -366,6 +367,7 @@ fun GymApp(store: GymStore) {
                     onSettings = { showSettings = true },
                     onDebug = if (BuildConfig.DEBUG) ({ showDebug = true }) else null,
                     onOpenWorkout = { workoutId = it },
+                    onOpenExercise = { current = it; exerciseTab = 1 }, // Rückblick → Reiter Fortschritt
                     onCreatedWorkout = { workoutId = it; pickForWorkout = true },
                     calMonth = calMonth,
                     onCalMonth = { calMonth = it },

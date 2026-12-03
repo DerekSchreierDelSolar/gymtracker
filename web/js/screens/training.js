@@ -22,7 +22,7 @@ import { achievements } from '../achievements.js';
 import { achievementsCard, celebrateOnce } from '../celebration.js';
 import { quoteFor, quoteBubble } from '../quotes.js';
 import { supersetOf, supersetNext, supersetHint } from '../supersets.js';
-import { repSchemeFor, schemeShort, schemeRepsFor } from '../repscheme.js';
+import { repSchemeFor, schemeShort, schemeRepsFor, estimatedRepGoal } from '../repscheme.js';
 
 // ---------- Ton, Vibration, Bildschirm an ----------
 
@@ -116,10 +116,7 @@ function repsGoal(name, before, scheme = null, done = 0) {
   const last = prev.filter(s => dayKey(s.time) === lastDay);
   if (isCardio(store.groupOf(name))) return [String(last.reduce((a, s) => a + s.reps, 0)), tr('Minuten zuletzt', 'Minutes last time')];
   if (isTimed(name)) return [fmtSeconds(Math.max(...last.map(s => s.reps)) + 10), tr('Zeit-Ziel', 'Time goal')];
-  const top = Math.max(...last.map(s => s.weight));
-  const atTop = last.filter(s => s.weight === top);
-  const heavier = top > 0 && atTop.length >= 2 && Math.min(...atTop.map(s => s.reps)) >= 8;
-  return [String(heavier ? 8 : Math.max(...atTop.map(s => s.reps)) + 1), tr('Wdh.-Ziel', 'Rep goal')];
+  return [String(estimatedRepGoal(store, name, before)), tr('Wdh.-Ziel', 'Rep goal')];
 }
 
 const REST_OPTIONS = [0, 60, 90, 120, 180];

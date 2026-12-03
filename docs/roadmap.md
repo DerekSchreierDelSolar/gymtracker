@@ -147,7 +147,7 @@ Offene Fragen vor Paket 2: 28 – Übungs-Pause nur im Workout oder auch im frei
 34. ✅ (03.12.2026; zusätzlich Abstände < 15 s ignoriert (nachgetragen); Summary-Kachel ab 3 Pausen, Rückblick-Zeile ab 10 mit eingestellter Pause, ohne Δ) **Tatsächliche Ø-Pause zwischen Sätzen.** Aus `GymSet.time` (Zeitpunkt des Eintragens): Abstand aufeinanderfolgender Sätze **derselben Übung**
     in einem Training; ignorieren: Abstände > 10 min, Übungswechsel, Supersatz-Gruppen (`supersetGroups`). Anzeige: Kennzahl „Ø Pause 1:45“
     im Summary (`SummaryScreen.kt`, `StatBox`) und im Rückblick (Review.kt). Funktion in Stats.kt (`sessionStats` erweitern) + stats.js.
-35. **„Anspruchsvollste Übungen“** im Rückblick (Review.kt / review.js): Übungen, bei denen die Wdh. der Arbeitssätze (`top()`) am häufigsten unter
+35. ✅ (umgesetzt 03.12.2026: Abschnitt „🌱 Hier steckt noch Potenzial“ vor „Über dich“, `challengingExercises`; ohne Schema zählt die Schätzung von damals (`estimatedRepGoal`), Bereich = Untergrenze, ab 3 Trainingstagen der Übung → meist nur im Monat, antippen = Übung im Reiter Fortschritt) **„Anspruchsvollste Übungen“** im Rückblick (Review.kt / review.js): Übungen, bei denen die Wdh. der Arbeitssätze (`top()`) am häufigsten unter
     dem Ziel lagen. Ziel = Wdh.-Ziel aus 29, ohne 29 = `repsGoal` zum Zeitpunkt des Satzes. Max. 3, nur ab 3 Trainings der Übung im Zeitraum.
     Positiv formulieren („Hier steckt noch Potenzial“), nie als Kritik (Grundsatz oben).
 36. **„Top-Übungen nach Fortschritt“** im Rückblick + Jahresrückblick (Wrapped.kt / wrapped.js): bestes Arbeitsgewicht (bzw. geschätztes 1RM über

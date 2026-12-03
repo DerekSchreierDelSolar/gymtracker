@@ -124,7 +124,9 @@ fun DashboardTab(
     onOpenSession: (Long) -> Unit,
     onGoTo: (Int) -> Unit,
     onNewWorkout: () -> Unit = { onGoTo(1) },
-    onNutrition: () -> Unit = { onGoTo(3) }
+    onNutrition: () -> Unit = { onGoTo(3) },
+    /** Übung öffnen (Reiter Fortschritt), z. B. aus dem Rückblick */
+    onOpenExercise: (String) -> Unit = {}
 ) {
     val sessions = allSessions(store)
     val weekStart = startOfWeek()
@@ -281,7 +283,7 @@ fun DashboardTab(
         item { GoalsCard(store) }
 
         // Rückblick: letzte Woche bzw. letzter Monat im Vergleich (Review.kt)
-        if (store.sets.isNotEmpty()) item { ReviewCard(store) }
+        if (store.sets.isNotEmpty()) item { ReviewCard(store, onOpenExercise) }
 
         // Muskel-Heatmap (Meerschweinchen), darunter aufklappbar „Sätze pro Muskelgruppe“
         if (store.sets.isNotEmpty()) item { MuscleHeatCard(store, period, onPeriod = { period = it }) }

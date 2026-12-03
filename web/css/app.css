@@ -911,3 +911,7 @@ button.card:active, .card[onclick]:active { filter: brightness(.97); }
 .scheme-row { display: flex; align-items: center; gap: 8px; }
 .scheme-row .step.tonal { width: 40px; height: 40px; background: var(--container-high); }
 .scheme-row .step-value { width: 44px; font-size: 16px; }
+
+/* „Hier steckt noch Potenzial“ im Rückblick (Roadmap 35) */
+.challenge-row { display: flex; flex-direction: column; align-items: flex-start; text-align: left; padding: 2px 0; background: none; border: none; color: inherit; width: 100%; }
+.challenge-name { color: var(--primary); }

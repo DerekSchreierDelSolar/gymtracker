@@ -1,5 +1,6 @@
 package com.example.gymtracker
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -112,6 +113,42 @@ fun periodNutrition(store: GymStore, start: Long, end: Long): PeriodNutrition? {
 
 fun minNutritionDays(period: ReviewPeriod) = if (period == ReviewPeriod.WEEK) 4 else 12
 
+// ---------- „Hier steckt noch Potenzial“ (Roadmap 35) ----------
+// Übungen, deren Arbeitssätze (top) im Zeitraum am häufigsten unter dem Wdh.-Ziel lagen. Ziel = Schema des Workouts (RepScheme.kt;
+// Bereich = Untergrenze, Pyramide = Ziel des n-ten Satzes), sonst die Schätzung von damals (estimatedRepGoal). Nur ab 3 Trainingstagen
+// der Übung im Zeitraum, höchstens 3, positiv formuliert. Web: review.js.
+
+data class Challenge(val exercise: String, val under: Int, val total: Int, val scheme: RepScheme?)
+
+const val MIN_CHALLENGE_DAYS = 3
+
+fun challengingExercises(store: GymStore, start: Long, end: Long): List<Challenge> = store.memo("challenging" to (start to end)) {
+    val days = mutableMapOf<String, MutableSet<Int>>()
+    val under = mutableMapOf<String, Int>()
+    val total = mutableMapOf<String, Int>()
+    val schemes = mutableMapOf<String, RepScheme>()
+    for (t in allSessions(store).filter { it.start in start until end }.sortedBy { it.start }) {
+        val w = store.workouts.find { it.id == t.workoutId }
+        for (r in sessionStats(store, t).results) {
+            val name = r.name
+            if (store.groupOf(name).isCardio || isTimed(name)) continue
+            val sets = r.sets.top().sortedBy { it.time }
+            if (sets.isEmpty()) continue
+            val scheme = w?.let { store.repSchemeFor(it, name) }
+            val goals = scheme?.let { s -> sets.indices.map { s.repsFor(it) } }
+                ?: estimatedRepGoal(store, name, t.start)?.let { g -> List(sets.size) { g } } ?: continue
+            days.getOrPut(name) { mutableSetOf() } += dayKey(t.start)
+            total[name] = (total[name] ?: 0) + sets.size
+            under[name] = (under[name] ?: 0) + sets.indices.count { sets[it].reps < goals[it] }
+            if (scheme != null) schemes[name] = scheme
+        }
+    }
+    days.filter { it.value.size >= MIN_CHALLENGE_DAYS && (under[it.key] ?: 0) > 0 }.keys
+        .map { Challenge(it, under[it]!!, total[it]!!, schemes[it]) }
+        .sortedWith(compareByDescending<Challenge> { it.under.toDouble() / it.total }.thenByDescending { it.under })
+        .take(3)
+}
+
 /** Veränderung als Text + Farbe: „+12 %“ (grün) / „−5 %“ (rot) bzw. bei Anzahlen „+1“. null = kein Vergleich möglich. */
 @Composable
 private fun deltaOf(now: Double, before: Double, percent: Boolean): Pair<String, Color>? {
@@ -172,7 +209,7 @@ fun reviewMonthLabel(start: Long, now: Long = nowMs()): String {
  * (letzter Monat zuerst, zurück bis zum ersten Training). Nichts anzeigen, solange es in beiden Zeiträumen kein Training gibt.
  */
 @Composable
-fun ReviewCard(store: GymStore) {
+fun ReviewCard(store: GymStore, onOpenExercise: (String) -> Unit = {}) {
     var periodName by rememberSaveable { mutableStateOf(ReviewPeriod.WEEK.name) }
     var monthBack by rememberSaveable { mutableIntStateOf(1) } // 1 = letzter Monat, 2 = vorletzter …
     val period = ReviewPeriod.valueOf(periodName)
@@ -252,6 +289,24 @@ fun ReviewCard(store: GymStore) {
                     (before?.let { b -> fmtKcal(b.eaten).let { tr(" · davor Ø $it", " · before avg $it") } } ?: ""))
                 val bal = fmtSignedKcal(n.balance); val kg = fmtSignedKg(n.balance / KCAL_PER_KG); val protein = fmtProtein(n.protein)
                 ReviewLine("⚖️", tr("Bilanz $bal kcal ≈ $kg · Ø $protein g Eiweiß", "Balance $bal kcal ≈ $kg · avg $protein g protein"))
+            }
+            // Roadmap 35: wo noch Luft nach oben ist – antippen öffnet den Fortschritt der Übung
+            val challenges = if (r.now.sessions == 0) emptyList() else challengingExercises(store, r.start, r.end)
+            if (challenges.isNotEmpty()) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Text(tr("🌱 Hier steckt noch Potenzial", "🌱 Room to grow"), style = MaterialTheme.typography.titleSmall)
+                Text(tr("Sätze unter dem Wdh.-Ziel – genau hier wächst du als Nächstes.", "Sets below the rep goal – this is where you grow next."),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                challenges.forEach { c ->
+                    val sets = plural(c.total, tr("Satz", "set"), tr("Sätzen", "sets"))
+                    val count = c.under
+                    Column(Modifier.fillMaxWidth().clickable { onOpenExercise(c.exercise) }.padding(vertical = 2.dp)) {
+                        Text(exName(c.exercise) + (c.scheme?.let { " · " + it.short } ?: ""),
+                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+                        Text(tr("$count von $sets unter dem Ziel", "$count of $sets below goal"),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
             }
             // „Über dich“ und „Dein Jahr“ auch ohne Training im gewählten Zeitraum (z. B. Pause über die Feiertage → 1. Januar)
             // Über dich (Schritt 10): unabhängig vom Zeitraum

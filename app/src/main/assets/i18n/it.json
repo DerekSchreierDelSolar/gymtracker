@@ -3558,5 +3558,10 @@
  "Schaffst du in allen Sätzen die Obergrenze, schlägt 💡 mehr Gewicht vor.": "Se raggiungi il limite superiore in tutte le serie, 💡 suggerisce più peso.",
  "Satz {0}": "Serie {0}",
  "Die Pyramide legt die Ziel-Sätze fest (oben ändern = Sätze dazu oder weg).": "La piramide imposta le serie obiettivo (modificale sopra per aggiungere o togliere serie).",
- "Wdh. · Satz {0}": "Rip. · serie {0}"
+ "Wdh. · Satz {0}": "Rip. · serie {0}",
+ "🌱 „Hier steckt noch Potenzial“ steht unten im Rückblick (Startseite, Woche/Monat): bis zu 3 Übungen, bei denen deine Arbeitssätze im Zeitraum am häufigsten unter dem Wdh.-Ziel lagen. Ziel ist dein Wdh.-Schema aus dem Workout (Bereich: die Untergrenze, Pyramide: das Ziel des jeweiligen Satzes), ohne Schema die Schätzung von damals (letztes Mal + 1 Wdh.). Eine Übung erscheint erst ab 3 Trainingstagen im Zeitraum – meist also im Monat. Antippen öffnet ihren Fortschritt. Das ist keine Kritik, sondern zeigt, wo du als Nächstes wachsen kannst.": "🌱 «Qui c'è ancora potenziale» si trova in fondo al riepilogo (schermata iniziale, settimana/mese): fino a 3 esercizi in cui le tue serie allenanti sono state più spesso sotto l'obiettivo di rip. nel periodo. L'obiettivo è il tuo schema di rip. del workout (intervallo: il limite inferiore, piramide: l'obiettivo di quella serie); senza schema la stima di allora (ultima volta + 1 rip.). Un esercizio compare solo da 3 giorni di allenamento nel periodo – quindi di solito nella vista mese. Toccalo per aprire i suoi progressi. Non è una critica: mostra dove puoi crescere adesso.",
+ "🌱 Hier steckt noch Potenzial": "🌱 Qui c'è ancora potenziale",
+ "Sätze unter dem Wdh.-Ziel – genau hier wächst du als Nächstes.": "Serie sotto l'obiettivo di rip. – è qui che cresci adesso.",
+ "Sätzen": "serie",
+ "{0} von {1} unter dem Ziel": "{0} su {1} sotto l'obiettivo"
 }

@@ -3558,5 +3558,10 @@
  "Schaffst du in allen Sätzen die Obergrenze, schlägt 💡 mehr Gewicht vor.": "Tüm setlerde üst sınıra ulaşırsan 💡 daha fazla ağırlık önerir.",
  "Satz {0}": "Set {0}",
  "Die Pyramide legt die Ziel-Sätze fest (oben ändern = Sätze dazu oder weg).": "Piramit hedef setleri belirler (set eklemek veya çıkarmak için yukarıdan değiştir).",
- "Wdh. · Satz {0}": "Tekr. · set {0}"
+ "Wdh. · Satz {0}": "Tekr. · set {0}",
+ "🌱 „Hier steckt noch Potenzial“ steht unten im Rückblick (Startseite, Woche/Monat): bis zu 3 Übungen, bei denen deine Arbeitssätze im Zeitraum am häufigsten unter dem Wdh.-Ziel lagen. Ziel ist dein Wdh.-Schema aus dem Workout (Bereich: die Untergrenze, Pyramide: das Ziel des jeweiligen Satzes), ohne Schema die Schätzung von damals (letztes Mal + 1 Wdh.). Eine Übung erscheint erst ab 3 Trainingstagen im Zeitraum – meist also im Monat. Antippen öffnet ihren Fortschritt. Das ist keine Kritik, sondern zeigt, wo du als Nächstes wachsen kannst.": "🌱 „Burada hâlâ potansiyel var“ özetin en altında yer alır (ana ekran, hafta/ay): dönem içinde çalışma setlerinin en sık tekr. hedefinin altında kaldığı en fazla 3 egzersiz. Hedef, antrenmandaki tekr. şemandır (aralık: alt sınır, piramit: o setin hedefi); şema yoksa o zamanki tahmin (geçen sefer + 1 tekr.). Bir egzersiz ancak dönem içinde 3 antrenman gününden itibaren görünür – yani çoğunlukla ay görünümünde. Dokununca ilerlemesi açılır. Bu bir eleştiri değil, bir sonraki gelişim alanını gösterir.",
+ "🌱 Hier steckt noch Potenzial": "🌱 Burada hâlâ potansiyel var",
+ "Sätze unter dem Wdh.-Ziel – genau hier wächst du als Nächstes.": "Tekr. hedefinin altındaki setler – bir sonraki gelişimin burada.",
+ "Sätzen": "set",
+ "{0} von {1} unter dem Ziel": "{1} içinden {0} hedefin altında"
 }

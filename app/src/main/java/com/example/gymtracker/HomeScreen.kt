@@ -72,7 +72,9 @@ fun HomeScreen(
     onAddFood: (Int, MealSlot) -> Unit,
     onSaveAsMeal: (Int, MealSlot) -> Unit,
     /** Leiste „Training läuft“ (minimiertes Training) – sitzt über der Navigationsleiste */
-    trainingBar: (@Composable () -> Unit)? = null
+    trainingBar: (@Composable () -> Unit)? = null,
+    /** Übung im Reiter Fortschritt öffnen (Rückblick, Roadmap 35) */
+    onOpenExercise: (String) -> Unit = {}
 ) {
     var showNewWorkout by remember { mutableStateOf(false) }
 
@@ -187,7 +189,7 @@ fun HomeScreen(
         ) { page ->
             val modifier = Modifier.fillMaxSize()
             when (page) {
-                0 -> DashboardTab(store, modifier, onStartWorkout, onOpenWorkout, onOpenSession, onGoTo = onTab, onNewWorkout = { showNewWorkout = true }, onNutrition = { onNutritionDay(null); onTab(3) })
+                0 -> DashboardTab(store, modifier, onStartWorkout, onOpenWorkout, onOpenSession, onGoTo = onTab, onNewWorkout = { showNewWorkout = true }, onNutrition = { onNutritionDay(null); onTab(3) }, onOpenExercise = onOpenExercise)
                 1 -> WorkoutList(store, modifier, onOpenWorkout, onNew = { showNewWorkout = true }, onStart = onStartWorkout, onFree = onFree)
                 2 -> CalendarTab(store, modifier, calMonth, onCalMonth, calDay, onCalDay, onOpenSession)
                 else -> BodyTab(store, modifier, nutritionDay, onNutritionDay, onAddFood, onSaveAsMeal)

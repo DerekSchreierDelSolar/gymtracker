@@ -2,7 +2,7 @@
 // Zeigt den letzten ABGESCHLOSSENEN Zeitraum (letzte Woche Mo–So bzw. letzten Kalendermonat) im Vergleich zum Zeitraum davor.
 
 import { nowMs } from './core.js';
-import { fmtVol, appLocale, tr, exName, fmtW, fmtVolume, fmtKcal, fmtDate, plural, startOfWeek, addDays, isWork, groupLabel, dayKey, fmtDuration } from './core.js';
+import { fmtVol, appLocale, tr, exName, fmtW, fmtVolume, fmtKcal, fmtDate, plural, startOfWeek, addDays, isWork, isTop, isCardio, isTimed, groupLabel, dayKey, fmtDuration } from './core.js';
 import { h, chip } from './ui.js';
 import { allSessions, sessionStats, recordEvents, weekdayOf, weekdayPlural, avgRest, MIN_RESTS_PERIOD } from './stats.js';
 import { regionScore, muscleScoreOf, relativeLoad, muscleLabel } from './bodymap.js';
@@ -13,6 +13,8 @@ import { yearReviewButton } from './wrapped.js';
 import { dayBalance, fmtSignedKcal, fmtSignedKg, KCAL_PER_KG } from './balance.js';
 import { fmtProtein } from './nutrition.js';
 import { pauseWeeks } from './pause.js';
+import { repSchemeFor, schemeShort, schemeRepsFor, estimatedRepGoal } from './repscheme.js';
+import { openExerciseTab } from './screens/exercise.js';
 
 /** Beginn des Zeitraums `back` Zeiträume vor dem laufenden (1 = letzte Woche bzw. letzter Monat) */
 export function reviewStart(period, back, now = nowMs()) {
@@ -91,6 +93,58 @@ function reviewMonthLabel(start, now = nowMs()) {
  * Karte „Rückblick“ mit Umschalter Woche/Monat; bei Monat darunter wischbare Monats-Chips (letzter Monat zuerst,
  * zurück bis zum ersten Training). Nichts, solange es in beiden Zeiträumen (Woche und Monat) kein Training gibt.
  */
+// ---------- „Hier steckt noch Potenzial“ (Roadmap 35, wie challengingExercises in Review.kt) ----------
+export const MIN_CHALLENGE_DAYS = 3;
+
+/** Übungen, deren Arbeitssätze (top) im Zeitraum am häufigsten unter dem Wdh.-Ziel lagen: [{ exercise, under, total, scheme }], max. 3 */
+export function challengingExercises(store, start, end) {
+  return store.memo(`challenging:${start}:${end}`, () => {
+    const days = new Map(), under = new Map(), total = new Map(), schemes = new Map();
+    const sessions = allSessions(store).filter(t => t.start >= start && t.start < end).sort((a, b) => a.start - b.start);
+    for (const t of sessions) {
+      const w = store.workouts.find(x => x.id === t.workoutId);
+      for (const r of sessionStats(store, t).results) {
+        const name = r.name;
+        if (isCardio(store.groupOf(name)) || isTimed(name)) continue;
+        const sets = r.sets.filter(isTop).sort((a, b) => a.time - b.time);
+        if (!sets.length) continue;
+        const scheme = w ? repSchemeFor(store, w, name) : null;
+        let goals;
+        if (scheme) goals = sets.map((_, i) => schemeRepsFor(scheme, i));
+        else {
+          const g = estimatedRepGoal(store, name, t.start);
+          if (g == null) continue;
+          goals = sets.map(() => g);
+        }
+        if (!days.has(name)) days.set(name, new Set());
+        days.get(name).add(dayKey(t.start));
+        total.set(name, (total.get(name) ?? 0) + sets.length);
+        under.set(name, (under.get(name) ?? 0) + sets.filter((s, i) => s.reps < goals[i]).length);
+        if (scheme) schemes.set(name, scheme);
+      }
+    }
+    return [...days.keys()].filter(n => days.get(n).size >= MIN_CHALLENGE_DAYS && under.get(n) > 0)
+      .map(n => ({ exercise: n, under: under.get(n), total: total.get(n), scheme: schemes.get(n) ?? null }))
+      .sort((a, b) => b.under / b.total - a.under / a.total || b.under - a.under)
+      .slice(0, 3);
+  });
+}
+
+/** Abschnitt „🌱 Hier steckt noch Potenzial“ (antippen = Übung, Reiter Fortschritt) */
+function challengeLines(r) {
+  if (r.now.sessions === 0) return null;
+  const list = challengingExercises(store, r.start, r.end);
+  if (!list.length) return null;
+  return [h('hr'), h('b', { class: 'small-title' }, tr('🌱 Hier steckt noch Potenzial', '🌱 Room to grow')),
+    h('small', { class: 'muted' }, tr('Sätze unter dem Wdh.-Ziel – genau hier wächst du als Nächstes.', 'Sets below the rep goal – this is where you grow next.')),
+    list.map(c => {
+      const sets = plural(c.total, tr('Satz', 'set'), tr('Sätzen', 'sets')), count = c.under;
+      return h('button', { class: 'challenge-row', onclick: () => openExerciseTab(c.exercise, 1) },
+        h('span', { class: 'challenge-name' }, exName(c.exercise) + (c.scheme ? ' · ' + schemeShort(c.scheme) : '')),
+        h('small', { class: 'muted' }, tr(`${count} von ${sets} unter dem Ziel`, `${count} of ${sets} below goal`)));
+    })];
+}
+
 export function reviewCard() {
   const period = nav.reviewPeriod;
   const months = reviewMonths(store);
@@ -134,6 +188,8 @@ export function reviewCard() {
     ],
     // Ernährung (Release 1.30): auch ohne Training im Zeitraum
     nutritionLines(period, back, r),
+    // Roadmap 35: wo noch Luft nach oben ist
+    challengeLines(r),
     // „Über dich“ und „Dein Jahr“ auch ohne Training im gewählten Zeitraum (z. B. Pause über die Feiertage → 1. Januar)
     // Über dich (Schritt 10): unabhängig vom Zeitraum
     (me => (me.length ? [h('hr'), h('b', { class: 'small-title' }, tr('Über dich', 'About you')),
