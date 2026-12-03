@@ -29,6 +29,18 @@ enum class MeasureType(val unit: String, val min: Double, val max: Double, priva
 
     val label: String get() = tr(de, en)
 
+    /** Mess-Anleitung, graue Zeile unter der Eingabe (Roadmap 92) */
+    val hint: String get() = when (this) {
+        WAIST -> tr("Auf Höhe des Bauchnabels, morgens nüchtern, entspannt ausgeatmet – Bauch nicht einziehen",
+            "At navel height, in the morning before eating, relaxed after breathing out – don't pull your belly in")
+        CHEST -> tr("Über die Brustwarzen, Arme hängen locker, entspannt ausgeatmet", "Across the nipples, arms hanging loosely, relaxed after breathing out")
+        ARM -> tr("Dickste Stelle des Oberarms, angespannt (Arm gebeugt) – immer derselbe Arm", "Thickest part of the upper arm, flexed (arm bent) – always the same arm")
+        HIP -> tr("Breiteste Stelle des Gesäßes, Füße zusammen", "Widest part of the buttocks, feet together")
+        THIGH -> tr("Dickste Stelle, im Stehen, Bein entspannt – immer dasselbe Bein", "Thickest part, standing, leg relaxed – always the same leg")
+        BODYFAT -> tr("Immer gleiche Methode (Waage, Zange) und Tageszeit – Waagen schwanken mit dem Wasserhaushalt",
+            "Always the same method (scale, calipers) and time of day – scales vary with your hydration")
+    } + if (unit == "cm") tr(". Maßband waagerecht, anliegend, nicht einschnüren.", ". Tape level and snug, not tight.") else "."
+
     companion object {
         fun parse(s: String?): MeasureType? = entries.firstOrNull { it.name == s }
     }
@@ -71,11 +83,12 @@ fun MeasuresCard(store: GymStore) {
                     focus.clearFocus()
                 }) { Text(tr("Eintragen", "Log")) }
             }
+            Text("📐 " + type.hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (list.isEmpty()) {
                 Text(
                     if (type == MeasureType.BODYFAT) tr("Noch kein Wert. Mit Health Connect kommt das Körperfett auch automatisch von deiner Waage.",
                         "No value yet. With Health Connect body fat also comes in automatically from your scale.")
-                    else tr("Noch kein Wert – am besten morgens, immer an derselben Stelle messen.", "No value yet – measure in the morning, always at the same spot."),
+                    else tr("Noch kein Wert.", "No value yet."),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             } else {

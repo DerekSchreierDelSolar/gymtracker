@@ -9,6 +9,17 @@ import { openDialog, closeDialog, rerender } from './nav.js';
 
 const label = t => tr(MEASURE_TYPES[t][3], MEASURE_TYPES[t][4]);
 const unit = t => MEASURE_TYPES[t][0];
+/** Mess-Anleitung, graue Zeile unter der Eingabe (Roadmap 92, wie MeasureType.hint) */
+const hint = t => ({
+  WAIST: () => tr('Auf Höhe des Bauchnabels, morgens nüchtern, entspannt ausgeatmet – Bauch nicht einziehen',
+    "At navel height, in the morning before eating, relaxed after breathing out – don't pull your belly in"),
+  CHEST: () => tr('Über die Brustwarzen, Arme hängen locker, entspannt ausgeatmet', 'Across the nipples, arms hanging loosely, relaxed after breathing out'),
+  ARM: () => tr('Dickste Stelle des Oberarms, angespannt (Arm gebeugt) – immer derselbe Arm', 'Thickest part of the upper arm, flexed (arm bent) – always the same arm'),
+  HIP: () => tr('Breiteste Stelle des Gesäßes, Füße zusammen', 'Widest part of the buttocks, feet together'),
+  THIGH: () => tr('Dickste Stelle, im Stehen, Bein entspannt – immer dasselbe Bein', 'Thickest part, standing, leg relaxed – always the same leg'),
+  BODYFAT: () => tr('Immer gleiche Methode (Waage, Zange) und Tageszeit – Waagen schwanken mit dem Wasserhaushalt',
+    'Always the same method (scale, calipers) and time of day – scales vary with your hydration'),
+})[t]() + (unit(t) === 'cm' ? tr('. Maßband waagerecht, anliegend, nicht einschnüren.', '. Tape level and snug, not tight.') : '.');
 const valid = (t, v) => v != null && v >= MEASURE_TYPES[t][1] && v <= MEASURE_TYPES[t][2];
 
 const ui = { type: 'WAIST', input: '' };
@@ -47,7 +58,7 @@ export function measuresCard() {
   let body;
   if (!list.length) {
     body = muted(t === 'BODYFAT' ? tr('Noch kein Wert. In der Android-App kommt das Körperfett auch automatisch über Health Connect.', 'No value yet. In the Android app body fat also comes in automatically via Health Connect.')
-      : tr('Noch kein Wert – am besten morgens, immer an derselben Stelle messen.', 'No value yet – measure in the morning, always at the same spot.'), 'small');
+      : tr('Noch kein Wert.', 'No value yet.'), 'small');
   } else {
     const first = list[0];
     const diff = last.value - first.value;
@@ -66,5 +77,6 @@ export function measuresCard() {
       textField({ id: 'measure-in', label: `${label(t)} (${unit(t)})` + (last ? tr(' · zuletzt ', ' · last ') + fmtW(last.value) : ''), value: ui.input, inputmode: 'decimal',
         oninput: v => { ui.input = v; }, onenter: add }),
       h('button', { class: 'btn', onclick: add }, tr('Eintragen', 'Log'))),
+    muted('📐 ' + hint(t), 'small'),
     body);
 }

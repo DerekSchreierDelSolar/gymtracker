@@ -54,7 +54,7 @@ const hasAny = (words, list) => list.some(p => has(words, p));
 
 const FAQ = BOT.faq.map(f => ({ keys: f.keys.map(tokens), a: f.a }));
 const TARGETS = Object.entries(BOT.targets).map(([k, list]) => [k, list.map(tokens)]);
-const W = Object.fromEntries(['exerciseWords', 'muscleWords', 'howWords', 'tipWords'].map(k => [k, BOT[k].map(tokens)]));
+const W = Object.fromEntries(['exerciseWords', 'muscleWords', 'howWords', 'tipWords', 'measureWords'].map(k => [k, (BOT[k] ?? []).map(tokens)]));
 /** Fragen zum Muskel selbst (Muskel-Wiki): Abschnitt → Wortfolgen (anatomy, function, problems, stretch, general) */
 /** Supplement-ID → Wortfolgen (Suchbegriffe aus supplements.json) – wie Bot.supplementPhrases */
 const SUPP_PHRASES = Object.entries(SUPPLEMENTS).map(([id, s]) => [id, s.keys.map(tokens).filter(p => p.length)]);
@@ -212,6 +212,8 @@ export function answer(question) {
   // „Bankdrücken eintragen“ → App-Funktion, „Wie mache ich Bankdrücken?“ → Übung
   if (ex && faqHit && !asksHow) return { bot: true, text: t(faqHit.a) };
   if (ex) return exerciseAnswer(ex.key, words);
+  // „Wie messe ich die Taille?“ → Körpermaße-Antwort statt Übungen für den Muskel (wie Bot.kt)
+  if (target && faqHit && hasAny(words, W.measureWords)) return { bot: true, text: t(faqHit.a) };
   if (target) return targetAnswer(target.key);
   if (faqHit) return { bot: true, text: t(faqHit.a) };
   return {

@@ -35,6 +35,8 @@ object Bot {
     private var muscleWords: List<List<String>> = emptyList()
     private var howWords: List<List<String>> = emptyList()
     private var tipWords: List<List<String>> = emptyList()
+    /** „messen“ usw.: „Wie messe ich die Taille?“ → Körpermaße statt Übungen für den Muskel */
+    private var measureWords: List<List<String>> = emptyList()
     /** Fragen zum Muskel selbst (Muskel-Wiki): Abschnitt → Wortfolgen (anatomy, function, problems, stretch, general) */
     private var anatomyWords: Map<String, List<List<String>>> = emptyMap()
     /** Muskelgruppen für den Workout-Assistenten („Beine“, „Push“ …): Wortfolgen → Muskel-ID → Stufe */
@@ -64,6 +66,7 @@ object Bot {
         muscleWords = phrases(o.getJSONArray("muscleWords"))
         howWords = phrases(o.getJSONArray("howWords"))
         tipWords = phrases(o.getJSONArray("tipWords"))
+        measureWords = o.optJSONArray("measureWords")?.let { phrases(it) }.orEmpty()
         anatomyWords = o.optJSONObject("anatomyWords")?.let { a -> a.keys().asSequence().associateWith { phrases(a.getJSONArray(it)) } }.orEmpty()
         val g = o.optJSONArray("workoutGroups") ?: JSONArray()
         // Ungültige Einträge überspringen statt den ganzen Bot scheitern zu lassen (Prüfung in gen-data.mjs läuft nur fürs Web)
@@ -362,6 +365,7 @@ object Bot {
             // „Bankdrücken eintragen“ → App-Funktion, „Wie mache ich Bankdrücken?“ → Übung
             ex != null && faqHit != null && !asksHow -> BotMessage(false, faqHit.answer.text)
             ex != null -> exerciseAnswer(ex.first, words)
+            target != null && faqHit != null && hasAny(words, measureWords) -> BotMessage(false, faqHit.answer.text)
             target != null -> targetAnswer(target.first)
             faqHit != null -> BotMessage(false, faqHit.answer.text)
             else -> BotMessage(

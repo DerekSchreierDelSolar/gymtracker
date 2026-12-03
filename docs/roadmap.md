@@ -351,7 +351,7 @@ Unsere lokale MET/Keytel-Berechnung ist transparenter.)
     Setzt 29 voraus.
 
 #### Zusatz-Infos für den Nutzer
-92. **Mess-Anleitung pro Körpermaß**: je `MeasureType` (Measures.kt) ein Hinweistext [de, en], graue Zeile unter der Eingabe in `MeasuresCard`
+92. ✅ (03.12.2026; Leertext gekürzt, Bot: `measureWords` damit „Wie messe ich die Taille?“ nicht bei den Bauchübungen landet) **Mess-Anleitung pro Körpermaß**: je `MeasureType` (Measures.kt) ein Hinweistext [de, en], graue Zeile unter der Eingabe in `MeasuresCard`
     (Web measures.js), z. B. Taille „auf Höhe des Bauchnabels, morgens, entspannt ausgeatmet“, Brust „über die Brustwarzen, entspannt“,
     Arm „dickste Stelle, angespannt“, Hüfte „breiteste Stelle des Gesäßes“, Oberschenkel „dickste Stelle, stehend“, Körperfett „immer gleiche Methode
     und Tageszeit“. Texte selbst schreiben.
