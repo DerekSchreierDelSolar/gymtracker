@@ -640,6 +640,7 @@ button.card:active, .card[onclick]:active { filter: brightness(.97); }
 .review-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 4px; text-align: center; }
 .review-stat b { display: block; font-size: 17px; white-space: nowrap; }
 .review-stat small { display: block; }
+.review-stat .review-sub { font-size: 12px; }
 .delta-up { color: #43A047; }
 .delta-down { color: var(--error); }
 .review-line { display: flex; gap: 8px; margin: 0; line-height: 1.4; }

@@ -3467,5 +3467,8 @@
  "Aus – für Urlaub oder Krankheit": "Désactivé – pour les vacances ou la maladie",
  "An ": "Activé ",
  " · Serie bleibt": " · série conservée",
- "Ich pausiere gerade (Urlaub, krank)": "Je fais une pause (vacances, malade)"
+ "Ich pausiere gerade (Urlaub, krank)": "Je fais une pause (vacances, malade)",
+ "an {0}": "sur {0}",
+ "1 Tag": "1 jour",
+ "{0} Tage": "{0} jours"
 }

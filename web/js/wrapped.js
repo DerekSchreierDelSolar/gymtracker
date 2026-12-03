@@ -51,6 +51,7 @@ export function yearReview(year) {
   const kcals = stats.map(s => s.kcal).filter(k => k != null);
   return {
     year, sessions: sessions.length,
+    days: new Set(sessions.map(t => dayKey(t.start))).size, // Trainingstage (Roadmap 97)
     durationMs: sessions.filter(t => t.id >= 0).reduce((a, t) => a + t.end - t.start, 0),
     sets: work.length,
     volume: work.filter(strength).reduce((a, s) => a + s.weight * s.reps, 0),
@@ -88,6 +89,7 @@ function yearDialog(initial) {
       !r.sessions ? h('p', null, tr('In diesem Jahr gibt es noch keine Trainings.', 'No workouts this year yet.')) : [
         h('div', { class: 'stat-grid three' }, tiles.map(([l, v]) => statBox(l, v))),
         h('hr'),
+        line('🗓️', tr('Trainingstage', 'Training days'), r.days === 1 ? tr('1 Tag', '1 day') : tr(`${r.days} Tage`, `${r.days} days`)),
         r.favorite ? line('❤️', tr('Lieblingsübung', 'Favourite exercise'), `${exName(r.favorite[0])} · ` + plural(r.favorite[1], tr('Satz', 'set'), tr('Sätze', 'sets'))) : null,
         r.recordJump ? line('🚀', tr('Größter Sprung', 'Biggest jump'), `${exName(r.recordJump[0])}: ${fmtWU(r.recordJump[1])} → ${fmtKg(r.recordJump[2])} (+${fmtWU(r.recordJump[2] - r.recordJump[1])})`) : null,
         r.topGroup ? line('💪', tr('Am meisten trainiert', 'Most trained'), groupLabel(r.topGroup)) : null,

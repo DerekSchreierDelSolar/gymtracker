@@ -3467,5 +3467,8 @@
  "Aus – für Urlaub oder Krankheit": "Disattivata – per vacanze o malattia",
  "An ": "Attiva ",
  " · Serie bleibt": " · serie salva",
- "Ich pausiere gerade (Urlaub, krank)": "Sono in pausa (vacanza, malattia)"
+ "Ich pausiere gerade (Urlaub, krank)": "Sono in pausa (vacanza, malattia)",
+ "an {0}": "in {0}",
+ "1 Tag": "1 giorno",
+ "{0} Tage": "{0} giorni"
 }

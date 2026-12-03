@@ -3467,5 +3467,8 @@
  "Aus – für Urlaub oder Krankheit": "Desactivado – para vacaciones o enfermedad",
  "An ": "Activado ",
  " · Serie bleibt": " · racha a salvo",
- "Ich pausiere gerade (Urlaub, krank)": "Estoy en pausa (vacaciones, enfermo)"
+ "Ich pausiere gerade (Urlaub, krank)": "Estoy en pausa (vacaciones, enfermo)",
+ "an {0}": "en {0}",
+ "1 Tag": "1 día",
+ "{0} Tage": "{0} días"
 }

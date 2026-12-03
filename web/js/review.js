@@ -2,7 +2,7 @@
 // Zeigt den letzten ABGESCHLOSSENEN Zeitraum (letzte Woche Mo–So bzw. letzten Kalendermonat) im Vergleich zum Zeitraum davor.
 
 import { nowMs } from './core.js';
-import { fmtVol, appLocale, tr, exName, fmtW, fmtVolume, fmtKcal, fmtDate, plural, startOfWeek, addDays, isWork, groupLabel } from './core.js';
+import { fmtVol, appLocale, tr, exName, fmtW, fmtVolume, fmtKcal, fmtDate, plural, startOfWeek, addDays, isWork, groupLabel, dayKey } from './core.js';
 import { h, chip } from './ui.js';
 import { allSessions, sessionStats, recordEvents, weekdayOf, weekdayPlural } from './stats.js';
 import { regionScore, muscleScoreOf, relativeLoad, muscleLabel } from './bodymap.js';
@@ -25,6 +25,8 @@ function periodSummary(store, start, end) {
   const kcal = stats.map(s => s.kcal).filter(k => k != null);
   return {
     sessions: list.length,
+    // Trainingstage (Roadmap 97): verschiedene Kalendertage – freies Training + Workout am selben Tag = 1
+    days: new Set(list.map(t => dayKey(t.start))).size,
     sets: stats.reduce((a, s) => a + s.sets, 0),
     volume: stats.reduce((a, s) => a + s.volume, 0),
     // nur gestartete Workouts – freie Trainings haben keine echte Dauer
@@ -62,8 +64,10 @@ function deltaOf(now, before, percent) {
 
 const fmtHoursMinutes = ms => { const m = Math.floor(ms / 60000); return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60}\u00A0min` : `${m}\u00A0min`; };
 
-const stat = (label, value, delta) => h('div', { class: 'review-stat' },
-  h('b', null, value), h('small', { class: 'muted' }, label), h('small', { class: delta?.[1] ?? '' }, delta?.[0] ?? ' '));
+const stat = (label, value, delta, sub = null) => h('div', { class: 'review-stat' },
+  h('b', null, value), h('small', { class: 'muted' }, label), h('small', { class: delta?.[1] ?? '' }, delta?.[0] ?? ' '),
+  // unter dem Δ, damit die Δ-Zeilen der Reihe auf einer Höhe bleiben
+  sub ? h('small', { class: 'muted review-sub' }, sub) : null);
 
 /** Wie viele abgeschlossene Monate sich zurückblättern lassen: bis zum Monat des ersten Satzes (1–36), wie reviewMonths in Review.kt */
 export function reviewMonths(store, now = nowMs()) {
@@ -108,7 +112,9 @@ export function reviewCard() {
     h('small', { class: 'muted' }, `${fmtDate(r.start)} – ${fmtDate(r.end - 1)} · ${vs}`),
     r.now.sessions === 0 ? h('p', { class: 'muted' }, tr('Keine Trainingseinheiten in diesem Zeitraum.', 'No workouts in this period.')) : [
       h('div', { class: 'review-grid' },
-        stat(tr('Einheiten', 'Workouts'), String(r.now.sessions), deltaOf(r.now.sessions, r.before.sessions, false)),
+        // Trainingstage nur, wenn es weniger Tage als Einheiten sind (Roadmap 97)
+        stat(tr('Einheiten', 'Workouts'), String(r.now.sessions), deltaOf(r.now.sessions, r.before.sessions, false),
+          r.now.days !== r.now.sessions ? (d => tr(`an ${d}`, `on ${d}`))(plural(r.now.days, tr('Tag', 'day'), tr('Tagen', 'days'))) : null),
         stat(tr('Sätze', 'Sets'), String(r.now.sets), deltaOf(r.now.sets, r.before.sets, false)),
         stat(tr('Volumen', 'Volume'), `${fmtVol(r.now.volume)}`, deltaOf(r.now.volume, r.before.volume, true)),
         stat(tr('Trainingszeit', 'Training time'), r.now.duration > 0 ? fmtHoursMinutes(r.now.duration) : '–',

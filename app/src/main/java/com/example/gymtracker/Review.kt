@@ -37,6 +37,8 @@ fun reviewStart(period: ReviewPeriod, back: Int, now: Long = nowMs()): Long =
 /** Kennzahlen eines Zeitraums [start, end). */
 data class PeriodSummary(
     val sessions: Int,
+    /** Trainingstage (Roadmap 97): verschiedene Kalendertage – freies Training + Workout am selben Tag = 1 */
+    val days: Int,
     val sets: Int,
     val volume: Double,
     /** Trainingszeit in ms (nur gestartete Workouts – freie Trainings haben keine echte Dauer) */
@@ -50,6 +52,7 @@ fun periodSummary(store: GymStore, start: Long, end: Long): PeriodSummary {
     val stats = list.map { sessionStats(store, it) }
     return PeriodSummary(
         sessions = list.size,
+        days = list.map { dayKey(it.start) }.toSet().size,
         sets = stats.sumOf { it.sets },
         volume = stats.sumOf { it.volume },
         duration = list.filter { it.id >= 0 }.sumOf { (it.end - it.start).coerceAtLeast(0) },
@@ -107,11 +110,13 @@ private fun deltaOf(now: Double, before: Double, percent: Boolean): Pair<String,
 }
 
 @Composable
-private fun ReviewStat(label: String, value: String, delta: Pair<String, Color>?, modifier: Modifier) {
+private fun ReviewStat(label: String, value: String, delta: Pair<String, Color>?, modifier: Modifier, sub: String? = null) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1)
         Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         Text(delta?.first ?: " ", style = MaterialTheme.typography.labelMedium, color = delta?.second ?: Color.Unspecified)
+        // unter dem Δ, damit die Δ-Zeilen der Reihe auf einer Höhe bleiben
+        sub?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1) }
     }
 }
 
@@ -190,7 +195,9 @@ fun ReviewCard(store: GymStore) {
             } else {
                 Row {
                     ReviewStat(tr("Einheiten", "Workouts"), r.now.sessions.toString(),
-                        deltaOf(r.now.sessions.toDouble(), r.before.sessions.toDouble(), false), Modifier.weight(1f))
+                        deltaOf(r.now.sessions.toDouble(), r.before.sessions.toDouble(), false), Modifier.weight(1f),
+                        // Trainingstage nur, wenn es weniger Tage als Einheiten sind (Roadmap 97)
+                        sub = r.now.days.takeIf { it != r.now.sessions }?.let { n -> plural(n, tr("Tag", "day"), tr("Tagen", "days")).let { tr("an $it", "on $it") } })
                     ReviewStat(tr("Sätze", "Sets"), r.now.sets.toString(),
                         deltaOf(r.now.sets.toDouble(), r.before.sets.toDouble(), false), Modifier.weight(1f))
                     ReviewStat(tr("Volumen", "Volume"), "${fmtVol(r.now.volume)}",

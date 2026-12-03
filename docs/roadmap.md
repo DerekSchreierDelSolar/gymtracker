@@ -367,7 +367,7 @@ Unsere lokale MET/Keytel-Berechnung ist transparenter.)
     (grün < 1,5, gelb < 4, sonst neutral) und Eiweiß pro 100 kcal (grün ≥ 10 g, gelb ≥ 5 g). Anzeige als zwei kleine Punkte/Chips in `IngredientPage`
     (Liste) und `FoodDialog`, Erklärung per ⓘ. Getränke (kcal sehr niedrig) nicht falsch als „sättigend“ markieren → Offen (Kategorie `FoodCategory`
     Getränke ausnehmen). Optional auch für Vorlagen über `mealTotals`.
-97. **„Trainingstage“ getrennt von „Trainings“** im Rückblick (`review` in Review.kt) und Jahresrückblick (`yearReview`, Wrapped.kt): zusätzliche Zeile
+97. ✅ (03.12.2026; Rückblick: „an N Tagen“ unter „Einheiten“, nur wenn abweichend, ohne Δ; Jahresrückblick: Zeile „🗓️ Trainingstage“) **„Trainingstage“ getrennt von „Trainings“** im Rückblick (`review` in Review.kt) und Jahresrückblick (`yearReview`, Wrapped.kt): zusätzliche Zeile
     „Trainingstage“ = Anzahl verschiedener `dayKey()` aller `allSessions()` (freies Training + Workout am selben Tag = 1 Tag). Web review.js/wrapped.js.
 
 #### Bezahlmodell

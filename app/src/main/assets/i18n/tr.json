@@ -3467,5 +3467,8 @@
  "Aus – für Urlaub oder Krankheit": "Kapalı – tatil veya hastalık için",
  "An ": "Açık ",
  " · Serie bleibt": " · seri korunuyor",
- "Ich pausiere gerade (Urlaub, krank)": "Şu an mola veriyorum (tatil, hasta)"
+ "Ich pausiere gerade (Urlaub, krank)": "Şu an mola veriyorum (tatil, hasta)",
+ "an {0}": "{0} içinde",
+ "1 Tag": "1 gün",
+ "{0} Tage": "{0} gün"
 }

@@ -19,6 +19,8 @@ import java.util.Calendar
 data class YearReview(
     val year: Int,
     val sessions: Int,
+    /** Trainingstage (Roadmap 97): verschiedene Kalendertage mit Training */
+    val days: Int,
     val durationMs: Long,
     val sets: Int,
     val volume: Double,
@@ -73,6 +75,7 @@ fun yearReview(store: GymStore, year: Int): YearReview {
     return YearReview(
         year = year,
         sessions = sessions.size,
+        days = sessions.map { dayKey(it.start) }.toSet().size,
         durationMs = sessions.filter { it.id >= 0 }.sumOf { it.end - it.start },
         sets = work.size,
         volume = strengthSets.sumOf { it.weight * it.reps },
@@ -130,6 +133,7 @@ fun YearReviewButton(store: GymStore) {
                 }
             }
             HorizontalDivider()
+            WrappedLine("🗓️", tr("Trainingstage", "Training days"), if (r.days == 1) tr("1 Tag", "1 day") else tr("${r.days} Tage", "${r.days} days"))
             r.favorite?.let { (ex, n) -> WrappedLine("❤️", tr("Lieblingsübung", "Favourite exercise"), "${exName(ex)} · " + plural(n, tr("Satz", "set"), tr("Sätze", "sets"))) }
             r.recordJump?.let { (ex, a, b) -> WrappedLine("🚀", tr("Größter Sprung", "Biggest jump"), "${exName(ex)}: ${fmtWU(a)} → ${fmtKg(b)} (+${fmtWU(b - a)})") }
             r.topGroup?.let { WrappedLine("💪", tr("Am meisten trainiert", "Most trained"), it.label) }
