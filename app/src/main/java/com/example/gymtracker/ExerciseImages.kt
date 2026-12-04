@@ -51,7 +51,7 @@ object ExerciseImages {
     /** Schlüssel des Bildes einer Übung: eigenes Bild, sonst das der Grundübung, sonst null. */
     fun keyFor(name: String): String? {
         exerciseImageKey(name).takeIf { it in keys }?.let { return it }
-        val base = CATALOG.firstOrNull { it.name == name }?.base ?: return null
+        val base = catalogOf(name)?.base ?: return null
         return exerciseImageKey(base).takeIf { it in keys }
     }
 

@@ -22,10 +22,8 @@ data class PickItem(val base: String?, val names: List<String>) {
     val key: String get() = single ?: "base:$base"
 }
 
-private val BASE_OF: Map<String, String> by lazy { CATALOG.associate { it.name to it.base } }
-
 /** Grundübung einer Katalog-Übung (null bei eigenen Übungen). */
-fun catalogBase(name: String): String? = BASE_OF[name]
+fun catalogBase(name: String): String? = catalogOf(name)?.base
 
 /**
  * Fasst [names] nach Grundübung zusammen (Reihenfolge = erstes Vorkommen, also z. B. Favoriten zuerst). Eigene Übungen
@@ -36,11 +34,12 @@ fun groupVariants(names: List<String>, query: String = ""): List<PickItem> {
     val q = query.trim()
     val byBase = names.groupBy { catalogBase(it) }
     val done = HashSet<String>()
+    val matches = HashMap<String, Boolean>() // einmal pro Grundübung prüfen, nicht für jede ihrer Ausführungen
     val out = ArrayList<PickItem>()
     for (n in names) {
         val base = catalogBase(n)
         val group = base?.let { byBase[it] }
-        if (base == null || group == null || group.size < 2 || (q.isNotEmpty() && !baseMatches(base, group, q))) {
+        if (base == null || group == null || group.size < 2 || (q.isNotEmpty() && !matches.getOrPut(base) { baseMatches(base, group, q) })) {
             out += PickItem(null, listOf(n)); continue
         }
         if (done.add(base)) out += PickItem(base, group)
@@ -52,7 +51,7 @@ private fun baseMatches(base: String, names: List<String>, q: String): Boolean =
     base.contains(q, ignoreCase = true) || baseName(base).contains(q, ignoreCase = true) ||
         names.any { n ->
             splitExerciseName(exName(n)).first.contains(q, ignoreCase = true) ||
-                splitExerciseName(CATALOG.firstOrNull { it.name == n }?.en ?: "").first.contains(q, ignoreCase = true)
+                splitExerciseName(catalogOf(n)?.en ?: "").first.contains(q, ignoreCase = true)
         }
 
 /** Ausführung einer Übung = Klammertext des angezeigten Namens („Maschine“, „Kabelzug, liegend“). */

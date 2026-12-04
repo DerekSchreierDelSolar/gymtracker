@@ -20,7 +20,7 @@ private val PLATES_ONLY = setOf("Beinpresse", "Hackenschmidt-Kniebeugen")
 /** Hinweis-Text für die Übung, null = keiner (Cardio, Zeitübung, unbekanntes Gerät) */
 fun inputHint(store: GymStore, exercise: String): String? {
     if (store.groupOf(exercise).isCardio || isTimed(exercise)) return null
-    val base = CATALOG.firstOrNull { it.name.equals(exercise, ignoreCase = true) }?.base
+    val base = catalogOf(exercise)?.base
     val text = if (base in PLATES_ONLY) tr("Nur die Scheiben, Schlitten nicht mitzählen", "Plates only, don't count the sled")
     else when (equipmentOf(exercise)) {
         Equipment.KURZHANTEL -> tr("Gewicht einer Hantel", "Weight of one dumbbell")

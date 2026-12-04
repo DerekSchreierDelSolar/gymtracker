@@ -4,7 +4,7 @@
 import { BOT } from './bot-data.js';
 import { WIKI } from './wiki-data.js';
 import { CATALOG } from './data.js';
-import { tr, appLanguage, isCardio, exName, equipmentLabel, fmtDate, fmtKcal } from './core.js';
+import { tr, appLanguage, isCardio, exName, equipmentLabel, fmtDate, fmtKcal, catalogEntry } from './core.js';
 import { store } from './store.js';
 import { sessionStats, maxHeartRate, heartZoneMinutes, heartZoneNames } from './stats.js';
 import { h, icon, chip } from './ui.js';
@@ -536,7 +536,7 @@ export function botInput() {
 export function botScreen(store) {
   wizardStore = store;
   const last = store.sets.reduce((a, s) => (!a || s.time > a.time ? s : a), null);
-  const base = last ? CATALOG.find(c => c.name === last.exercise)?.base : null;
+  const base = last ? catalogEntry(last.exercise)?.base : null;
   const recent = base && WIKI[base] ? baseName(base) : null;
   return screen({
     title: tr('Fragen', 'Ask'), back: true, key: 'bot',

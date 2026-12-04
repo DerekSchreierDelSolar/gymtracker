@@ -4,7 +4,7 @@
 
 import { store } from './store.js';
 import { CATALOG } from './data.js';
-import { tr, exName, fmtDate, sortByName, favoritesFirst, GROUP_KEYS, groupLabel, groupColor, isWork } from './core.js';
+import { tr, exName, fmtDate, sortByName, favoritesFirst, GROUP_KEYS, groupLabel, groupColor, isWork, catalogEntry } from './core.js';
 import { allSessions } from './stats.js';
 import { exerciseIconHtml, muscleIconHtml } from './pictograms.js';
 import { h, icon, chip, dialog, textField, muted, categoryRow } from './ui.js';
@@ -25,7 +25,7 @@ export const freeSessions = () => allSessions(store).filter(t => t.workoutId ===
 export const lastFreeSession = (before = Infinity) => freeSessions().find(t => t.start < before) ?? null;
 
 /** Alle Übungen, die man hinzufügen kann: Katalog + eigene. */
-const allExerciseNames = () => [...CATALOG.map(c => c.name), ...store.customNames.filter(n => !CATALOG.some(c => c.name.toLowerCase() === n.toLowerCase()))];
+const allExerciseNames = () => [...CATALOG.map(c => c.name), ...store.customNames.filter(n => !catalogEntry(n))];
 
 /** Übungen ins laufende freie Training (auch in „Meine Übungen“) und zur ersten davon springen. */
 export function addFree(names, extra = {}) {

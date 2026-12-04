@@ -1,4 +1,4 @@
-// Debug-Menü (Roadmap 67) – entspricht Debug.kt. Nur sichtbar mit ?debug in der URL (oder solange die App-Uhr verstellt ist).
+// Debug-Menü (Roadmap 67) – entspricht Debug.kt. Nur sichtbar mit ?debug auf dem lokalen Test-Server (oder solange die App-Uhr verstellt ist).
 // Texte bewusst ohne tr(): reines Entwickler-Werkzeug, wird nicht übersetzt.
 
 import { store, MEAL_SLOTS } from '../store.js';
@@ -9,8 +9,14 @@ import { openDialog, closeDialog, rerender } from '../nav.js';
 import { screen } from '../layout.js';
 import { weekdayShort, weekdayOf, dueToday, planPick } from '../stats.js';
 
-/** Debug-Menü anbieten? (?debug in der URL, oder die Uhr ist verstellt – damit man sie zurückstellen kann) */
-export const debugEnabled = () => new URLSearchParams(location.search).has('debug') || clockOffset() !== 0;
+/** Lokaler Test-Server (serve.mjs: localhost, Emulator 10.0.2.2, Handy im WLAN) – nicht die veröffentlichte Seite (GitHub Pages) */
+const isLocal = () => /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[::1\]$)/.test(location.hostname);
+
+/**
+ * Debug-Menü anbieten? ?debug in der URL, aber nur auf dem lokalen Test-Server (Testdaten/Uhr sollen in der veröffentlichten
+ * Version nicht erreichbar sein). Ist die Uhr verstellt, immer – damit man sie zurückstellen kann.
+ */
+export const debugEnabled = () => (isLocal() && new URLSearchParams(location.search).has('debug')) || clockOffset() !== 0;
 
 const BACKUP_KEY = 'gym_data_before_testdata';
 const DAY = 24 * 3600 * 1000, MIN = 60 * 1000;

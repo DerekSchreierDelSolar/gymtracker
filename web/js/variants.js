@@ -37,10 +37,10 @@ export function groupVariants(names, query = '') {
   const q = query.trim().toLowerCase();
   const byBase = new Map();
   for (const n of names) { const b = catalogBase(n); if (b) { if (!byBase.has(b)) byBase.set(b, []); byBase.get(b).push(n); } }
-  const done = new Set(), out = [];
+  const done = new Set(), out = [], matches = new Map(); // einmal pro Grundübung prüfen, nicht für jede Ausführung
   for (const n of names) {
     const b = catalogBase(n), group = b ? byBase.get(b) : null;
-    if (!b || group.length < 2 || (q && !baseMatches(b, group, q))) { out.push({ base: null, names: [n] }); continue; }
+    if (!b || group.length < 2 || (q && !(matches.has(b) ? matches.get(b) : matches.set(b, baseMatches(b, group, q)).get(b)))) { out.push({ base: null, names: [n] }); continue; }
     if (!done.has(b)) { done.add(b); out.push({ base: b, names: group }); }
   }
   return out;

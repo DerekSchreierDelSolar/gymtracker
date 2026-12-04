@@ -115,7 +115,7 @@ private fun variantKey(entry: CatalogExercise): String =
 
 /** Wiki-Eintrag zu einer Übung (Katalog-Name oder Grundübung), null bei eigenen Übungen. */
 fun wikiFor(name: String): WikiEntry? {
-    val cat = CATALOG.firstOrNull { it.name == name }
+    val cat = catalogOf(name)
     val entry = Wiki.entries[cat?.base ?: name] ?: return null
     val vm = cat?.let { entry.variantMuscles[variantKey(it)] } ?: return entry
     // Variante mit eigenen Muskeln (z. B. Griff): genannte Felder ersetzen die der Grundübung
@@ -169,7 +169,7 @@ fun WikiSheet(name: String, onDismiss: () -> Unit) {
 @Composable
 fun ColumnScope.WikiContent(name: String, showHeader: Boolean, showMuscles: Boolean) {
     val entry = wikiFor(name) ?: return
-    val catalogEntry = CATALOG.firstOrNull { it.name == name }
+    val catalogEntry = catalogOf(name)
     val base = catalogEntry?.base ?: name
     val group = catalogEntry?.group ?: CATALOG.first { it.base == base }.group
     // Welche Varianten-Hinweise zeigen? Bei einer konkreten Übung nur deren, sonst alle (mit Gerät davor)

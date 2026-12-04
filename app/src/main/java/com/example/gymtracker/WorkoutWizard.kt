@@ -185,7 +185,7 @@ fun similarExercises(store: GymStore, name: String, exclude: Collection<String>,
     val me = WorkoutWizard.contribution(name)
     if (me.isEmpty()) return emptyList()
     val myGroup = store.groupOf(name)
-    val myBase = CATALOG.firstOrNull { it.name == name }?.base
+    val myBase = catalogOf(name)?.base
     fun norm(v: Map<String, Float>) = kotlin.math.sqrt(v.values.sumOf { (it * it).toDouble() }).toFloat()
     val meNorm = norm(me)
     val pool = CATALOG.map { it.name } + store.customNames.filter { catalogGroup(it) == null }
@@ -197,14 +197,14 @@ fun similarExercises(store: GymStore, name: String, exclude: Collection<String>,
             val dot = me.entries.sumOf { (m, w) -> (w * (v[m] ?: 0f)).toDouble() }.toFloat()
             val sim = dot / (meNorm * norm(v)) // angezeigt: reine Muskel-Übereinstimmung
             var rank = sim                     // Reihenfolge: zusätzlich gleiche Grundübung / Kategorie bevorzugen
-            if (myBase != null && CATALOG.firstOrNull { it.name == other }?.base == myBase) rank += 0.08f
+            if (myBase != null && catalogOf(other)?.base == myBase) rank += 0.08f
             if (store.groupOf(other) == myGroup) rank += 0.04f
             Triple(other, sim, rank)
         }
         .filter { it.second >= 0.55f }
         .sortedByDescending { it.third }
         // höchstens 2 Varianten je Grundübung, damit verschiedene Übungen zur Auswahl stehen
-        .let { seq -> val seen = HashMap<String, Int>(); seq.filter { t -> val b = CATALOG.firstOrNull { it.name == t.first }?.base ?: return@filter true; val n = (seen[b] ?: 0) + 1; seen[b] = n; n <= 2 } }
+        .let { seq -> val seen = HashMap<String, Int>(); seq.filter { t -> val b = catalogOf(t.first)?.base ?: return@filter true; val n = (seen[b] ?: 0) + 1; seen[b] = n; n <= 2 } }
         .take(limit)
         .map { (n, s, _) -> n to Math.round(s.coerceAtMost(1f) * 100) }
         .toList()

@@ -2,9 +2,9 @@
 // hier stehen nur die Zeichen-Hilfsfunktionen, die SVG-Elemente statt Canvas-Aufrufen erzeugen.
 // Koordinatensystem 0..1 (viewBox="0 0 1 1"), Seitenansichten blicken nach links.
 
-import { MOTION_OF, DEFAULT_MOTION, drawMotionWith, CATALOG } from './data.js';
+import { MOTION_OF, DEFAULT_MOTION, drawMotionWith } from './data.js';
 import { EXERCISE_IMAGES } from './image-data.js';
-import { groupColor } from './core.js';
+import { groupColor, catalogEntry } from './core.js';
 
 const cache = new Map();
 
@@ -78,7 +78,7 @@ export const exerciseImageKey = name => name.toLowerCase()
 export function exerciseImageUrl(name) {
   let k = exerciseImageKey(name);
   if (!EXERCISE_IMAGES.has(k)) {
-    const base = CATALOG.find(c => c.name === name)?.base;
+    const base = catalogEntry(name)?.base;
     k = base ? exerciseImageKey(base) : null;
     if (!k || !EXERCISE_IMAGES.has(k)) return null;
   }

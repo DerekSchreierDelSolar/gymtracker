@@ -33,7 +33,7 @@ fun BotScreen(
 ) {
     // Zuletzt trainierte Übung (Grundübung mit Wiki-Eintrag) → erster Vorschlag „Wie mache ich …?“
     val recent = store.sets.maxByOrNull { it.time }?.exercise
-        ?.let { ex -> CATALOG.firstOrNull { it.name == ex }?.base }
+        ?.let { ex -> catalogOf(ex)?.base }
         ?.takeIf { Wiki.entries.containsKey(it) }
         ?.let { baseName(it) }
     Scaffold(

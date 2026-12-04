@@ -168,12 +168,12 @@ enum class Equipment(private val de: String, private val en: String) {
 
 /** Gerät laut Katalog bzw. eigener Übung; null, wenn unbekannt. */
 fun equipmentOf(name: String): Equipment? =
-    CATALOG.firstOrNull { it.name.equals(name, ignoreCase = true) }?.equipment ?: CustomMeta.equipment[name]
+    catalogOf(name)?.equipment ?: CustomMeta.equipment[name]
 
 /** Anzeigename einer Übung: auf Deutsch der gespeicherte Name, sonst der übersetzte Katalog-Name (eigene Übungen bleiben, wie sie sind). */
 fun exName(name: String): String =
     if (isGerman) name
-    else CATALOG.firstOrNull { it.name.equals(name, ignoreCase = true) }?.let { tr(it.name, it.en) } ?: name
+    else catalogOf(name)?.let { tr(it.name, it.en) } ?: name
 
 /** Ein Workout ist eine benannte, geordnete Liste von Übungsnamen. */
 /**

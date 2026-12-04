@@ -45,7 +45,7 @@ data class ExerciseFilter(
     private fun matchesQuery(name: String): Boolean {
         val q = query.trim()
         if (q.isEmpty()) return true
-        val en = CATALOG.firstOrNull { it.name.equals(name, ignoreCase = true) }?.en ?: ""
+        val en = catalogOf(name)?.en ?: ""
         return name.contains(q, ignoreCase = true) || en.contains(q, ignoreCase = true) || exName(name).contains(q, ignoreCase = true)
     }
 }

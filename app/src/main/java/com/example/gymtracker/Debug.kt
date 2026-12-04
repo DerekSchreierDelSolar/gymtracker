@@ -106,7 +106,7 @@ object TestData {
                     })
                 }
                 for (ex in exercises) {
-                    val cat = CATALOG.firstOrNull { it.name == ex }
+                    val cat = catalogOf(ex)
                     when {
                         cat?.group?.isCardio == true -> (20 + rnd.nextInt(16)).let { add(ex, 0.0, it, minutes = it.toDouble()) }
                         isTimed(ex) -> repeat(3) { add(ex, 0.0, (30 + Math.round(progress * 6) * 5).toInt(), minutes = 2.0) }

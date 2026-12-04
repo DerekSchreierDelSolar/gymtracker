@@ -160,7 +160,7 @@ object HealthWorkouts {
         "Boxen (Sandsack)" to (Ses.EXERCISE_SESSION_TYPE_BOXING to Seg.EXERCISE_SEGMENT_TYPE_PUNCH),
     )
 
-    private fun baseOf(name: String) = CATALOG.firstOrNull { it.name == name }?.base ?: name
+    private fun baseOf(name: String) = catalogOf(name)?.base ?: name
 
     /** Ein Training, fertig zum Schreiben. key = stabile ID („s<id>“ bzw. „f<Tag>“ beim freien Training). */
     private class Item(val key: String, val hash: String, val records: List<Record>, val plain: List<Record>)

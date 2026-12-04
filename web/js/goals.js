@@ -1,7 +1,7 @@
 // Langfristige Ziele (Roadmap Schritt 1) – entspricht Goals.kt.
 // Im JSON als "goals": [{ id, type, exercise?, target, start, created }].
 
-import { nowMs } from './core.js';
+import { nowMs, catalogEntry } from './core.js';
 import { store, GOAL_NEEDS_EXERCISE } from './store.js';
 import { fmtKg, fmtWU, wUnit, fromUnit, isLb, tr, exName, fmtW, fmtDate, isTimed, isCardio, isTop, isWork, startOfWeek, addDays, parseNum, sortByName, favoritesFirst } from './core.js';
 import { nameWithStar, isFav } from './favorites.js';
@@ -219,7 +219,7 @@ export function goalDialog(goal) {
       h('span', { html: exerciseIconHtml(n, store.groupOf(n), 32) }), h('span', { class: 'grow' }, nameWithStar(n, label)));
     const pickList = (list, single) => {
       if (st.base) {
-        const names = list.filter(n => CATALOG.find(c => c.name === n)?.base === st.base);
+        const names = list.filter(n => catalogEntry(n)?.base === st.base);
         return [h('button', { class: 'pick-row', onclick: () => { st.base = null; rerender(); } }, h('b', null, '‹ ' + baseName(st.base))),
           names.map(n => pickRow(n, variantLabel(n)))];
       }

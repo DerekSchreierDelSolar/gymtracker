@@ -736,8 +736,14 @@ val CATALOG = listOf(
     CatalogExercise("Schulter-Mobilisation (Kurzhantel)", "Schulter-Mobilisation", MuscleGroup.DEHNEN, Equipment.KURZHANTEL, "Dumbbell Shoulder Warm-up")
 )
 
-fun catalogGroup(name: String): MuscleGroup? =
-    CATALOG.firstOrNull { it.name.equals(name, ignoreCase = true) }?.group
+// Index statt Durchsuchen der Liste: exName/equipmentOf/Suche laufen pro Übung und Neuzeichnen sehr oft (707 Einträge)
+private val CATALOG_BY_NAME: Map<String, CatalogExercise> by lazy { CATALOG.associateBy { it.name } }
+private val CATALOG_BY_LOWER: Map<String, CatalogExercise> by lazy { CATALOG.associateBy { it.name.lowercase() } }
+
+/** Katalog-Eintrag zu einem Namen (Groß-/Kleinschreibung egal), null bei eigenen Übungen. Web: catalogEntry in core.js */
+fun catalogOf(name: String): CatalogExercise? = CATALOG_BY_NAME[name] ?: CATALOG_BY_LOWER[name.lowercase()]
+
+fun catalogGroup(name: String): MuscleGroup? = catalogOf(name)?.group
 
 /**
  * Alte Katalog-Namen → neue (Katalog-Update 11/2026, Namen jetzt „Grundübung (Gerät)“).
