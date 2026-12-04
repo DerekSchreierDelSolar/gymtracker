@@ -58,7 +58,7 @@ data class PlanPick(val workout: Workout, val title: String)
 fun dueToday(store: GymStore): Workout? {
     val today = weekdayOf()
     val key = dayKey(nowMs())
-    val done = store.sessions.filter { dayKey(it.start) == key }.map { it.workoutId }.toSet()
+    val done = store.sessions.filter { dayKey(it.start) == key }.map { it.workoutId }.toSet() + store.skippedToday() // übersprungen (Skip.kt) = erledigt
     return store.workouts.firstOrNull { today in it.days && it.exercises.isNotEmpty() && it.id !in done }
 }
 

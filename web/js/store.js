@@ -107,6 +107,9 @@ function storeItem(key, value, { dropCopies = true } = {}) {
   try { localStorage.setItem(key, value); return true; } catch { return false; }
 }
 
+/** So lange bleiben übersprungene Trainings gespeichert (Skip.kt) */
+export const SKIP_KEEP_DAYS = 14;
+
 class GymStore {
   exercises = [];
   sets = [];            // { id, exercise, weight, reps, time, type? } (type fehlt = NORMAL)
@@ -135,6 +138,7 @@ class GymStore {
   meals = [];            // Mahlzeit-Vorlagen { id, name, items: [{ food, grams }] }
   foodLog = [];          // Tagebuch { id, time, slot, name, kcal, protein, food?, grams?, meal?, factor? }, älteste zuerst
   nutritionGoal = { kcal: 0, protein: 0 }; // Tagesziele (0 = keins), JSON settings.kcalGoal/proteinGoal
+  skips = [];            // Übersprungene Trainings [{ workoutId, day }] (Roadmap 63, wie GymStore.skips)
   pauses = [];           // Pause-Modus (pause.js) [{ from, to? }], älteste zuerst, to fehlt = läuft noch – wie GymStore.pauses
   favorites = [];        // Lieblingsübungen (★, in Listen zuerst) – wie GymStore.favorites (JSON `favorites` nur wenn nicht leer)
   #listeners = new Set();
@@ -315,6 +319,14 @@ class GymStore {
       .map(o => (o.to != null ? { from: o.from, to: o.to } : { from: o.from })).sort((a, b) => a.from - b.from);
     this.pauses.slice(0, -1).forEach((p, i) => { if (p.to == null) p.to = this.pauses[i + 1].from; });
 
+    // Übersprungene Trainings: nur die letzten SKIP_KEEP_DAYS Tage (wie GymStore.kt)
+    const oldestSkip = dayKey(nowMs() - SKIP_KEEP_DAYS * 86400000);
+    this.skips = [];
+    for (const o of objs(root.skips)) {
+      if (num(o.workoutId) == null || o.workoutId === 0 || !Number.isInteger(o.day) || o.day < oldestSkip) continue;
+      if (!this.skips.some(s => s.workoutId === o.workoutId && s.day === o.day)) this.skips.push({ workoutId: o.workoutId, day: o.day });
+    }
+
     this.weights = objs(root.weights).filter(o => num(o.time) != null && num(o.kg) != null)
       .map(o => ({ time: o.time, kg: o.kg })).sort((a, b) => a.time - b.time);
     for (const [ex, days] of entries(root.notes)) {
@@ -380,6 +392,7 @@ class GymStore {
       ...(this.goals.length ? { goals: this.goals } : {}),
       ...(this.cycle ? { cycle: this.cycle } : {}),
       ...(this.pauses.length ? { pauses: this.pauses } : {}),
+      ...(this.skips.length ? { skips: this.skips } : {}),
       ...(this.measures.length ? { measures: this.measures } : {}),
       ...(this.foods.length ? { foods: this.foods } : {}),
       ...(this.meals.length ? { meals: this.meals } : {}),
@@ -429,6 +442,7 @@ class GymStore {
     this.favorites = [];
     this.cycle = null;
     this.pauses = [];
+    this.skips = [];
     this.measures = [];
     this.foods = []; this.meals = []; this.foodLog = [];
     this.nutritionGoal = { kcal: 0, protein: 0 };
@@ -853,6 +867,24 @@ class GymStore {
   /** time = gewählter Tag (Nachtragen); Liste bleibt nach Zeit sortiert */
   addWeight(kg, time = nowMs()) { this.weights.push({ time, kg }); this.weights.sort((a, b) => a.time - b.time); this.#save(); }
   /** Gelöschten Eintrag zurückholen („Rückgängig“) */
+  // ----- Training überspringen (Roadmap 63, wie Skip.kt) -----
+  /** Workout für heute als ausgelassen markieren */
+  skipToday(workoutId) {
+    const today = dayKey(nowMs());
+    if (this.skips.some(s => s.workoutId === workoutId && s.day === today)) return;
+    const oldest = dayKey(nowMs() - SKIP_KEEP_DAYS * 86400000);
+    this.skips = this.skips.filter(s => s.day >= oldest);
+    this.skips.push({ workoutId, day: today });
+    this.#save();
+  }
+  /** Überspringen für heute zurücknehmen (alle bzw. nur dieses Workout) */
+  unskipToday(workoutId = null) {
+    const today = dayKey(nowMs());
+    const before = this.skips.length;
+    this.skips = this.skips.filter(s => !(s.day === today && (workoutId == null || s.workoutId === workoutId)));
+    if (this.skips.length !== before) this.#save();
+  }
+
   // ----- Pause-Modus (pause.js) -----
   get activePause() { const i = this.#openPause(); return i < 0 ? null : this.pauses[i]; }
   #openPause() { for (let i = this.pauses.length - 1; i >= 0; i--) if (this.pauses[i].to == null) return i; return -1; }

@@ -213,7 +213,37 @@ export const daysLabel = days => [...days].sort().map(weekdayShort).join(' · ')
 export function dueToday(store) {
   const today = weekdayOf(), key = dayKey(nowMs());
   const done = new Set(store.sessions.filter(t => dayKey(t.start) === key).map(t => t.workoutId));
+  for (const id of skippedToday(store)) done.add(id); // übersprungen (Roadmap 63) = erledigt
   return store.workouts.find(w => (w.days ?? []).includes(today) && w.exercises.length && !done.has(w.id)) ?? null;
+}
+
+// ---------- Training überspringen (Roadmap 63, wie Skip.kt) ----------
+/** Heute übersprungene Workout-IDs */
+export function skippedToday(store) {
+  const today = dayKey(nowMs());
+  return new Set(store.skips.filter(s => s.day === today).map(s => s.workoutId));
+}
+/** Tage (dayKey) mit übersprungenem Training → im Kalender weder „geplant“ noch „verpasst“ */
+export const skippedDays = store => new Set(store.skips.map(s => s.day));
+/** „Weiter mit“ ohne Plan: nächstes Workout der Reihe, heute übersprungene ausgelassen (alle übersprungen → normaler Vorschlag) */
+export function continueWith(store, lastId) {
+  const first = nextWorkoutAfter(store.workouts, lastId);
+  if (!first) return null;
+  const skipped = skippedToday(store);
+  let w = first;
+  for (let i = 0; i < store.workouts.length; i++) {
+    if (!skipped.has(w.id)) return w;
+    w = nextWorkoutAfter(store.workouts, w.id);
+    if (!w) return first;
+  }
+  return first;
+}
+/** „⏭ Heute übersprungen: …“ oder null */
+export function skippedText(store) {
+  const names = [...skippedToday(store)].map(id => store.workouts.find(w => w.id === id)?.name).filter(Boolean);
+  if (!names.length) return null;
+  const list = names.join(', ');
+  return tr(`⏭ Heute übersprungen: ${list}`, `⏭ Skipped today: ${list}`);
 }
 
 /** Vorschlag laut Plan: { workout, title } („Heute dran“, „Morgen dran“, „Als Nächstes · Mittwoch“) oder null */

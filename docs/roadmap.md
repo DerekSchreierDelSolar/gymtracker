@@ -256,7 +256,7 @@ nichts davon übernehmbar oder verlinkbar.)
     Benachrichtigung „Training läuft · 34:12 · Übung 3/6“ (Chronometer wie in `RestTimer.kt`, `setOngoing(true)`, Kanal „Training“), antippen →
     MainActivity öffnet das Training (`trainingOpen = true`); während der Pause zeigt die bestehende Pausen-Benachrichtigung den Countdown
     (zusammenlegen statt zwei Benachrichtigungen). Foreground-Service nicht nötig, solange nur angezeigt wird.
-63. **„Training überspringen“ im Plan:** `planPick` (Plan.kt) schlägt „Heute dran“/„Als Nächstes“/„Weiter mit“ vor. Neu: auf der Schnellstart-Karte
+63. ✅ (04.12.2026, Skip.kt; für „Heute dran“ und „Weiter mit“, nur heute; keine Erinnerung, kein „verpasst“; Undo + Zeile „Heute übersprungen · rückgängig“) **„Training überspringen“ im Plan:** `planPick` (Plan.kt) schlägt „Heute dran“/„Als Nächstes“/„Weiter mit“ vor. Neu: auf der Schnellstart-Karte
     „Überspringen“ → nächstes Workout der Reihe wird vorgeschlagen; gemerkt als `settings.skipped` = { workoutId, day } (gilt nur für diesen Tag).
     Offen: nur für „Weiter mit“ (Reihenfolge) oder auch für feste Wochentage.
 64. ✅ (03.12.2026; Einstellungs-Zeilen etwas enger, damit die Übersicht weiter auf einen Bildschirm passt) **Schalter für Sprüche**: Einstellungen → Darstellung „Meerschweinchen-Sprüche“ an/aus (JSON `settings.quotes = false` nur wenn aus);

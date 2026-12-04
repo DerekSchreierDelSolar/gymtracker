@@ -64,6 +64,8 @@ class GymStore(context: Context) {
     val goals = mutableStateListOf<Goal>()
     /** Pausen (Urlaub/krank, Pause.kt), älteste zuerst; to = null = läuft noch. JSON `pauses` nur wenn nicht leer. Vor init { load() }! */
     val pauses = mutableStateListOf<Pause>()
+    /** Übersprungene Trainings (Skip.kt), JSON `skips` nur wenn nicht leer. Vor init { load() }! */
+    val skips = mutableStateListOf<Skip>()
     /** Lieblingsübungen (★, in Listen zuerst), Reihenfolge = Markieren. JSON `favorites` nur wenn nicht leer. Vor init { load() }! */
     val favorites = mutableStateListOf<String>()
     /** Notizen pro Übung und Tag: "Übung|Tag" (Tag = dayKey) → Text. Vor init { load() }! */
@@ -266,7 +268,7 @@ class GymStore(context: Context) {
 
     private fun clearAll() {
         changed()
-        exercises.clear(); sets.clear(); groups.clear(); workouts.clear(); sessions.clear(); weights.clear(); notes.clear(); goals.clear(); measures.clear(); favorites.clear(); pauses.clear()
+        exercises.clear(); sets.clear(); groups.clear(); workouts.clear(); sessions.clear(); weights.clear(); notes.clear(); goals.clear(); measures.clear(); favorites.clear(); pauses.clear(); skips.clear()
         CustomMeta.equipment.clear(); CustomMeta.timed.clear(); CustomMeta.muscles.clear()
         profile = Profile()
         cycle = null
@@ -345,6 +347,15 @@ class GymStore(context: Context) {
             }
             pauses.sortBy { it.from }
             pauses.dropLast(1).forEachIndexed { i, p -> if (p.to == null) pauses[i] = p.copy(to = pauses[i + 1].from) }
+            // Übersprungene Trainings: nur die letzten SKIP_KEEP_DAYS Tage behalten
+            val oldest = dayKey(nowMs() - SKIP_KEEP_DAYS * 86_400_000L)
+            val sk = root.optJSONArray("skips") ?: JSONArray()
+            for (i in 0 until sk.length()) {
+                val o = sk.optJSONObject(i) ?: continue
+                val id = o.optLong("workoutId", 0L)
+                val day = o.optInt("day", 0)
+                if (id != 0L && day >= oldest && skips.none { it.workoutId == id && it.day == day }) skips.add(Skip(id, day))
+            }
             val go = root.optJSONArray("goals") ?: JSONArray()
             for (i in 0 until go.length()) {
                 val o = go.optJSONObject(i) ?: continue
@@ -533,6 +544,9 @@ class GymStore(context: Context) {
         if (favorites.isNotEmpty()) root.put("favorites", JSONArray(favorites.toList()))
         if (pauses.isNotEmpty()) root.put("pauses", JSONArray().also { arr ->
             pauses.forEach { p -> arr.put(JSONObject().put("from", p.from).apply { p.to?.let { put("to", it) } }) }
+        })
+        if (skips.isNotEmpty()) root.put("skips", JSONArray().also { arr ->
+            skips.forEach { s -> arr.put(JSONObject().put("workoutId", s.workoutId).put("day", s.day)) }
         })
         if (goals.isNotEmpty()) root.put("goals", JSONArray().also { arr ->
             goals.forEach { g ->
@@ -936,6 +950,24 @@ class GymStore(context: Context) {
     }
 
     fun session(id: Long): TrainingSession? = sessions.firstOrNull { it.id == id }
+
+    // ----- Training überspringen (Skip.kt) -----
+
+    /** Workout für heute als ausgelassen markieren */
+    fun skipToday(workoutId: Long) {
+        val today = dayKey(nowMs())
+        if (skips.any { it.workoutId == workoutId && it.day == today }) return
+        val oldest = dayKey(nowMs() - SKIP_KEEP_DAYS * 86_400_000L)
+        skips.removeAll { it.day < oldest }
+        skips.add(Skip(workoutId, today))
+        save()
+    }
+
+    /** Überspringen für heute zurücknehmen (alle bzw. nur dieses Workout) */
+    fun unskipToday(workoutId: Long? = null) {
+        val today = dayKey(nowMs())
+        if (skips.removeAll { it.day == today && (workoutId == null || it.workoutId == workoutId) }) save()
+    }
 
     // ----- Pause-Modus (Pause.kt) -----
 

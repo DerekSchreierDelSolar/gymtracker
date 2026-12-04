@@ -148,7 +148,10 @@ fun DashboardTab(
     // = das Workout NACH dem zuletzt trainierten (Reihenfolge der Workout-Liste, am Ende wieder vorn)
     val lastSession = store.sessions.maxByOrNull { it.start }
     val pick = planPick(store)
-    val nextWorkout = pick?.workout ?: nextWorkoutAfter(store.workouts, lastSession?.workoutId)
+    val nextWorkout = pick?.workout ?: continueWith(store, lastSession?.workoutId) // heute übersprungene ausgelassen (Skip.kt)
+    // Überspringen nur für heute: „Heute dran“ oder „Weiter mit“ (nicht „Morgen dran“/„Als Nächstes“)
+    val canSkip = nextWorkout != null && (pick == null || dueToday(store)?.id == nextWorkout.id)
+    val skippedLine = skippedText(store)
     val nextTitle = pick?.title ?: tr("Weiter mit", "Continue with")
 
     // Startseite aus Bausteinen (Roadmap 70, HomeCards.kt): jede Karte unter ihrer ID, angezeigt in der gespeicherten
@@ -246,6 +249,26 @@ fun DashboardTab(
                         anticipation(store, nextWorkout, today = pick == null || dueToday(store)?.id == nextWorkout.id)?.let {
                             Text("💡 $it", style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.padding(top = 4.dp))
+                        }
+                        // Training überspringen (Roadmap 63)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (canSkip) TextButton(
+                                onClick = {
+                                    val w = nextWorkout
+                                    store.skipToday(w.id)
+                                    Undo.show(tr("„${w.name}“ übersprungen", "Skipped \"${w.name}\"")) { store.unskipToday(w.id) }
+                                },
+                                contentPadding = PaddingValues(horizontal = 0.dp)
+                            ) { Text(tr("⏭ Überspringen", "⏭ Skip"), color = MaterialTheme.colorScheme.onPrimaryContainer) }
+                        }
+                        // Heute schon übersprungen → anzeigen, antippen = zurücknehmen
+                        skippedLine?.let {
+                            Text(
+                                it + tr(" · rückgängig", " · undo"),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.clip(MaterialTheme.shapes.small).clickable { store.unskipToday() }.padding(vertical = 4.dp)
+                            )
                         }
                     }
                     if (nextWorkout.exercises.isNotEmpty()) {

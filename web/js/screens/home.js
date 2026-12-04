@@ -8,7 +8,7 @@ import { fmtKg, fmtVol, fmtWU, wUnit, toUnit, parseW, isLb, weightUnit,
   GROUP_KEYS, startOfWeek, addDays, dayKey, monthName, weekdayDate, parseNum, appLanguage, equipmentOf, isWork,
   validYear, validHeight, profileComplete,
 } from '../core.js';
-import { allSessions, sessionStats, recordEvents, weekStreakInfo, weeklyVolumes, weeklyKcal, nextWorkoutAfter, planPick, dueToday, weekdayShort, workoutDuration, fmtWorkoutDuration } from '../stats.js';
+import { allSessions, sessionStats, recordEvents, weekStreakInfo, weeklyVolumes, weeklyKcal, planPick, dueToday, weekdayShort, workoutDuration, fmtWorkoutDuration, continueWith, skippedText, skippedDays } from '../stats.js';
 import { pauseWeeks, pauseSince, pauseSwitch } from '../pause.js';
 import { exerciseIconHtml } from '../pictograms.js';
 import {
@@ -177,7 +177,10 @@ function dashboardTab(onStartWorkout) {
   // Schnellstart: mit Trainingsplan „Heute dran“ bzw. das nächste geplante Workout, sonst „Weiter mit“
   // = das Workout NACH dem zuletzt trainierten (wie DashboardTab.kt)
   const pick = planPick(store);
-  const next = pick?.workout ?? nextWorkoutAfter(store.workouts, lastSession?.workoutId);
+  const next = pick?.workout ?? continueWith(store, lastSession?.workoutId); // heute übersprungene ausgelassen (Roadmap 63)
+  // Überspringen nur für heute: „Heute dran“ oder „Weiter mit“ (nicht „Morgen dran“/„Als Nächstes“)
+  const canSkip = next && (!pick || dueToday(store)?.id === next.id);
+  const skippedLine = skippedText(store);
 
   const volumes = weeklyVolumes(store, 8);
   const kcalWeeks = (k => (k && k.some(v => v[1] > 0) ? k : null))(weeklyKcal(store, 8));
@@ -236,7 +239,21 @@ function dashboardTab(onStartWorkout) {
           ((d => (d ? ' · ' + fmtWorkoutDuration(d) : ''))(workoutDuration(store, next))) +
           (store.sessionsFor(next.id)[0] ? tr(' · zuletzt ', ' · last ') + fmtDate(store.sessionsFor(next.id)[0].start) : '')),
         // Vorfreude statt Pflicht: Vorschlag fürs Training (morning.js); „heute“ nur, wenn es heute dran ist
-        (a => (a ? h('small', { class: 'anticipation' }, '💡 ' + a) : null))(anticipation(next, !pick || dueToday(store)?.id === next.id))),
+        (a => (a ? h('small', { class: 'anticipation' }, '💡 ' + a) : null))(anticipation(next, !pick || dueToday(store)?.id === next.id)),
+        // Training überspringen (Roadmap 63); kein <button> im klickbaren Kartenbereich nötig – span mit role
+        canSkip ? h('span', {
+          class: 'btn text skip-btn', role: 'button', tabindex: 0,
+          onclick: e => {
+            e.stopPropagation();
+            const w = next;
+            store.skipToday(w.id);
+            undoToast(tr(`„${w.name}“ übersprungen`, `Skipped "${w.name}"`), () => store.unskipToday(w.id));
+          },
+        }, tr('⏭ Überspringen', '⏭ Skip')) : null,
+        skippedLine ? h('small', {
+          class: 'skipped-line', role: 'button', tabindex: 0,
+          onclick: e => { e.stopPropagation(); store.unskipToday(); },
+        }, skippedLine + tr(' · rückgängig', ' · undo')) : null),
       next.exercises.length ? h('button', {
         class: 'play-btn', 'aria-label': tr('Training starten', 'Start workout'),
         onclick: e => { e.stopPropagation(); onStartWorkout(next.id); },
@@ -439,8 +456,9 @@ function calendarTab() {
   const planned = new Set(store.workouts.filter(w => w.exercises.length).flatMap(w => w.days ?? []));
   const weekStartKey = dayKey(startOfWeek());
   const pausedWeek = pauseWeeks(store).has(startOfWeek()); // Pause-Modus: kein „verpasst“
+  const skipped = skippedDays(store); // übersprungen (Roadmap 63): weder „geplant“ noch „verpasst“
   const planMark = (key, day) => {
-    if (!planned.has(((offset + day - 1) % 7) + 1)) return null;
+    if (!planned.has(((offset + day - 1) % 7) + 1) || skipped.has(key)) return null;
     return key >= todayKey ? 'planned' : key >= weekStartKey && !pausedWeek ? 'missed' : null;
   };
   const cells = [];
