@@ -280,5 +280,110 @@
       "Kabelzug, von oben": ["Rollen über Kopfhöhe – zieht zusätzlich den mittleren Trapez mit.", "Pulleys above head height – also works the mid traps."],
       "Kabelzug, von unten": ["Rollen unten, Oberkörper vorgebeugt (Bank als Stütze möglich).", "Pulleys low, torso bent forward (a bench can support you)."]
     }
+  },
+  "Landmine Press": {
+    "compound": true,
+    "muscles": ["Schultern, Brust", "Shoulders, chest"],
+    "primary": ["delts"],
+    "secondary": ["chest"],
+    "regions": { "chest.upper": 0.6, "chest.mid": 0.3, "delts.front": 1, "delts.side": 0.3, "delts.rear": 0.3, "triceps.lateral": 0.3, "triceps.long": 0.3, "triceps.medial": 0.3 },
+    "how": [
+      ["Ein Ende der Langhantel in der Landmine (oder in einer Ecke) fixieren, das andere Ende mit einer Hand vor der Schulter halten.", "Anchor one end of a barbell in a landmine (or a corner) and hold the other end in one hand in front of your shoulder."],
+      ["Im Schrittstand stehen, Bauch und Gesäß fest.", "Stand in a split stance, abs and glutes braced."],
+      ["Die Stange schräg nach vorn oben drücken, bis der Arm fast gestreckt ist.", "Press the bar up and forward at an angle until your arm is nearly straight."],
+      ["Kontrolliert zurück zur Schulter, Seiten nach dem Satz wechseln.", "Lower under control back to your shoulder, switch sides after the set."]
+    ],
+    "tips": [
+      ["Der schräge Weg schont die Schulter – gut, wenn Drücken über Kopf zwickt.", "The angled path is easy on the shoulder – a good choice if pressing overhead bothers you."],
+      ["Oberkörper nicht zur Seite wegdrehen.", "Don't let your upper body twist away to the side."],
+      ["Oben das Schulterblatt mit nach vorn gehen lassen.", "Let your shoulder blade move forward with the bar at the top."]
+    ]
+  },
+  "Hammer Curl mit Schulterdrücken": {
+    "compound": true,
+    "muscles": ["Schultern, Brust, Trapez, Trizeps", "Shoulders, chest, traps, triceps"],
+    "primary": ["delts"],
+    "secondary": ["chest", "traps", "triceps"],
+    "regions": { "chest.upper": 0.6, "chest.mid": 0.3, "chest.lower": 0.3, "delts.front": 0.6, "delts.side": 1, "delts.rear": 0.3, "traps.upper": 0.6, "traps.middle": 0.3, "traps.lower": 0.3, "biceps.long": 0.3, "biceps.short": 0.3, "biceps.brachialis": 0.3, "triceps.lateral": 0.3, "triceps.long": 0.6, "triceps.medial": 0.3, "forearms": 0.3 },
+    "how": [
+      ["Aufrecht sitzen, Kurzhanteln seitlich am Körper, Handflächen zeigen zueinander.", "Sit tall, dumbbells at your sides, palms facing each other."],
+      ["Im Hammergriff bis zur Schulter curlen.", "Curl the dumbbells up to your shoulders with a hammer grip."],
+      ["Von dort über den Kopf drücken, bis die Arme fast gestreckt sind.", "From there, press them overhead until your arms are nearly straight."],
+      ["Zurück zur Schulter senken und dann langsam ganz nach unten.", "Lower back to your shoulders, then slowly all the way down."]
+    ],
+    "tips": [
+      ["Das Gewicht richtet sich nach dem schwächeren Teil – meist dem Drücken.", "Pick the weight for the weaker part – usually the press."],
+      ["Kein Schwung aus dem Rücken beim Curl.", "No swinging from your back during the curl."],
+      ["Spart Zeit, ersetzt aber keine schweren Einzelübungen.", "Saves time, but doesn't replace heavy single exercises."]
+    ]
+  },
+  "Front- und Seitheben": {
+    "compound": false,
+    "muscles": ["Schultern", "Shoulders"],
+    "primary": ["delts"],
+    "regions": { "chest.upper": 0.3, "delts.front": 1, "delts.side": 1, "delts.rear": 0.3 },
+    "how": [
+      ["Aufrecht stehen, Kurzhanteln vor den Oberschenkeln, Ellbogen leicht gebeugt.", "Stand tall, dumbbells in front of your thighs, elbows slightly bent."],
+      ["Die Hanteln nach vorn bis Schulterhöhe heben.", "Raise the dumbbells forward to shoulder height."],
+      ["Oben die Arme zur Seite öffnen, dann seitlich nach unten senken.", "At the top, open your arms out to the sides, then lower them sideways."],
+      ["Im nächsten Durchgang die Richtung umkehren: seitlich hoch, vorn herunter.", "On the next rep, reverse the direction: up to the side, down in front."]
+    ],
+    "tips": [
+      ["Leichtes Gewicht – die Arme sind lang und die Spannung hält lange an.", "Use light weight – your arms are long and the tension lasts a long time."],
+      ["Nicht über Schulterhöhe gehen und die Schultern unten lassen.", "Don't go above shoulder height and keep your shoulders down."]
+    ]
+  },
+  "Außenrotation": {
+    "compound": false,
+    "muscles": ["Schultern", "Shoulders"],
+    "primary": ["delts"],
+    "regions": { "delts.front": 0.3, "delts.side": 0.3, "delts.rear": 1 },
+    "how": [
+      ["Band auf Ellbogenhöhe befestigen und seitlich dazu stehen, der Arm weiter weg vom Befestigungspunkt hält das Band.", "Anchor a band at elbow height and stand side-on to it; the arm farther from the anchor holds the band."],
+      ["Ellbogen 90° gebeugt, Oberarm am Körper (ein kleines Handtuch dazwischen hilft).", "Elbow bent 90°, upper arm against your body (a small towel in between helps)."],
+      ["Den Unterarm nach außen drehen, der Ellbogen bleibt am Körper.", "Rotate your forearm outward, keeping the elbow at your side."],
+      ["Langsam zurück zur Mitte.", "Return slowly to the middle."]
+    ],
+    "tips": [
+      ["Trainiert die Rotatorenmanschette hinten – wichtig für gesunde Schultern.", "Works the back of the rotator cuff – important for healthy shoulders."],
+      ["Leichter Widerstand und viele saubere Wiederholungen statt Kraft.", "Light resistance and many clean reps rather than strength."],
+      ["Variante: Oberarm seitlich auf Schulterhöhe, Unterarm nach oben drehen (90°).", "Variation: upper arm out to the side at shoulder height, rotate the forearm up (90°)."]
+    ]
+  },
+  "Innenrotation": {
+    "compound": false,
+    "muscles": ["Schultern, Latissimus", "Shoulders, lats"],
+    "primary": ["delts", "lats"],
+    "regions": { "chest.mid": 0.3, "chest.lower": 0.3, "delts.front": 0.6, "lats.upper": 0.6, "lats.lower": 0.6 },
+    "how": [
+      ["Band auf Ellbogenhöhe befestigen und seitlich dazu stehen, der Arm näher am Befestigungspunkt hält das Band.", "Anchor a band at elbow height and stand side-on to it; the arm closer to the anchor holds the band."],
+      ["Ellbogen 90° gebeugt, Oberarm am Körper.", "Elbow bent 90°, upper arm against your body."],
+      ["Den Unterarm nach innen vor den Bauch drehen, der Ellbogen bleibt am Körper.", "Rotate your forearm inward across your stomach, keeping the elbow at your side."],
+      ["Langsam zurück nach außen.", "Return slowly outward."]
+    ],
+    "tips": [
+      ["Trainiert die vordere Rotatorenmanschette – gut als Ergänzung zur Außenrotation.", "Works the front of the rotator cuff – a good partner for external rotation."],
+      ["Leichter Widerstand, ruhiges Tempo.", "Light resistance, steady pace."]
+    ]
+  },
+  "Lee-Haney-Rudern": {
+    "compound": true,
+    "warning": ["Nur so hoch ziehen, wie es vorn in der Schulter nicht zwickt – die Arme hinter dem Körper belasten die Schulter stärker.", "Only pull as high as you can without pinching at the front of the shoulder – arms behind the body put more stress on it."],
+    "muscles": ["Schultern, Trapez", "Shoulders, traps"],
+    "primary": ["delts", "traps"],
+    "regions": { "delts.side": 0.3, "delts.rear": 1, "traps.upper": 1, "traps.middle": 0.6, "forearms": 0.3 },
+    "how": [
+      ["Aufrecht stehen, das Gewicht hinter dem Körper halten, Handflächen nach hinten.", "Stand tall, holding the weight behind your body, palms facing back."],
+      ["Die Ellbogen nach oben und hinten ziehen, das Gewicht gleitet nah am Gesäß hoch.", "Pull your elbows up and back, the weight sliding up close to your glutes."],
+      ["Oben die Schulterblätter kurz zusammenziehen.", "Briefly squeeze your shoulder blades together at the top."],
+      ["Langsam wieder absenken.", "Lower slowly."]
+    ],
+    "tips": [
+      ["Kurzer Bewegungsweg – lieber sauber als schwer.", "Short range of motion – clean beats heavy."],
+      ["Oberkörper aufrecht, nicht nach vorn kippen.", "Keep your upper body upright, don't tip forward."]
+    ],
+    "variants": {
+      "Multipresse": ["Mit dem Rücken zur Stange stehen; die feste Führung macht die Bewegung ruhiger.", "Stand with your back to the bar; the fixed path makes the movement steadier."]
+    }
   }
 }

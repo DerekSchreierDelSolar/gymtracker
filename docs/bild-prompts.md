@@ -977,3 +977,33 @@ Next exercise, same character and style. The guinea pig, running in place, one h
 ```
 Next exercise, same character and style. The guinea pig, standing upright, squeezing a weight plate between both flat palms and pushing it straight forward at chest height, arms almost extended (side view).
 ```
+
+**183 · Landmine Press** (Landmine Press) → `landmine-press.png`
+```
+Next exercise, same character and style. The guinea pig, standing in a split stance, pressing the free end of a barbell (other end anchored on the floor) up and forward with one hand, arm almost extended at an angle (side view).
+```
+
+**184 · Hammer Curl mit Schulterdrücken** (Hammer Curl to Press) → `hammer-curl-mit-schulterdruecken.png`
+```
+Next exercise, same character and style. The guinea pig, sitting upright on a bench, pressing two dumbbells overhead with palms facing each other, arms almost extended (front view).
+```
+
+**185 · Front- und Seitheben** (Front-to-Lateral Raise) → `front-und-seitheben.png`
+```
+Next exercise, same character and style. The guinea pig, standing upright, one dumbbell raised straight forward to shoulder height and the other raised out to the side to shoulder height, elbows slightly bent (front view).
+```
+
+**186 · Außenrotation** (External Rotation) → `aussenrotation.png`
+```
+Next exercise, same character and style. The guinea pig, standing side-on to a resistance band anchored at elbow height, elbow bent 90° and pressed against its side, rotating the forearm outward away from the body (front view).
+```
+
+**187 · Innenrotation** (Internal Rotation) → `innenrotation.png`
+```
+Next exercise, same character and style. The guinea pig, standing side-on to a resistance band anchored at elbow height, elbow bent 90° and pressed against its side, rotating the forearm inward across its belly (front view).
+```
+
+**188 · Lee-Haney-Rudern** (Lee Haney Row) → `lee-haney-rudern.png`
+```
+Next exercise, same character and style. The guinea pig, standing upright, holding a barbell behind its body, pulling elbows up and back so the bar slides up behind its bottom (back view).
+```
