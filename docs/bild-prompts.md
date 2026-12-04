@@ -972,3 +972,8 @@ Next exercise, same character and style. The guinea pig, running in place, one k
 ```
 Next exercise, same character and style. The guinea pig, running in place, one heel kicked up to touch its bottom, thigh pointing down, arms bent like a runner (side view).
 ```
+
+**182 · Svend Press** (Svend Press) → `svend-press.png`
+```
+Next exercise, same character and style. The guinea pig, standing upright, squeezing a weight plate between both flat palms and pushing it straight forward at chest height, arms almost extended (side view).
+```

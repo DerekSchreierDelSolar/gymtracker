@@ -248,6 +248,28 @@
       ["In der Dehnung nicht weiter gehen, als die Schulter angenehm mitmacht.", "Don't stretch further than your shoulders comfortably allow."]
     ]
   },
+  "Svend Press": {
+    "compound": true,
+    "muscles": ["Brust, Schultern", "Chest, shoulders"],
+    "primary": ["chest", "delts"],
+    "regions": { "chest.upper": 1, "chest.mid": 1, "chest.lower": 0.6, "delts.front": 1, "biceps.long": 0.3, "biceps.brachialis": 0.3, "triceps.lateral": 0.3, "triceps.long": 0.3, "triceps.medial": 0.3, "forearms": 0.3 },
+    "how": [
+      ["Aufrecht stehen, eine Hantelscheibe senkrecht zwischen beiden Handflächen vor der Brust halten.", "Stand tall and hold a weight plate upright between your palms in front of your chest."],
+      ["Die Handflächen fest gegeneinander drücken – die Brust spannt sich an.", "Press your palms firmly together – your chest tightens."],
+      ["Die Scheibe mit gleichbleibendem Druck gerade nach vorn schieben, bis die Arme fast gestreckt sind.", "Push the plate straight forward while keeping the squeeze until your arms are almost straight."],
+      ["Langsam zur Brust zurückführen, ohne den Druck zu lösen.", "Bring it back to your chest slowly without releasing the squeeze."]
+    ],
+    "tips": [
+      ["Leichtes Gewicht genügt – entscheidend ist das Zusammendrücken, nicht die Last.", "A light weight is enough – the squeeze matters, not the load."],
+      ["Schultern unten lassen, nicht zu den Ohren ziehen.", "Keep your shoulders down, away from your ears."],
+      ["Gut als Abschluss nach schweren Druckübungen.", "Works well as a finisher after heavy presses."]
+    ],
+    "variants": {
+      "Kurzhantel, liegend": ["Auf der Flachbank liegend zwei Kurzhanteln aneinanderdrücken und senkrecht nach oben drücken.", "Lying on a flat bench, squeeze two dumbbells together and press straight up."],
+      "Kurzhantel, Schrägbank": ["Wie liegend, aber auf der Schrägbank – mehr obere Brust.", "As lying, but on an incline bench – more upper chest."],
+      "Langhantel, Landmine": ["Ende einer Langhantel in einer Landmine (oder Ecke) mit beiden Händen fassen und nach vorn oben drücken.", "Hold the end of a barbell in a landmine (or corner) with both hands and press forward and up."]
+    }
+  },
   "Cable Crossover": {
     "compound": false,
     "muscles": ["Brust, Schultern", "Chest, shoulders"],
