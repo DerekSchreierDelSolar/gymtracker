@@ -237,6 +237,7 @@ fun DashboardTab(
                         val last = store.sessionsFor(nextWorkout.id).firstOrNull()
                         Text(
                             plural(nextWorkout.exercises.size, tr("Übung", "exercise"), tr("Übungen", "exercises")) +
+                                (workoutDuration(store, nextWorkout)?.let { " · " + fmtWorkoutDuration(it) } ?: "") +
                                 (last?.let { tr(" · zuletzt ", " · last ") + fmtDate(it.start) } ?: ""),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onPrimaryContainer

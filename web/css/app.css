@@ -941,3 +941,6 @@ button.card:active, .card[onclick]:active { filter: brightness(.97); }
 .knowledge-emoji { font-size: 24px; width: 36px; text-align: center; }
 .wiki-list.checks li::marker { content: '✓  '; color: var(--primary); }
 .knowledge-link { background: none; border: 0; padding: 4px; color: var(--primary); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.duration-card { gap: 12px; align-items: center; }
+.duration-icon { font-size: 24px; }
+.block { display: block; }

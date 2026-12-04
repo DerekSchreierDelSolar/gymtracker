@@ -431,6 +431,11 @@
       "keys": ["wissen", "wissensartikel", "artikel", "lexikon", "trainingswissen", "learn tab", "articles", "article", "articoli", "articulos", "makale"],
       "a": ["📚 Im Wiki (Buch-Symbol oben auf der Startseite) gibt es den Reiter „Wissen“: kurze Artikel zu Fortschritt, Techniken, Planung und Körper – z. B. Deload, Drop-Satz, Muskelkater oder Pausen zwischen Sätzen. Du kannst mich auch direkt fragen, etwa „Was ist ein Deload?“. An einigen Stellen der App führt „📚 Mehr dazu“ zum passenden Artikel.",
             "📚 The wiki (book icon at the top of the home screen) has a \"Learn\" tab: short articles on progress, techniques, planning and your body – e.g. deload, drop sets, muscle soreness or rest between sets. You can also ask me directly, e.g. \"What is a deload?\". In some places in the app, \"📚 Learn more\" takes you to the matching article."]
+    },
+    {
+      "keys": ["wie lange dauert", "dauer workout", "workout dauer", "trainingsdauer", "geschaetzte dauer", "how long", "workout duration", "duree", "durata", "duracion", "sure"],
+      "a": ["⏱ Neben jedem Workout steht die ungefähre Dauer, z. B. „~ 50 min“ (Workout-Liste, Schnellstart, Reiter „Überblick“). Hast du das Workout schon gestartet und beendet, ist es der Durchschnitt deiner letzten 3 Trainings (unter 5 min oder über 4 h zählen nicht). Sonst schätzt die App aus Ziel-Sätzen, Satzdauer und deinen Pausen pro Übung.",
+            "⏱ Each workout shows its approximate duration, e.g. \"~ 50 min\" (workout list, quick start, \"Overview\" tab). If you have started and finished the workout before, it is the average of your last 3 workouts (under 5 min or over 4 h don't count). Otherwise the app estimates it from target sets, set duration and your rest times per exercise."]
     }
   ],
   "targets": {

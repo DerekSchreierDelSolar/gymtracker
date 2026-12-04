@@ -509,3 +509,43 @@ export function setHeartRates(store, t, results) {
   });
   return out;
 }
+
+// ---------- Geschätzte Workout-Dauer (Roadmap 32, wie WorkoutDuration.kt) ----------
+export const DURATION_SESSIONS = 3;
+const MIN_SESSION_MS = 5 * 60000, MAX_SESSION_MS = 4 * 3600000, SET_SECONDS = 40, SWITCH_SECONDS = 60;
+
+/** { minutes, measured, sessions } oder null (Workout ohne Übungen). Mit Verlauf: Ø der letzten 3 Trainings, sonst Schätzung */
+export function workoutDuration(store, w) {
+  return store.memo('duration:' + w.id, () => {
+    if (!w.exercises.length) return null;
+    const recent = store.sessionsFor(w.id).filter(t => t.end - t.start >= MIN_SESSION_MS && t.end - t.start <= MAX_SESSION_MS).slice(0, DURATION_SESSIONS);
+    if (recent.length) {
+      const avg = sum(recent, t => t.end - t.start) / recent.length;
+      return { minutes: Math.max(1, Math.round(avg / 60000)), measured: true, sessions: recent.length };
+    }
+    let seconds = 0;
+    for (const ex of w.exercises) {
+      const cardio = isCardio(store.groupOf(ex)), timed = isTimed(ex);
+      // letzter Trainingstag dieser Übung: Satzzahl und Länge als Anhaltspunkt
+      const sets = store.setsOf(ex).filter(isWork);
+      const latest = sets.reduce((a, s) => (!a || s.time > a.time ? s : a), null);
+      const lastDay = latest ? sets.filter(s => dayKey(s.time) === dayKey(latest.time)) : [];
+      const avgReps = lastDay.length ? sum(lastDay, s => s.reps) / lastDay.length : null;
+      const count = (w.targets?.[ex] || 0) || lastDay.length || (cardio ? 1 : 3);
+      const setSeconds = cardio ? Math.trunc(avgReps ?? 20) * 60 : timed ? Math.trunc(avgReps ?? 45) : SET_SECONDS;
+      const rest = cardio ? 0 : store.restFor(w, ex);
+      seconds += count * (setSeconds + rest) + SWITCH_SECONDS;
+    }
+    // auf 5 Minuten runden – eine Schätzung soll nicht genauer wirken, als sie ist
+    return { minutes: Math.max(5, Math.round(seconds / 60 / 5) * 5), measured: false, sessions: 0 };
+  });
+}
+
+/** „~ 55 min“ / „~ 1:15 h“ */
+export const fmtWorkoutDuration = d => d.minutes < 60 ? `~ ${d.minutes} min`
+  : `~ ${Math.floor(d.minutes / 60)}:${String(d.minutes % 60).padStart(2, '0')} h`;
+
+/** Erklärung im Workout-Überblick */
+export const workoutDurationNote = d => d.measured && d.sessions === 1 ? tr('Dauer deines letzten Trainings', 'Duration of your last workout')
+  : d.measured ? tr(`Ø deiner letzten ${d.sessions} Trainings`, `Average of your last ${d.sessions} workouts`)
+  : tr('Geschätzt aus Ziel-Sätzen und Pausen – nach dem ersten Training wird es genauer', 'Estimated from target sets and rest times – gets more accurate after your first workout');

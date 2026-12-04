@@ -89,6 +89,7 @@ fun WorkoutList(store: GymStore, modifier: Modifier, onOpen: (Long) -> Unit, onN
                         val lastTraining = store.sessionsFor(w.id).firstOrNull()
                         Text(
                             plural(w.exercises.size, tr("Übung", "exercise"), tr("Übungen", "exercises")) +
+                                (workoutDuration(store, w)?.let { " · " + fmtWorkoutDuration(it) } ?: "") +
                                 (lastTraining?.let { tr(" · zuletzt ", " · last ") + fmtDate(it.start) } ?: ""),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -632,6 +633,21 @@ private fun WorkoutOverview(
     ) {
         item {
             Card(Modifier.fillMaxWidth()) { WorkoutDaysRow(store, workout, Modifier.padding(16.dp)) }
+        }
+        // Geschätzte Dauer (Roadmap 32)
+        workoutDuration(store, workout)?.let { d ->
+            item {
+                Card(Modifier.fillMaxWidth()) {
+                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("⏱", style = MaterialTheme.typography.titleLarge)
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text(tr("Dauer", "Duration") + " " + fmtWorkoutDuration(d), style = MaterialTheme.typography.titleMedium)
+                            Text(workoutDurationNote(d), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
         }
         // Heatmap: welche Muskeln die Übungen dieses Workouts beanspruchen (gewichtet nach Ziel-Sätzen)
         if (workout.exercises.isNotEmpty()) item {

@@ -8,7 +8,7 @@ import { fmtKg, fmtVol, fmtWU, wUnit, toUnit, parseW, isLb, weightUnit,
   GROUP_KEYS, startOfWeek, addDays, dayKey, monthName, weekdayDate, parseNum, appLanguage, equipmentOf, isWork,
   validYear, validHeight, profileComplete,
 } from '../core.js';
-import { allSessions, sessionStats, recordEvents, weekStreakInfo, weeklyVolumes, weeklyKcal, nextWorkoutAfter, planPick, dueToday, weekdayShort } from '../stats.js';
+import { allSessions, sessionStats, recordEvents, weekStreakInfo, weeklyVolumes, weeklyKcal, nextWorkoutAfter, planPick, dueToday, weekdayShort, workoutDuration, fmtWorkoutDuration } from '../stats.js';
 import { pauseWeeks, pauseSince, pauseSwitch } from '../pause.js';
 import { exerciseIconHtml } from '../pictograms.js';
 import {
@@ -233,6 +233,7 @@ function dashboardTab(onStartWorkout) {
         h('small', null, pick?.title ?? tr('Weiter mit', 'Continue with')),
         h('h2', null, next.name),
         h('small', null, plural(next.exercises.length, tr('Übung', 'exercise'), tr('Übungen', 'exercises')) +
+          ((d => (d ? ' · ' + fmtWorkoutDuration(d) : ''))(workoutDuration(store, next))) +
           (store.sessionsFor(next.id)[0] ? tr(' · zuletzt ', ' · last ') + fmtDate(store.sessionsFor(next.id)[0].start) : '')),
         // Vorfreude statt Pflicht: Vorschlag fürs Training (morning.js); „heute“ nur, wenn es heute dran ist
         (a => (a ? h('small', { class: 'anticipation' }, '💡 ' + a) : null))(anticipation(next, !pick || dueToday(store)?.id === next.id))),

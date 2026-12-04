@@ -135,7 +135,7 @@ Offene Fragen vor Paket 2: 28 – Übungs-Pause nur im Workout oder auch im frei
     (Catalog.kt). Neu: Hilfsfunktion `isUnilateral(name)` (Android + core.js); bei Zeitübungen läuft die Stoppuhr in `SetInput` zweimal
     („Arm 1“ → „Arm 2“, Summe oder je Seite?), unter den Feldern Hinweis „Wdh. pro Arm eintragen“ (gehört zu 75).
     Offen: ein Satz pro Seite oder ein Satz für beide (bisher wird einfach eingetragen, was man tippt).
-32. **Geschätzte Workout-Dauer** („~ 55 min“) in der Workout-Liste (`WorkoutScreens.kt`, Karte je Workout; Web `workout.js`) und im Workout-Kopf.
+32. ✅ (04.12.2026, WorkoutDuration.kt; Ø der letzten 3 Trainings (5 min – 4 h), sonst Schätzung mit Pausen pro Übung, auf 5 min gerundet; Liste, Schnellstart, Karte im Überblick) **Geschätzte Workout-Dauer** („~ 55 min“) in der Workout-Liste (`WorkoutScreens.kt`, Karte je Workout; Web `workout.js`) und im Workout-Kopf.
     Rechnung: Summe Ziel-Sätze (Ziel 0 → Ø-Sätze dieser Übung aus den letzten Trainings, sonst 3) × (Ø-Satzdauer + Pause aus 28 bzw. `restSeconds`).
     Besser: Ø-Dauer der letzten 3 abgeschlossenen `TrainingSession` dieses Workouts (`end − start`), Schätzung nur ohne Verlauf.
 33. ✅ (03.12.2026, mit 78: Standard an, nur beim Erreichen des Ziels – Aufwärm- und Extra-Sätze nie, Ziel 0 nie; nächste offene Übung ringsum, `AutoNext.kt`) **Schalter „Automatisch zur nächsten Übung“** (Einstellungen → Training, `SettingsScreen.kt` + Web `screens/settings.js`, JSON `settings.autoNext`):

@@ -10,7 +10,7 @@ import { fmtVol, fmtKg, roundPlate, nowMs,
   tr, exName, sortByName, favoritesFirst, fmtDate, fmtDateTime, fmtDuration, fmtW, fmtVolume, fmtKcal, plural, isCardio, isTimed, equipmentOf, catalogEntry,
   catalogGroup, GROUP_KEYS, EQUIPMENT_KEYS, groupLabel, equipmentLabel, groupColor, fmtSet,
 } from '../core.js';
-import { sessionStats, weekdayShort, daysLabel } from '../stats.js';
+import { sessionStats, weekdayShort, daysLabel, workoutDuration, fmtWorkoutDuration, workoutDurationNote } from '../stats.js';
 import { exerciseIconHtml, muscleIconHtml, exerciseImageUrl } from '../pictograms.js';
 import { h, icon, iconBtn, chip, dialog, textField, groupHeader, muted, toast, showHint, hintUsed, undoToast, categoryRow } from '../ui.js';
 import { nav, go, rerender, openDialog, closeDialog, goBack, update } from '../nav.js';
@@ -66,6 +66,7 @@ export function workoutList(onStartWorkout) {
         // Trainingstage laut Plan, z. B. „📅 Mo · Do“
         w.days?.length ? h('small', { class: 'accent plan-days' }, '📅 ' + daysLabel(w.days)) : null,
         h('small', { class: 'muted' }, plural(w.exercises.length, tr('Übung', 'exercise'), tr('Übungen', 'exercises')) +
+          ((d => (d ? ' · ' + fmtWorkoutDuration(d) : ''))(workoutDuration(store, w))) +
           (last ? tr(' · zuletzt ', ' · last ') + fmtDate(last.start) : '')),
         w.exercises.length ? h('div', { class: 'icon-row', html: sortedGroups(w.exercises).map(g => muscleIconHtml(g, 28)).join('') }) : null),
       // ▶ startet das Training direkt (wie WorkoutList in WorkoutScreens.kt)
@@ -120,6 +121,9 @@ const workoutTabOf = {};
 function workoutOverview(w, history) {
   return h('div', { class: 'pad stack list-bottom' },
     h('div', { class: 'card pad-m' }, daysRow(w)),
+    // Geschätzte Dauer (Roadmap 32)
+    (d => (d ? h('div', { class: 'card pad-m row duration-card' }, h('span', { class: 'duration-icon' }, '⏱'),
+      h('div', { class: 'grow' }, h('b', null, tr('Dauer', 'Duration') + ' ' + fmtWorkoutDuration(d)), h('small', { class: 'muted block' }, workoutDurationNote(d)))) : null))(workoutDuration(store, w)),
     // Heatmap: welche Muskeln die Übungen dieses Workouts beanspruchen (gewichtet nach Ziel-Sätzen)
     w.exercises.length ? heatCard({
       title: tr('Beanspruchte Muskeln', 'Muscles worked'),
