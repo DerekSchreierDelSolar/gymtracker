@@ -631,5 +631,57 @@
     "variants": {
       "Kurzhantel": ["Wie mit der Kettlebell; die Kurzhantel liegt ruhiger in der Hand, dafür etwas weniger Stabilisationsarbeit für die Schulter.", "Same as with a kettlebell; the dumbbell sits steadier in your hand, so slightly less stabilizing work for the shoulder."]
     }
+  },
+  "Hollow Body Hold": {
+    "compound": false,
+    "muscles": ["Bauch", "Abs"],
+    "primary": ["abs"],
+    "regions": { "obliques": 0.3, "glutes.med": 0.3, "quads.middle": 0.3 },
+    "how": [
+      ["Auf den Rücken legen, Arme über den Kopf strecken.", "Lie on your back and stretch your arms overhead."],
+      ["Den unteren Rücken fest in den Boden drücken.", "Press your lower back firmly into the floor."],
+      ["Schultern und gestreckte Beine knapp über den Boden heben – der Körper bildet eine flache Schale.", "Lift your shoulders and straight legs just off the floor – your body forms a shallow bowl."],
+      ["Die Position halten und ruhig weiteratmen.", "Hold the position and keep breathing calmly."]
+    ],
+    "tips": [
+      ["Hebt sich der untere Rücken, Beine höher halten oder Knie beugen.", "If your lower back lifts, raise your legs higher or bend your knees."],
+      ["Lieber kürzer halten als mit Hohlkreuz.", "Better a shorter hold than an arched back."]
+    ]
+  },
+  "Toes-to-Bar": {
+    "compound": true,
+    "muscles": ["Bauch, seitliche Bauchmuskeln, Oberschenkel vorne", "Abs, obliques, quads"],
+    "primary": ["abs"],
+    "secondary": ["obliques", "quads"],
+    "regions": { "traps.lower": 0.3, "lats.upper": 0.3, "lats.lower": 0.3, "lowerback": 0.3, "forearms": 0.3, "glutes.med": 0.3, "quads.middle": 0.6, "adductors": 0.3 },
+    "how": [
+      ["An einer Klimmzugstange hängen, Hände schulterbreit, Arme gestreckt.", "Hang from a pull-up bar, hands shoulder-width, arms straight."],
+      ["Bauch anspannen und die gestreckten Beine nach oben schwingen bzw. heben.", "Brace your abs and raise your straight legs up."],
+      ["Mit den Zehenspitzen die Stange berühren.", "Touch the bar with your toes."],
+      ["Kontrolliert absenken, ohne stark nachzuschwingen.", "Lower under control without swinging too much."]
+    ],
+    "tips": [
+      ["Die Lats ziehen leicht mit – die Stange etwas nach unten drücken.", "Your lats help a little – press the bar down slightly."],
+      ["Zum Herantasten: Knie zur Brust (hängendes Knieheben).", "To work up to it: knees to chest (hanging knee raises)."]
+    ]
+  },
+  "L-Hang": {
+    "compound": false,
+    "muscles": ["Bauch, seitliche Bauchmuskeln, Oberschenkel vorne", "Abs, obliques, quads"],
+    "primary": ["abs"],
+    "secondary": ["obliques", "quads"],
+    "regions": { "traps.lower": 0.3, "lats.upper": 0.3, "lats.lower": 0.3, "lowerback": 0.3, "forearms": 0.3, "glutes.med": 0.3, "quads.middle": 0.6 },
+    "how": [
+      ["An einer Klimmzugstange hängen, Schultern aktiv nach unten ziehen.", "Hang from a pull-up bar, actively pulling your shoulders down."],
+      ["Die gestreckten Beine bis waagerecht heben – Körper und Beine bilden ein L.", "Raise your straight legs to horizontal – body and legs form an L."],
+      ["Die Position halten.", "Hold the position."]
+    ],
+    "tips": [
+      ["Fußspitzen strecken und Oberschenkel fest anspannen.", "Point your toes and tighten your thighs."],
+      ["Nicht schaukeln – lieber kürzer, dafür ruhig.", "Don't swing – shorter but steady is better."]
+    ],
+    "variants": {
+      "Körpergewicht, Knie angezogen": ["Leichtere Stufe: Knie zur Brust ziehen und halten.", "Easier version: pull your knees to your chest and hold."]
+    }
   }
 }

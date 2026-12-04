@@ -1052,3 +1052,18 @@ Next exercise, same character and style. The guinea pig, mid-air leaping forward
 ```
 Next exercise, same character and style. The guinea pig, kneeling upright on a mat, hips pushed forward and glutes squeezed, paws on hips (side view).
 ```
+
+**198 · Hollow Body Hold** (Hollow Body Hold) → `hollow-body-hold.png`
+```
+Next exercise, same character and style. The guinea pig, lying on its back in a shallow banana shape, arms stretched overhead and straight legs held just above the floor, lower back pressed down (side view).
+```
+
+**199 · Toes-to-Bar** (Toes-to-Bar) → `toes-to-bar.png`
+```
+Next exercise, same character and style. The guinea pig, hanging from a pull-up bar with straight arms, straight legs raised so its toes touch the bar (side view).
+```
+
+**200 · L-Hang** (Hanging L-Hold) → `l-hang.png`
+```
+Next exercise, same character and style. The guinea pig, hanging from a pull-up bar with straight arms, straight legs held out horizontally so the body forms an L (side view).
+```
