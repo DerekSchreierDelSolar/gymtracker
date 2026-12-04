@@ -283,7 +283,7 @@ nichts davon übernehmbar oder verlinkbar.)
 69. **„Actions“ pro Bildschirm (MVI)**: großer Bildschirm bekommt `sealed interface XAction` + eine Funktion `onAction(a: XAction)`, die den Zustand
     ändert (wie ein Redux-Reducer in JS); UI ruft nur noch `onAction(...)` statt vieler Lambdas. Nur bei ohnehin anstehendem Umbau
     (Kandidat: `TrainingScreen.kt`), kein Selbstzweck.
-70. **Startseite als Liste von Karten-Bausteinen**: in `DashboardTab.kt` je Karte ein Eintrag `HomeCard(id, title) { content }` in einer Liste,
+70. ✅ (04.12.2026, HomeCards.kt / homecards.js; 10 Bausteine wie bisher, Reihenfolge in `settings.homeCards` (JSON, nur wenn abweichend), noch ohne Oberfläche – die kommt mit 41) **Startseite als Liste von Karten-Bausteinen**: in `DashboardTab.kt` je Karte ein Eintrag `HomeCard(id, title) { content }` in einer Liste,
     gerendert in der Reihenfolge aus `settings.homeCards` (fehlende IDs hinten anhängen, unbekannte ignorieren); Web `home.js` gleich.
     Grundlage für 41 und 86.
 71. **`FileProvider` zum Teilen von Bildern**: `androidx.core.content.FileProvider` ist schon im Template (`androidx.core`); Eintrag `<provider>` im

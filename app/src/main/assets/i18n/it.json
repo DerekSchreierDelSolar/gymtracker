@@ -3572,5 +3572,11 @@
  "Prozent": "Percentuale",
  "Noch kein 1RM – die Vorgabe erscheint nach dem ersten Satz mit Gewicht.": "Ancora nessun 1RM – l'indicazione compare dopo la prima serie con peso.",
  "1RM (beste Sätze der letzten 90 Tage) ≈ {0} → {1} % ≈ {2}": "1RM (migliori serie degli ultimi 90 giorni) ≈ {0} → {1} % ≈ {2}",
- "Im Kalender hat jeder Trainingstag einen Ring: grün = 100 % der Ziel-Sätze, orange ≥ 50 %, rot < 50 %. Hat eine Übung ein Wdh.-Schema, zählt jeder Satz anteilig nach Wiederholungen (6 von 8 Wdh. = ¾ Satz). Tag antippen zeigt die Trainingseinheiten, darunter die Monatsübersicht mit Trainingseinheiten und Kalorien.": "Nel calendario ogni giorno di allenamento ha un anello: verde = 100 % delle serie obiettivo, arancione ≥ 50 %, rosso < 50 %. Se un esercizio ha uno schema di ripetizioni, ogni serie conta in proporzione alle ripetizioni (6 su 8 = ¾ di serie). Tocca un giorno per vedere gli allenamenti, sotto c'è il riepilogo del mese con allenamenti e calorie."
+ "Im Kalender hat jeder Trainingstag einen Ring: grün = 100 % der Ziel-Sätze, orange ≥ 50 %, rot < 50 %. Hat eine Übung ein Wdh.-Schema, zählt jeder Satz anteilig nach Wiederholungen (6 von 8 Wdh. = ¾ Satz). Tag antippen zeigt die Trainingseinheiten, darunter die Monatsübersicht mit Trainingseinheiten und Kalorien.": "Nel calendario ogni giorno di allenamento ha un anello: verde = 100 % delle serie obiettivo, arancione ≥ 50 %, rosso < 50 %. Se un esercizio ha uno schema di ripetizioni, ogni serie conta in proporzione alle ripetizioni (6 su 8 = ¾ di serie). Tocca un giorno per vedere gli allenamenti, sotto c'è il riepilogo del mese con allenamenti e calorie.",
+ "Erholung": "Recupero",
+ "Schnellstart": "Avvio rapido",
+ "Ernährung": "Alimentazione",
+ "Level & Abzeichen": "Livello & badge",
+ "Ziele & Meilensteine": "Obiettivi & traguardi",
+ "Muskel-Heatmap": "Mappa di calore muscolare"
 }

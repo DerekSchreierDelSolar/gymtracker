@@ -4,6 +4,7 @@
 
 import { nowMs } from './core.js';
 import { RENAMED_EXERCISES, TEMPLATES } from './data.js';
+import { orderedHomeCards, HOME_CARDS } from './homecards.js';
 import { parseRepScheme, encodeScheme, pyramidOf, MAX_PYRAMID_SETS, parseLoad, encodeLoad, repSchemeFor } from './repscheme.js';
 import { isLb, setWeightUnit,
   CustomMeta, catalogGroup, isCardio, setAppLanguage, appLanguage, tr, dayKey, SET_TYPES, setTypeOf, isWork,
@@ -121,6 +122,8 @@ class GymStore {
   quotesOn = true;
   /** Automatisch zur nächsten Übung, wenn das Satzziel erreicht ist (Roadmap 33); JSON settings.autoNext = false nur wenn aus */
   autoNextOn = true;
+  /** Reihenfolge der Startseiten-Karten (Roadmap 70, homecards.js): IDs, leer = Standard; JSON settings.homeCards nur wenn abweichend */
+  homeCards = [];
   themeMode = 'system';
   profile = {};          // optional für genauere kcal: { sex: 'm'|'f', birthYear, height } – wie GymStore.profile
   measures = [];         // Körpermaße [{ time, type, value }] (measures.js) – wie GymStore.measures
@@ -273,6 +276,7 @@ class GymStore {
     this.restSeconds = num(s.restSeconds) ?? 90;
     this.quotesOn = s.quotes !== false;
     this.autoNextOn = s.autoNext !== false;
+    this.homeCards = Array.isArray(s.homeCards) ? s.homeCards.filter(x => typeof x === 'string' && x) : [];
     this.lastExport = num(s.lastExport) ?? 0;
     this.themeMode = s.theme ?? 'system';
     setAppLanguage(s.language ?? 'de');
@@ -362,6 +366,7 @@ class GymStore {
         weeklyGoal: this.weeklyGoal,
         ...(this.quotesOn ? {} : { quotes: false }),
         ...(this.autoNextOn ? {} : { autoNext: false }),
+        ...(this.homeCards.length ? { homeCards: this.homeCards } : {}),
         ...(this.nutritionGoal.kcal > 0 ? { kcalGoal: this.nutritionGoal.kcal } : {}),
         ...(this.nutritionGoal.protein > 0 ? { proteinGoal: this.nutritionGoal.protein } : {}),
       },
@@ -426,6 +431,7 @@ class GymStore {
     this.weeklyGoal = 3; // Sicherung ohne „settings“ → Standard statt des alten Werts
     this.quotesOn = true;
     this.autoNextOn = true;
+    this.homeCards = [];
   }
 
   markExported() { this.lastExport = nowMs(); this.#save(); }
@@ -435,6 +441,12 @@ class GymStore {
   setRest(sec) { this.restSeconds = sec; this.#save(); }
   setQuotes(on) { this.quotesOn = on; this.#save(); }
   setAutoNext(on) { this.autoNextOn = on; this.#save(); }
+  /** Reihenfolge der Startseiten-Karten speichern (wie changeHomeCards); Standard = leer */
+  changeHomeCards(ids) {
+    const o = orderedHomeCards(ids);
+    this.homeCards = o.every((id, i) => id === HOME_CARDS[i][0]) ? [] : o;
+    this.#save();
+  }
   setTheme(mode) { this.themeMode = mode; this.#save(); }
   /** Profil ändern; null/ungültig = Feld entfernen */
   updateProfile(changes) {

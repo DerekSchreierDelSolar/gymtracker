@@ -30,6 +30,7 @@ import { measuresCard } from '../measures.js';
 import { nutritionCard, homeNutritionCard } from '../nutrition.js';
 import { balanceCard } from '../balance.js';
 import { workoutList, newWorkoutDialog } from './workout.js';
+import { orderedHomeCards } from '../homecards.js';
 import { filterActions, filterBar, matches, noFilterResults } from '../filter.js';
 
 
@@ -183,14 +184,16 @@ function dashboardTab(onStartWorkout) {
   const weekKcal = weekStats.reduce((a, s) => a + (s.kcal ?? 0), 0);
   const backupDue = store.sets.length > 0 && nowMs() - store.lastExport > 14 * 24 * 3600 * 1000;
 
-  return h('div', { class: 'stack pad' },
-    // Hinweis zum Installieren (nur iPhone/iPad im Safari-Browser)
-    isIos() && !isStandalone() ? h('div', { class: 'card hint' }, h('span', { class: 'hint-emoji' }, '📲'),
+  // Hinweis zum Installieren (nur iPhone/iPad im Safari-Browser) – immer ganz oben, keine Karte
+  const installHint = isIos() && !isStandalone() ? h('div', { class: 'card hint' }, h('span', { class: 'hint-emoji' }, '📲'),
       h('div', { class: 'grow' }, h('b', null, tr('Als App installieren', 'Install as app')),
         h('small', null, tr('In Safari unten auf „Teilen“ tippen, dann „Zum Home-Bildschirm“. Danach startet GymTracker wie eine normale App.',
-          'In Safari tap "Share", then "Add to Home Screen". GymTracker then opens like a regular app.')))) : null,
+          'In Safari tap "Share", then "Add to Home Screen". GymTracker then opens like a regular app.')))) : null;
 
-    h('button', { class: 'card week-card', onclick: () => { hintUsed('weekGoal'); weeklyGoalDialog(); } },
+  // Startseite aus Bausteinen (Roadmap 70, homecards.js): jede Karte unter ihrer ID (als Funktion, gebaut wird nur, was angezeigt wird),
+  // Reihenfolge aus store.homeCards; Karten mit Bedingung liefern null. Erholung (recovery) gibt es nur auf Android.
+  const cards = {
+    weekGoal: () => h('button', { class: 'card week-card', onclick: () => { hintUsed('weekGoal'); weeklyGoalDialog(); } },
      h('div', { class: 'week-main' },
       percentRing(Math.min(1, weekSessions.length / goal), 84),
       h('div', { class: 'grow' },
@@ -224,7 +227,7 @@ function dashboardTab(onStartWorkout) {
        weekStat(tr('Volumen', 'Volume'), `${fmtVol(weekStats.reduce((a, s) => a + s.volume, 0))}`),
        weekStat('🔥 kcal', weekKcal > 0 ? `~${fmtKcal(weekKcal)}` : '–'))),
 
-    next ? h('div', { class: 'card primary-card', onclick: () => go({ workoutId: next.id }) },
+    quickStart: () => next ? h('div', { class: 'card primary-card', onclick: () => go({ workoutId: next.id }) },
       h('div', { class: 'grow' },
         h('small', null, pick?.title ?? tr('Weiter mit', 'Continue with')),
         h('h2', null, next.name),
@@ -242,31 +245,36 @@ function dashboardTab(onStartWorkout) {
         h('button', { class: 'btn', onclick: newWorkoutDialog }, tr('Vorlage wählen', 'Choose a template'))),
 
     // Ernährung heute (nutrition.js) – nur, wenn sie genutzt wird (wie HomeNutritionCard)
-    homeNutritionCard(),
+    nutrition: () => homeNutritionCard(),
 
-    // Level (levels.js) mit Abzeichen-Zeile – unter dem Schnellstart, damit der ohne Scrollen sichtbar ist (wie DashboardTab.kt)
-    levelCard(),
+    // Level (levels.js) mit Abzeichen-Zeile (wie DashboardTab.kt)
+    level: () => levelCard(),
 
     // Langfristige Ziele mit den nächsten Meilensteinen (goals.js, wie GoalsCard in Goals.kt)
-    goalsCard(),
+    goals: () => goalsCard(),
 
-    backupDue ? h('div', { class: 'card hint' }, h('span', { class: 'hint-emoji' }, '💾'),
+    // Rückblick: letzte Woche bzw. letzter Monat im Vergleich (review.js)
+    review: () => (store.sets.length ? reviewCard() : null),
+
+    // Heatmap, darunter aufklappbar „Sätze pro Muskelgruppe“ (bodymap.js)
+    muscles: () => (store.sets.length ? muscleHeatCard(store.sets, nav.statPeriod, p => update({ statPeriod: p })) : null),
+
+    // Verlauf: Volumen bzw. kcal pro Woche in einer Karte mit Umschalter (wie TrendCard)
+    trend: () => (volumes.some(v => v[1] > 0) || kcalWeeks ? trendCard(volumes, kcalWeeks) : null),
+
+    // Neueste Rekorde kompakt (wie RecordsCard)
+    records: () => (records.length ? recordsCard(records) : null),
+  };
+
+  // Backup-Hinweis (nur Web, keine Karte): bleibt unter den Zielen, wie bisher
+  const backupHint = backupDue ? h('div', { class: 'card hint' }, h('span', { class: 'hint-emoji' }, '💾'),
       h('div', { class: 'grow' }, h('b', null, tr('Backup machen', 'Make a backup')),
         h('small', null, tr('Deine Daten liegen nur auf diesem Gerät. Sichere sie regelmäßig über ⋮ → „Daten exportieren“.',
           'Your data only lives on this device. Back it up regularly via ⋮ → "Export data".'))),
-      h('button', { class: 'btn text', onclick: exportData }, tr('Jetzt', 'Now'))) : null,
+      h('button', { class: 'btn text', onclick: exportData }, tr('Jetzt', 'Now'))) : null;
 
-    // Rückblick: letzte Woche bzw. letzter Monat im Vergleich (review.js)
-    store.sets.length ? reviewCard() : null,
-
-    // Heatmap, darunter aufklappbar „Sätze pro Muskelgruppe“ (bodymap.js)
-    store.sets.length ? muscleHeatCard(store.sets, nav.statPeriod, p => update({ statPeriod: p })) : null,
-
-    // Verlauf: Volumen bzw. kcal pro Woche in einer Karte mit Umschalter (wie TrendCard)
-    volumes.some(v => v[1] > 0) || kcalWeeks ? trendCard(volumes, kcalWeeks) : null,
-
-    // Neueste Rekorde kompakt (wie RecordsCard)
-    records.length ? recordsCard(records) : null);
+  return h('div', { class: 'stack pad' }, installHint,
+    ...orderedHomeCards(store.homeCards).flatMap(id => [cards[id]?.() ?? null, id === 'goals' ? backupHint : null]));
 }
 
 /** Kleine Kennzahl in der Wochenziel-Karte (wie WeekStat). */

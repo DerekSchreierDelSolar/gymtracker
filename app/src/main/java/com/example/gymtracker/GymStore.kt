@@ -95,6 +95,15 @@ class GymStore(context: Context) {
         save()
     }
 
+    /** Reihenfolge der Startseiten-Karten (Roadmap 70, HomeCards.kt): IDs, leer = Standard. JSON settings.homeCards nur wenn abweichend. */
+    var homeCards by mutableStateOf<List<String>>(emptyList())
+        private set
+
+    fun changeHomeCards(ids: List<String>) {
+        homeCards = if (orderedHomeCards(ids) == HomeCardId.entries) emptyList() else orderedHomeCards(ids).map { it.key }
+        save()
+    }
+
     /** Zeitpunkt des letzten Exports (0 = noch nie). */
     var lastExport by mutableLongStateOf(0L)
         private set
@@ -248,6 +257,7 @@ class GymStore(context: Context) {
         weeklyGoal = 3 // Sicherung ohne „settings“ → Standard statt des alten Werts
         quotesOn = true
         autoNextOn = true
+        homeCards = emptyList()
         foods.clear(); meals.clear(); foodLog.clear()
         nutritionGoal = NutritionGoal()
     }
@@ -352,6 +362,7 @@ class GymStore(context: Context) {
                 restSeconds = it.optInt("restSeconds", 90)
                 quotesOn = it.optBoolean("quotes", true)
                 autoNextOn = it.optBoolean("autoNext", true)
+                homeCards = it.optJSONArray("homeCards")?.let { a -> (0 until a.length()).mapNotNull { i -> a.optString(i).takeIf { s -> s.isNotEmpty() } } } ?: emptyList()
                 lastExport = it.optLong("lastExport", 0L)
                 themeMode = it.optString("theme", "system")
                 appLanguage = it.optString("language", "de")
@@ -485,6 +496,7 @@ class GymStore(context: Context) {
                 .put("weeklyGoal", weeklyGoal)
                 .apply { if (!quotesOn) put("quotes", false) }
                 .apply { if (!autoNextOn) put("autoNext", false) }
+                .apply { if (homeCards.isNotEmpty()) put("homeCards", JSONArray(homeCards)) }
                 .apply {
                     if (nutritionGoal.kcal > 0) put("kcalGoal", nutritionGoal.kcal)
                     if (nutritionGoal.protein > 0) put("proteinGoal", nutritionGoal.protein)

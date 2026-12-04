@@ -149,153 +149,155 @@ fun DashboardTab(
     val nextWorkout = pick?.workout ?: nextWorkoutAfter(store.workouts, lastSession?.workoutId)
     val nextTitle = pick?.title ?: tr("Weiter mit", "Continue with")
 
-    LazyColumn(
-        modifier = modifier,
-        contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        // Der Morgen danach: Neuanfang + letztes Training (Morning.kt)
+    // Startseite aus Bausteinen (Roadmap 70, HomeCards.kt): jede Karte unter ihrer ID, angezeigt in der gespeicherten
+    // Reihenfolge (store.homeCards). Karten mit Bedingung (Erholung, Ernährung …) fehlen einfach, wenn sie nicht passen.
+    val cards = HashMap<HomeCardId, @Composable () -> Unit>()
+    // Wochenziel + Serie
+    cards[HomeCardId.WEEK_GOAL] = {
+        Card(
+            Modifier
+                .fillMaxWidth()
+                .clip(MaterialTheme.shapes.medium)
+                .clickable { editGoal = true; Hints.used(Hints.WEEK_GOAL) }
+        ) {
+            Row(Modifier.padding(start = 20.dp, top = 20.dp, end = 20.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                PercentRing((weekSessions.size.toFloat() / goal).coerceAtMost(1f), Modifier.size(84.dp))
+                Spacer(Modifier.width(16.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(tr("Wochenziel", "Weekly goal"), style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (pause != null) {
+                        // Pause-Modus: statt „0 von 3“ beruhigen – die Serie ist sicher
+                        Text(tr("⏸ Pause", "⏸ On a break"), style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            if (streak > 0) "🔥 " + plural(streak, tr("Woche", "week"), tr("Wochen", "weeks")).let { tr("Deine Serie von $it ist sicher", "Your streak of $it is safe") }
+                            else tr("Erhol dich gut!", "Rest well!"),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Text(pauseSince(pause), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        TextButton(onClick = { store.endPause() }, contentPadding = PaddingValues(horizontal = 0.dp)) {
+                            Text(tr("Weiter trainieren", "Back to training"))
+                        }
+                    } else {
+                    Text(
+                        // Ziel erreicht/übertroffen → nicht „5 von 3“, sondern „5 Trainings ✓“ (Ziel steht darunter)
+                        if (weekSessions.size >= goal) plural(weekSessions.size, tr("Training", "workout"), tr("Trainings", "workouts")) + " ✓"
+                        else tr("${weekSessions.size} von $goal Trainings", "${weekSessions.size} of $goal workouts"),
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                    Text(
+                        if (streak > 0) "🔥 " + plural(streak, tr("Woche", "week"), tr("Wochen", "weeks")).let { tr("$it in Folge", "$it in a row") } + (if (jokerRecent) tr(" · 🃏 Joker hat sie gerettet", " · 🃏 saved by a joker") else "") else tr("Starte deine Serie!", "Start your streak!"),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    // Trainingsblock (Cycle.kt)
+                    cycleLine(store)?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary) }
+                    // „tippen zum Ändern“ nur, bis das Ziel einmal geöffnet wurde (Hints)
+                    val hint = Hints.show(Hints.WEEK_GOAL)
+                    if (hint || weekSessions.size >= goal) Text(
+                        if (weekSessions.size >= goal) tr("Ziel $goal/Woche", "Goal $goal/week") + (if (hint) tr(" · tippen zum Ändern", " · tap to change") else "")
+                        else tr("Tippen, um das Ziel zu ändern", "Tap to change goal"),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+            // Kennzahlen dieser Woche (früher eigene Kachel „Diese Woche“)
+            HorizontalDivider(Modifier.padding(horizontal = 20.dp), color = MaterialTheme.colorScheme.outlineVariant)
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp)) {
+                val kcal = weekStats.mapNotNull { it.kcal }.sum()
+                WeekStat(tr("Sätze", "Sets"), weekStats.sumOf { it.sets }.toString(), Modifier.weight(1f))
+                WeekStat(tr("Volumen", "Volume"), "${fmtVol(weekStats.sumOf { it.volume })}", Modifier.weight(1f))
+                WeekStat("🔥 kcal", if (kcal > 0) "~${fmtKcal(kcal)}" else "–", Modifier.weight(1f))
+            }
+        }
+    }
 
-        // Wochenziel + Serie
-        item {
+    // Erholungs-Check (Recovery.kt, nur mit Health Connect und Daten von heute)
+    if (Recovery.rating() != null) cards[HomeCardId.RECOVERY] = { RecoveryCard() }
+
+    // Weiter mit … (Schnellstart)
+    cards[HomeCardId.QUICK_START] = {
+        if (nextWorkout != null) {
             Card(
                 Modifier
                     .fillMaxWidth()
                     .clip(MaterialTheme.shapes.medium)
-                    .clickable { editGoal = true; Hints.used(Hints.WEEK_GOAL) }
+                    .clickable { onOpenWorkout(nextWorkout.id) },
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
             ) {
-                Row(Modifier.padding(start = 20.dp, top = 20.dp, end = 20.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    PercentRing((weekSessions.size.toFloat() / goal).coerceAtMost(1f), Modifier.size(84.dp))
-                    Spacer(Modifier.width(16.dp))
+                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(tr("Wochenziel", "Weekly goal"), style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        if (pause != null) {
-                            // Pause-Modus: statt „0 von 3“ beruhigen – die Serie ist sicher
-                            Text(tr("⏸ Pause", "⏸ On a break"), style = MaterialTheme.typography.titleLarge)
-                            Text(
-                                if (streak > 0) "🔥 " + plural(streak, tr("Woche", "week"), tr("Wochen", "weeks")).let { tr("Deine Serie von $it ist sicher", "Your streak of $it is safe") }
-                                else tr("Erhol dich gut!", "Rest well!"),
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                            Text(pauseSince(pause), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            TextButton(onClick = { store.endPause() }, contentPadding = PaddingValues(horizontal = 0.dp)) {
-                                Text(tr("Weiter trainieren", "Back to training"))
-                            }
-                        } else {
+                        Text(nextTitle, style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer)
+                        Text(nextWorkout.name, style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer)
+                        val last = store.sessionsFor(nextWorkout.id).firstOrNull()
                         Text(
-                            // Ziel erreicht/übertroffen → nicht „5 von 3“, sondern „5 Trainings ✓“ (Ziel steht darunter)
-                            if (weekSessions.size >= goal) plural(weekSessions.size, tr("Training", "workout"), tr("Trainings", "workouts")) + " ✓"
-                            else tr("${weekSessions.size} von $goal Trainings", "${weekSessions.size} of $goal workouts"),
-                            style = MaterialTheme.typography.titleLarge
+                            plural(nextWorkout.exercises.size, tr("Übung", "exercise"), tr("Übungen", "exercises")) +
+                                (last?.let { tr(" · zuletzt ", " · last ") + fmtDate(it.start) } ?: ""),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
-                        Text(
-                            if (streak > 0) "🔥 " + plural(streak, tr("Woche", "week"), tr("Wochen", "weeks")).let { tr("$it in Folge", "$it in a row") } + (if (jokerRecent) tr(" · 🃏 Joker hat sie gerettet", " · 🃏 saved by a joker") else "") else tr("Starte deine Serie!", "Start your streak!"),
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                        // Trainingsblock (Cycle.kt)
-                        cycleLine(store)?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary) }
-                        // „tippen zum Ändern“ nur, bis das Ziel einmal geöffnet wurde (Hints)
-                        val hint = Hints.show(Hints.WEEK_GOAL)
-                        if (hint || weekSessions.size >= goal) Text(
-                            if (weekSessions.size >= goal) tr("Ziel $goal/Woche", "Goal $goal/week") + (if (hint) tr(" · tippen zum Ändern", " · tap to change") else "")
-                            else tr("Tippen, um das Ziel zu ändern", "Tap to change goal"),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        // Vorfreude statt Pflicht: Vorschlag fürs heutige Training (Morning.kt)
+                        anticipation(store, nextWorkout, today = pick == null || dueToday(store)?.id == nextWorkout.id)?.let {
+                            Text("💡 $it", style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.padding(top = 4.dp))
                         }
                     }
-                }
-                // Kennzahlen dieser Woche (früher eigene Kachel „Diese Woche“)
-                HorizontalDivider(Modifier.padding(horizontal = 20.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp)) {
-                    val kcal = weekStats.mapNotNull { it.kcal }.sum()
-                    WeekStat(tr("Sätze", "Sets"), weekStats.sumOf { it.sets }.toString(), Modifier.weight(1f))
-                    WeekStat(tr("Volumen", "Volume"), "${fmtVol(weekStats.sumOf { it.volume })}", Modifier.weight(1f))
-                    WeekStat("🔥 kcal", if (kcal > 0) "~${fmtKcal(kcal)}" else "–", Modifier.weight(1f))
-                }
-            }
-        }
-
-        // Erholungs-Check (Recovery.kt, nur mit Health Connect und Daten von heute)
-        if (Recovery.rating() != null) item { RecoveryCard() }
-
-        // Weiter mit … (Schnellstart)
-        if (nextWorkout != null) {
-            item {
-                Card(
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(MaterialTheme.shapes.medium)
-                        .clickable { onOpenWorkout(nextWorkout.id) },
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-                ) {
-                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(nextTitle, style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer)
-                            Text(nextWorkout.name, style = MaterialTheme.typography.titleLarge,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer)
-                            val last = store.sessionsFor(nextWorkout.id).firstOrNull()
-                            Text(
-                                plural(nextWorkout.exercises.size, tr("Übung", "exercise"), tr("Übungen", "exercises")) +
-                                    (last?.let { tr(" · zuletzt ", " · last ") + fmtDate(it.start) } ?: ""),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                            // Vorfreude statt Pflicht: Vorschlag fürs heutige Training (Morning.kt)
-                            anticipation(store, nextWorkout, today = pick == null || dueToday(store)?.id == nextWorkout.id)?.let {
-                                Text("💡 $it", style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.padding(top = 4.dp))
-                            }
-                        }
-                        if (nextWorkout.exercises.isNotEmpty()) {
-                            FilledIconButton(onClick = { onStartWorkout(nextWorkout.id) }, modifier = Modifier.size(56.dp)) {
-                                AppIcon(Ico.PLAY)
-                            }
+                    if (nextWorkout.exercises.isNotEmpty()) {
+                        FilledIconButton(onClick = { onStartWorkout(nextWorkout.id) }, modifier = Modifier.size(56.dp)) {
+                            AppIcon(Ico.PLAY)
                         }
                     }
                 }
             }
         } else {
-            item {
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp)) {
-                        Text(tr("Willkommen! 👋", "Welcome! 👋"), style = MaterialTheme.typography.titleLarge)
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            tr("So geht's: 1. Workout aus einer Vorlage anlegen · 2. Training starten · 3. Sätze eintragen.", "How it works: 1. Create a workout from a template · 2. Start training · 3. Log your sets."),
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        Button(onClick = onNewWorkout) { Text(tr("Vorlage wählen", "Choose a template")) }
-                    }
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp)) {
+                    Text(tr("Willkommen! 👋", "Welcome! 👋"), style = MaterialTheme.typography.titleLarge)
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        tr("So geht's: 1. Workout aus einer Vorlage anlegen · 2. Training starten · 3. Sätze eintragen.", "How it works: 1. Create a workout from a template · 2. Start training · 3. Log your sets."),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Button(onClick = onNewWorkout) { Text(tr("Vorlage wählen", "Choose a template")) }
                 }
             }
         }
+    }
 
-        // Ernährung heute (NutritionScreens.kt) – nur, wenn sie genutzt wird (Ziel gesetzt oder schon etwas eingetragen)
-        if (!store.nutritionGoal.isEmpty || store.foodLog.isNotEmpty()) item { HomeNutritionCard(store, onNutrition) }
+    // Ernährung heute (NutritionScreens.kt) – nur, wenn sie genutzt wird (Ziel gesetzt oder schon etwas eingetragen)
+    if (!store.nutritionGoal.isEmpty || store.foodLog.isNotEmpty()) cards[HomeCardId.NUTRITION] = { HomeNutritionCard(store, onNutrition) }
 
-        // Level (Levels.kt) mit Abzeichen-Zeile (Badges.kt) – unter dem Schnellstart, damit der ohne Scrollen sichtbar ist
-        item { LevelCard(store) }
+    // Level (Levels.kt) mit Abzeichen-Zeile (Badges.kt) – unter dem Schnellstart, damit der ohne Scrollen sichtbar ist
+    cards[HomeCardId.LEVEL] = { LevelCard(store) }
 
-        // Langfristige Ziele (Goals.kt) mit den nächsten Meilensteinen (Milestones.kt)
-        item { GoalsCard(store) }
+    // Langfristige Ziele (Goals.kt) mit den nächsten Meilensteinen (Milestones.kt)
+    cards[HomeCardId.GOALS] = { GoalsCard(store) }
 
-        // Rückblick: letzte Woche bzw. letzter Monat im Vergleich (Review.kt)
-        if (store.sets.isNotEmpty()) item { ReviewCard(store, onOpenExercise) }
+    // Rückblick: letzte Woche bzw. letzter Monat im Vergleich (Review.kt)
+    if (store.sets.isNotEmpty()) cards[HomeCardId.REVIEW] = { ReviewCard(store, onOpenExercise) }
 
-        // Muskel-Heatmap (Meerschweinchen), darunter aufklappbar „Sätze pro Muskelgruppe“
-        if (store.sets.isNotEmpty()) item { MuscleHeatCard(store, period, onPeriod = { period = it }) }
+    // Muskel-Heatmap (Meerschweinchen), darunter aufklappbar „Sätze pro Muskelgruppe“
+    if (store.sets.isNotEmpty()) cards[HomeCardId.MUSCLES] = { MuscleHeatCard(store, period, onPeriod = { period = it }) }
 
-        // Verlauf: Volumen bzw. kcal pro Woche (8 Wochen) in einer Karte mit Umschalter
-        val volumes = weeklyVolumes(store, 8)
-        val kcalWeeks = weeklyKcal(store, 8)?.takeIf { w -> w.any { it.second > 0 } }
-        if (volumes.any { it.second > 0 } || kcalWeeks != null) item { TrendCard(volumes, kcalWeeks) }
+    // Verlauf: Volumen bzw. kcal pro Woche (8 Wochen) in einer Karte mit Umschalter
+    val volumes = weeklyVolumes(store, 8)
+    val kcalWeeks = weeklyKcal(store, 8)?.takeIf { w -> w.any { it.second > 0 } }
+    if (volumes.any { it.second > 0 } || kcalWeeks != null) cards[HomeCardId.TREND] = { TrendCard(volumes, kcalWeeks) }
 
-        // Neueste Rekorde (kompakt in einer Karte)
-        val records = recordEvents(store).take(10)
-        if (records.isNotEmpty()) item { RecordsCard(store, records) }
+    // Neueste Rekorde (kompakt in einer Karte)
+    val records = recordEvents(store).take(10)
+    if (records.isNotEmpty()) cards[HomeCardId.RECORDS] = { RecordsCard(store, records) }
+
+    LazyColumn(
+        modifier = modifier,
+        contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        val shown = orderedHomeCards(store.homeCards).mapNotNull { id -> cards[id]?.let { id to it } }
+        items(shown, key = { it.first.key }) { it.second() }
     }
 
     if (editGoal) {

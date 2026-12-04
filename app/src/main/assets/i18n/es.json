@@ -3572,5 +3572,11 @@
  "Prozent": "Porcentaje",
  "Noch kein 1RM – die Vorgabe erscheint nach dem ersten Satz mit Gewicht.": "Aún no hay 1RM: la indicación aparece tras tu primera serie con peso.",
  "1RM (beste Sätze der letzten 90 Tage) ≈ {0} → {1} % ≈ {2}": "1RM (mejores series de los últimos 90 días) ≈ {0} → {1} % ≈ {2}",
- "Im Kalender hat jeder Trainingstag einen Ring: grün = 100 % der Ziel-Sätze, orange ≥ 50 %, rot < 50 %. Hat eine Übung ein Wdh.-Schema, zählt jeder Satz anteilig nach Wiederholungen (6 von 8 Wdh. = ¾ Satz). Tag antippen zeigt die Trainingseinheiten, darunter die Monatsübersicht mit Trainingseinheiten und Kalorien.": "En el calendario cada día de entrenamiento tiene un anillo: verde = 100 % de las series objetivo, naranja ≥ 50 %, rojo < 50 %. Si un ejercicio tiene un esquema de repeticiones, cada serie cuenta en proporción a sus repeticiones (6 de 8 = ¾ de serie). Al tocar un día ves los entrenamientos, y debajo el resumen del mes con entrenamientos y calorías."
+ "Im Kalender hat jeder Trainingstag einen Ring: grün = 100 % der Ziel-Sätze, orange ≥ 50 %, rot < 50 %. Hat eine Übung ein Wdh.-Schema, zählt jeder Satz anteilig nach Wiederholungen (6 von 8 Wdh. = ¾ Satz). Tag antippen zeigt die Trainingseinheiten, darunter die Monatsübersicht mit Trainingseinheiten und Kalorien.": "En el calendario cada día de entrenamiento tiene un anillo: verde = 100 % de las series objetivo, naranja ≥ 50 %, rojo < 50 %. Si un ejercicio tiene un esquema de repeticiones, cada serie cuenta en proporción a sus repeticiones (6 de 8 = ¾ de serie). Al tocar un día ves los entrenamientos, y debajo el resumen del mes con entrenamientos y calorías.",
+ "Erholung": "Recuperación",
+ "Schnellstart": "Inicio rápido",
+ "Ernährung": "Nutrición",
+ "Level & Abzeichen": "Nivel & insignias",
+ "Ziele & Meilensteine": "Objetivos & hitos",
+ "Muskel-Heatmap": "Mapa de calor muscular"
 }

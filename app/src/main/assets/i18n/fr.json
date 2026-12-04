@@ -3572,5 +3572,11 @@
  "Prozent": "Pourcentage",
  "Noch kein 1RM – die Vorgabe erscheint nach dem ersten Satz mit Gewicht.": "Pas encore de 1RM – la consigne apparaît après ta première série avec du poids.",
  "1RM (beste Sätze der letzten 90 Tage) ≈ {0} → {1} % ≈ {2}": "1RM (meilleures séries des 90 derniers jours) ≈ {0} → {1} % ≈ {2}",
- "Im Kalender hat jeder Trainingstag einen Ring: grün = 100 % der Ziel-Sätze, orange ≥ 50 %, rot < 50 %. Hat eine Übung ein Wdh.-Schema, zählt jeder Satz anteilig nach Wiederholungen (6 von 8 Wdh. = ¾ Satz). Tag antippen zeigt die Trainingseinheiten, darunter die Monatsübersicht mit Trainingseinheiten und Kalorien.": "Dans le calendrier, chaque jour d'entraînement a un anneau : vert = 100 % des séries cibles, orange ≥ 50 %, rouge < 50 %. Si un exercice a un schéma de répétitions, chaque série compte au prorata de ses répétitions (6 sur 8 = ¾ de série). Touche un jour pour voir ses séances ; en dessous, le récapitulatif du mois avec séances et calories."
+ "Im Kalender hat jeder Trainingstag einen Ring: grün = 100 % der Ziel-Sätze, orange ≥ 50 %, rot < 50 %. Hat eine Übung ein Wdh.-Schema, zählt jeder Satz anteilig nach Wiederholungen (6 von 8 Wdh. = ¾ Satz). Tag antippen zeigt die Trainingseinheiten, darunter die Monatsübersicht mit Trainingseinheiten und Kalorien.": "Dans le calendrier, chaque jour d'entraînement a un anneau : vert = 100 % des séries cibles, orange ≥ 50 %, rouge < 50 %. Si un exercice a un schéma de répétitions, chaque série compte au prorata de ses répétitions (6 sur 8 = ¾ de série). Touche un jour pour voir ses séances ; en dessous, le récapitulatif du mois avec séances et calories.",
+ "Erholung": "Récupération",
+ "Schnellstart": "Démarrage rapide",
+ "Ernährung": "Nutrition",
+ "Level & Abzeichen": "Niveau & badges",
+ "Ziele & Meilensteine": "Objectifs & étapes",
+ "Muskel-Heatmap": "Carte thermique des muscles"
 }

@@ -3572,5 +3572,11 @@
  "Prozent": "Yüzde",
  "Noch kein 1RM – die Vorgabe erscheint nach dem ersten Satz mit Gewicht.": "Henüz 1RM yok – hedef, ağırlıklı ilk setinden sonra görünür.",
  "1RM (beste Sätze der letzten 90 Tage) ≈ {0} → {1} % ≈ {2}": "1RM (son 90 günün en iyi setleri) ≈ {0} → {1} % ≈ {2}",
- "Im Kalender hat jeder Trainingstag einen Ring: grün = 100 % der Ziel-Sätze, orange ≥ 50 %, rot < 50 %. Hat eine Übung ein Wdh.-Schema, zählt jeder Satz anteilig nach Wiederholungen (6 von 8 Wdh. = ¾ Satz). Tag antippen zeigt die Trainingseinheiten, darunter die Monatsübersicht mit Trainingseinheiten und Kalorien.": "Takvimde her antrenman gününün bir halkası var: yeşil = hedef setlerin 100 %'ı, turuncu ≥ 50 %, kırmızı < 50 %. Bir egzersizin tekrar şeması varsa her set tekrarlarına göre orantılı sayılır (8 tekrardan 6'sı = ¾ set). Bir güne dokununca antrenmanlar, altında da antrenmanlar ve kalorilerle aylık özet görünür."
+ "Im Kalender hat jeder Trainingstag einen Ring: grün = 100 % der Ziel-Sätze, orange ≥ 50 %, rot < 50 %. Hat eine Übung ein Wdh.-Schema, zählt jeder Satz anteilig nach Wiederholungen (6 von 8 Wdh. = ¾ Satz). Tag antippen zeigt die Trainingseinheiten, darunter die Monatsübersicht mit Trainingseinheiten und Kalorien.": "Takvimde her antrenman gününün bir halkası var: yeşil = hedef setlerin 100 %'ı, turuncu ≥ 50 %, kırmızı < 50 %. Bir egzersizin tekrar şeması varsa her set tekrarlarına göre orantılı sayılır (8 tekrardan 6'sı = ¾ set). Bir güne dokununca antrenmanlar, altında da antrenmanlar ve kalorilerle aylık özet görünür.",
+ "Erholung": "Toparlanma",
+ "Schnellstart": "Hızlı başlangıç",
+ "Ernährung": "Beslenme",
+ "Level & Abzeichen": "Seviye & rozetler",
+ "Ziele & Meilensteine": "Hedefler & kilometre taşları",
+ "Muskel-Heatmap": "Kas ısı haritası"
 }
