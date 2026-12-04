@@ -47,8 +47,27 @@ data class PeriodSummary(
     /** null = kein Training mit bekanntem Körpergewicht */
     val kcal: Int?,
     /** Ø-Pause zwischen Sätzen in ms (Roadmap 34), null unter MIN_RESTS_PERIOD Pausen */
-    val avgRest: Long? = null
+    val avgRest: Long? = null,
+    /** Ø Ruhetage zwischen Trainingstagen (Roadmap 37), null unter MIN_REST_DAY_GAPS Abständen */
+    val restDays: Double? = null
 )
+
+/** Ø Ruhetage erst ab so vielen Abständen (= 3 Trainingstage) */
+const val MIN_REST_DAY_GAPS = 2
+
+/** Mitternacht des Tages (Ortszeit) – für Tagesabstände unabhängig von der Uhrzeit */
+private fun midnight(t: Long): Long = nowCal().apply {
+    timeInMillis = t; set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+}.timeInMillis
+
+/** Ø Ruhetage zwischen aufeinanderfolgenden Trainingstagen (Mo + Mi = 1 Ruhetag); null bei zu wenigen Tagen */
+fun avgRestDays(starts: List<Long>): Double? {
+    val days = starts.map { midnight(it) }.distinct().sorted()
+    if (days.size < MIN_REST_DAY_GAPS + 1) return null
+    // round statt Ganzzahl-Division: Zeitumstellung macht einen Tag 23 bzw. 25 Stunden lang
+    val gaps = days.zipWithNext { a, b -> Math.round((b - a) / 86_400_000.0) - 1 }
+    return gaps.average()
+}
 
 fun periodSummary(store: GymStore, start: Long, end: Long): PeriodSummary {
     val list = allSessions(store).filter { it.start in start until end }
@@ -60,7 +79,8 @@ fun periodSummary(store: GymStore, start: Long, end: Long): PeriodSummary {
         volume = stats.sumOf { it.volume },
         duration = list.filter { it.id >= 0 }.sumOf { (it.end - it.start).coerceAtLeast(0) },
         kcal = stats.mapNotNull { it.kcal }.takeIf { it.isNotEmpty() }?.sum(),
-        avgRest = avgRest(stats.flatMap { it.rests }, MIN_RESTS_PERIOD)
+        avgRest = avgRest(stats.flatMap { it.rests }, MIN_RESTS_PERIOD),
+        restDays = avgRestDays(list.map { it.start })
     )
 }
 
@@ -285,6 +305,12 @@ fun ReviewCard(store: GymStore, onOpenExercise: (String) -> Unit = {}) {
                     ReviewLine("⏱️", tr("Ø Pause $rest zwischen Sätzen", "Avg rest $rest between sets") +
                         if (store.restSeconds > 0) fmtDuration(store.restSeconds * 1000L).let { tr(" · eingestellt $it", " · set to $it") } else "")
                 }
+                // Ø Ruhetage zwischen Trainings (Roadmap 37), neutral – mehr Ruhe ist nicht schlechter
+                r.now.restDays?.let { d ->
+                    val days = fmtW(Math.round(d * 10) / 10.0)
+                    ReviewLine("🛌", tr("Ø $days Ruhetage zwischen Trainings", "Avg $days rest days between workouts") +
+                        (r.before.restDays?.let { b -> fmtW(Math.round(b * 10) / 10.0).let { tr(" · davor Ø $it", " · before avg $it") } } ?: ""))
+                }
                 if (r.topMuscles.isNotEmpty()) ReviewLine("💪", tr("Am meisten: ", "Most: ") + r.topMuscles.joinToString(", ") { muscleLabel(it) })
                 if (r.neglected.isNotEmpty()) ReviewLine("💤", tr("Kaum trainiert: ", "Barely trained: ") + r.neglected.joinToString(", ") { muscleLabel(it) })
             }
@@ -323,6 +349,12 @@ fun ReviewCard(store: GymStore, onOpenExercise: (String) -> Unit = {}) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Text(tr("Über dich", "About you"), style = MaterialTheme.typography.titleSmall)
                 me.forEach { (icon, text) -> ReviewLine(icon, text) }
+                // Trainings-Zeitfenster als Balken (Roadmap 37)
+                trainingTimes(store)?.let { times ->
+                    Text(tr("Wann du trainierst (90 Tage)", "When you train (90 days)"), style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+                    HorizontalBars(times) { it.toInt().toString() }
+                }
             }
             // Jahresrückblick (Wrapped.kt)
             YearReviewButton(store)
@@ -369,11 +401,11 @@ fun identityLines(store: GymStore, now: Long = nowMs()): List<Pair<String, Strin
     // Typische Trainingszeit + Lieblings-Wochentag
     val starts = sessions.filter { it.start >= since }.map { it.start }
     if (starts.size >= 3) {
-        fun bucket(t: Long) = when (nowCal().apply { timeInMillis = t }.get(Calendar.HOUR_OF_DAY)) {
-            in 0..10 -> tr("morgens", "in the morning")
-            in 11..14 -> tr("mittags", "around midday")
-            in 15..17 -> tr("nachmittags", "in the afternoon")
-            in 18..20 -> tr("abends", "in the evening")
+        fun bucket(t: Long) = when (timeSlot(t)) {
+            0 -> tr("morgens", "in the morning")
+            1 -> tr("mittags", "around midday")
+            2 -> tr("nachmittags", "in the afternoon")
+            3 -> tr("abends", "in the evening")
             else -> tr("spätabends", "late at night")
         }
         val time = starts.groupingBy { bucket(it) }.eachCount().maxBy { it.value }.key
@@ -388,4 +420,26 @@ fun identityLines(store: GymStore, now: Long = nowMs()): List<Pair<String, Strin
             out += "💪" to tr("Deine Stärke: ${g.label}", "Your strength: ${g.label}")
         }
     return out
+}
+
+// ---------- Trainings-Zeitfenster (Roadmap 37) ----------
+
+/** Tageszeit eines Trainingsbeginns: 0 morgens (bis 10 Uhr) · 1 mittags (11–14) · 2 nachmittags (15–17) · 3 abends (18–20) · 4 spätabends */
+fun timeSlot(t: Long): Int = when (nowCal().apply { timeInMillis = t }.get(Calendar.HOUR_OF_DAY)) {
+    in 0..10 -> 0
+    in 11..14 -> 1
+    in 15..17 -> 2
+    in 18..20 -> 3
+    else -> 4
+}
+
+/** Trainings der letzten 90 Tage je Tageszeit (alle 5, auch leere), null unter 3 Trainings – wie die Zeile in „Über dich“ */
+fun trainingTimes(store: GymStore, now: Long = nowMs()): List<Pair<String, Double>>? {
+    val since = now - 90L * 86_400_000
+    val starts = allSessions(store).filter { it.start >= since }.map { it.start }
+    if (starts.size < 3) return null
+    val counts = IntArray(5).also { c -> starts.forEach { c[timeSlot(it)]++ } }
+    val labels = listOf(tr("🌅 Morgens", "🌅 Morning"), tr("☀️ Mittags", "☀️ Midday"), tr("🌤 Nachmittags", "🌤 Afternoon"),
+        tr("🌆 Abends", "🌆 Evening"), tr("🌙 Spätabends", "🌙 Late"))
+    return labels.mapIndexed { i, l -> l to counts[i].toDouble() }
 }

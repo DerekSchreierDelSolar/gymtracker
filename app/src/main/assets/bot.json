@@ -451,6 +451,11 @@
       "keys": ["bmi", "ffmi", "body mass index", "fettfreie masse", "muskelmasse index", "imc", "vki", "fat free mass"],
       "a": ["📏 Im Tab „Körper“ steht unter dem aktuellen Gewicht neben „seit Beginn“ auch die Änderung zur vorherigen Messung (ab 3 Werten), ebenso bei den Körpermaßen. Darunter: BMI (braucht deine Größe unter Einstellungen → Profil) und FFMI = fettfreie Masse im Verhältnis zur Größe (braucht zusätzlich einen Körperfett-Wert der letzten 30 Tage). ⓘ erklärt beides mit grober Einordnung – der BMI unterscheidet nicht zwischen Muskeln und Fett.",
             "📏 In the \"Body\" tab, below your current weight you see the change since the start and since the previous entry (from 3 values on), and the same for body measurements. Below that: BMI (needs your height under Settings → Profile) and FFMI = fat-free mass relative to height (also needs a body fat value from the last 30 days). ⓘ explains both with a rough guide – BMI doesn't distinguish muscle from fat."]
+    },
+    {
+      "keys": ["ruhetage", "ruhetag", "tage pause zwischen trainings", "tageszeit", "wann trainiere ich", "rest days", "time of day", "jours de repos", "giorni di riposo", "dias de descanso", "dinlenme gunu"],
+      "a": ["🛌 Im Rückblick (Startseite) zeigt die Zeile „Ø … Ruhetage zwischen Trainings“, wie viele Tage im Schnitt zwischen zwei Trainingstagen liegen (Mo + Mi = 1 Ruhetag), ab 3 Trainingstagen im Zeitraum, dazu der Wert davor. Unter „Über dich“ zeigt ein Balkendiagramm, zu welcher Tageszeit du in den letzten 90 Tagen trainiert hast (morgens bis 10 Uhr, mittags bis 14, nachmittags bis 17, abends bis 20, danach spätabends).",
+            "🛌 In the review (home screen), the line \"Avg … rest days between workouts\" shows how many days on average lie between two training days (Mon + Wed = 1 rest day), from 3 training days in the period, plus the value before. Under \"About you\", a bar chart shows what time of day you trained in the last 90 days (morning until 10, midday until 14, afternoon until 17, evening until 20, then late)."]
     }
   ],
   "targets": {

@@ -3,7 +3,7 @@
 
 import { nowMs } from './core.js';
 import { fmtVol, appLocale, tr, exName, fmtW, fmtVolume, fmtKcal, fmtDate, plural, startOfWeek, addDays, isWork, isTop, isCardio, isTimed, groupLabel, dayKey, fmtDuration } from './core.js';
-import { h, chip } from './ui.js';
+import { h, chip, horizontalBars } from './ui.js';
 import { allSessions, sessionStats, recordEvents, weekdayOf, weekdayPlural, avgRest, MIN_RESTS_PERIOD } from './stats.js';
 import { regionScore, muscleScoreOf, relativeLoad, muscleLabel } from './bodymap.js';
 import { MUSCLES } from './body-data.js';
@@ -24,6 +24,19 @@ export function reviewStart(period, back, now = nowMs()) {
   return new Date(d.getFullYear(), d.getMonth() - back, 1).getTime();
 }
 
+// ---------- Ø Ruhetage (Roadmap 37, wie avgRestDays in Review.kt) ----------
+/** Ø Ruhetage erst ab so vielen Abständen (= 3 Trainingstage) */
+export const MIN_REST_DAY_GAPS = 2;
+const midnight = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+/** Ø Ruhetage zwischen aufeinanderfolgenden Trainingstagen (Mo + Mi = 1 Ruhetag); null bei zu wenigen Tagen */
+export function avgRestDays(starts) {
+  const days = [...new Set(starts.map(midnight))].sort((a, b) => a - b);
+  if (days.length < MIN_REST_DAY_GAPS + 1) return null;
+  // round: Zeitumstellung macht einen Tag 23 bzw. 25 Stunden lang
+  const gaps = days.slice(1).map((d, i) => Math.round((d - days[i]) / 86400000) - 1);
+  return gaps.reduce((a, g) => a + g, 0) / gaps.length;
+}
+
 function periodSummary(store, start, end) {
   const list = allSessions(store).filter(t => t.start >= start && t.start < end);
   const stats = list.map(t => sessionStats(store, t));
@@ -38,6 +51,7 @@ function periodSummary(store, start, end) {
     duration: list.filter(t => t.id >= 0).reduce((a, t) => a + Math.max(0, t.end - t.start), 0),
     kcal: kcal.length ? kcal.reduce((a, k) => a + k, 0) : null,
     avgRest: avgRest(stats.flatMap(s => s.rests), MIN_RESTS_PERIOD), // Roadmap 34
+    restDays: avgRestDays(list.map(t => t.start)), // Roadmap 37
   };
 }
 
@@ -186,6 +200,10 @@ export function reviewCard() {
       // tatsächliche Ø-Pause (Roadmap 34), neutral neben der eingestellten – lange Pausen sind für Kraft richtig
       r.now.avgRest != null ? h('p', { class: 'review-line' }, h('span', null, '⏱️'), (rest => tr(`Ø Pause ${rest} zwischen Sätzen`, `Avg rest ${rest} between sets`))(fmtDuration(r.now.avgRest)) +
         (store.restSeconds > 0 ? (s => tr(` · eingestellt ${s}`, ` · set to ${s}`))(fmtDuration(store.restSeconds * 1000)) : '')) : null,
+      // Ø Ruhetage zwischen Trainings (Roadmap 37), neutral – mehr Ruhe ist nicht schlechter
+      r.now.restDays != null ? h('p', { class: 'review-line' }, h('span', null, '🛌'),
+        (days => tr(`Ø ${days} Ruhetage zwischen Trainings`, `Avg ${days} rest days between workouts`))(fmtW(Math.round(r.now.restDays * 10) / 10)) +
+        (r.before.restDays != null ? (b => tr(` · davor Ø ${b}`, ` · before avg ${b}`))(fmtW(Math.round(r.before.restDays * 10) / 10)) : '')) : null,
       r.topMuscles.length ? h('p', { class: 'review-line' }, h('span', null, '💪'), tr('Am meisten: ', 'Most: ') + r.topMuscles.map(muscleLabel).join(', ')) : null,
       r.neglected.length ? h('p', { class: 'review-line' }, h('span', null, '💤'), tr('Kaum trainiert: ', 'Barely trained: ') + r.neglected.map(muscleLabel).join(', ')) : null,
     ],
@@ -196,7 +214,10 @@ export function reviewCard() {
     // „Über dich“ und „Dein Jahr“ auch ohne Training im gewählten Zeitraum (z. B. Pause über die Feiertage → 1. Januar)
     // Über dich (Schritt 10): unabhängig vom Zeitraum
     (me => (me.length ? [h('hr'), h('b', { class: 'small-title' }, tr('Über dich', 'About you')),
-      me.map(([icon, text]) => h('p', { class: 'review-line' }, h('span', null, icon), text))] : null))(identityLines()),
+      me.map(([icon, text]) => h('p', { class: 'review-line' }, h('span', null, icon), text)),
+      // Trainings-Zeitfenster als Balken (Roadmap 37)
+      (times => (times ? [h('small', { class: 'muted block' }, tr('Wann du trainierst (90 Tage)', 'When you train (90 days)')),
+        horizontalBars(times, v => String(v))] : null))(trainingTimes())] : null))(identityLines()),
     // Jahresrückblick (wrapped.js)
     yearReviewButton());
 }
@@ -259,9 +280,8 @@ export function identityLines(now = nowMs()) {
   // Typische Trainingszeit + Lieblings-Wochentag
   const starts = sessions.filter(t => t.start >= since).map(t => t.start);
   if (starts.length >= 3) {
-    const bucket = t => { const hr = new Date(t).getHours();
-      return hr <= 10 ? tr('morgens', 'in the morning') : hr <= 14 ? tr('mittags', 'around midday') : hr <= 17 ? tr('nachmittags', 'in the afternoon')
-        : hr <= 20 ? tr('abends', 'in the evening') : tr('spätabends', 'late at night'); };
+    const bucket = t => [tr('morgens', 'in the morning'), tr('mittags', 'around midday'), tr('nachmittags', 'in the afternoon'),
+      tr('abends', 'in the evening'), tr('spätabends', 'late at night')][timeSlot(t)];
     const time = top(starts, bucket)[0][0];
     const [day, n] = top(starts, weekdayOf)[0];
     const dayText = n * 10 >= starts.length * 3 ? tr(`, am liebsten ${weekdayPlural(day)}`, `, mostly on ${weekdayPlural(day)}`) : '';
@@ -271,4 +291,22 @@ export function identityLines(now = nowMs()) {
   const g = top(recent.filter(s => !['CARDIO', 'SONSTIGE'].includes(store.groupOf(s.exercise))), s => store.groupOf(s.exercise))[0];
   if (g && g[1] >= 5) out.push(['💪', tr(`Deine Stärke: ${groupLabel(g[0])}`, `Your strength: ${groupLabel(g[0])}`)]);
   return out;
+}
+
+// ---------- Trainings-Zeitfenster (Roadmap 37, wie timeSlot/trainingTimes in Review.kt) ----------
+/** 0 morgens (bis 10 Uhr) · 1 mittags (11–14) · 2 nachmittags (15–17) · 3 abends (18–20) · 4 spätabends */
+export function timeSlot(t) {
+  const hr = new Date(t).getHours();
+  return hr <= 10 ? 0 : hr <= 14 ? 1 : hr <= 17 ? 2 : hr <= 20 ? 3 : 4;
+}
+
+/** [[Label, Anzahl], …] der letzten 90 Tage je Tageszeit (alle 5), null unter 3 Trainings */
+export function trainingTimes(now = nowMs()) {
+  const since = now - 90 * 86400000;
+  const starts = allSessions(store).filter(t => t.start >= since).map(t => t.start);
+  if (starts.length < 3) return null;
+  const counts = [0, 0, 0, 0, 0];
+  for (const s of starts) counts[timeSlot(s)]++;
+  const labels = [tr('🌅 Morgens', '🌅 Morning'), tr('☀️ Mittags', '☀️ Midday'), tr('🌤 Nachmittags', '🌤 Afternoon'), tr('🌆 Abends', '🌆 Evening'), tr('🌙 Spätabends', '🌙 Late')];
+  return labels.map((l, i) => [l, counts[i]]);
 }

@@ -151,7 +151,7 @@ Offene Fragen vor Paket 2: 28 – Übungs-Pause nur im Workout oder auch im frei
     Positiv formulieren („Hier steckt noch Potenzial“), nie als Kritik (Grundsatz oben).
 36. **„Top-Übungen nach Fortschritt“** im Rückblick + Jahresrückblick (Wrapped.kt / wrapped.js): bestes Arbeitsgewicht (bzw. geschätztes 1RM über
     `oneRepMax`) am Ende vs. Anfang des Zeitraums in %, Top 3; Cardio/Zeit über Minuten/Sekunden. Ähnlich zu „größter Sprung“ in `yearReview`.
-37. **Ø Ruhetage zwischen Trainings** (Rückblick, z. B. „Ø 1,8 Tage Pause zwischen Trainings“) + **Trainings-Zeitfenster als Diagramm**
+37. ✅ (04.12.2026, Review.kt; Zeile im Rückblick ab 3 Trainingstagen, neutral mit Wert davor; Balken unter „Über dich“, 90 Tage) **Ø Ruhetage zwischen Trainings** (Rückblick, z. B. „Ø 1,8 Tage Pause zwischen Trainings“) + **Trainings-Zeitfenster als Diagramm**
     (Balken morgens/mittags/nachmittags/abends/spätabends; die Text-Zeile dazu gibt es schon in `identityLines`, Review.kt).
 38. **Muskelverteilung pro Übung in %** (Balken/Torte im Übungs-Info-Reiter, `MuscleSideCard` in ExerciseDetail.kt) aus den Wiki-Stufen
     (`musclesOf(name)`: primary 1 / secondary 0,5 bzw. `regions`). Offen: lohnt sich das neben der Figur? Eher niedrige Priorität.
