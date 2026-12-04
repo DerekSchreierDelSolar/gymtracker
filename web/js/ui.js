@@ -295,3 +295,14 @@ export function hintUsed(key) {
   s.add(key);
   try { localStorage.setItem(HINTS_KEY, JSON.stringify([...s])); } catch { /* privat-Modus: nur für diese Sitzung */ }
 }
+
+// ---------- Ton am Ende der Pause (Roadmap 82, wie RestAlert.kt) ----------
+// Nur Ton an/aus: Vibration gibt es auf dem iPhone nicht (navigator.vibrate läuft wo möglich immer).
+// Standard an, weil das iPhone sonst gar kein Signal gibt. localStorage `gym_rest_sound` (gerätegebunden, nicht im Export).
+const REST_SOUND_KEY = 'gym_rest_sound';
+export function restSoundOn() {
+  try { return localStorage.getItem(REST_SOUND_KEY) !== '0'; } catch { return true; }
+}
+export function setRestSound(on) {
+  try { if (on) localStorage.removeItem(REST_SOUND_KEY); else localStorage.setItem(REST_SOUND_KEY, '0'); } catch { /* privat-Modus */ }
+}

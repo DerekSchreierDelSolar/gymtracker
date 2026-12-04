@@ -39,6 +39,7 @@ class MainActivity : ComponentActivity() {
         Reminder.schedule(applicationContext) // Erinnerung (falls an) nach Update/Neuinstallation sicher planen
         ExerciseImages.load(applicationContext)
         Hints.load(applicationContext)
+        RestAlert.load(applicationContext)
         RestTimer.appVisible = true // Activity kommt gleich in den Vordergrund (sonst kurz eine Trainings-Benachrichtigung)
         openTrainingIfRequested(intent)
         setContent {

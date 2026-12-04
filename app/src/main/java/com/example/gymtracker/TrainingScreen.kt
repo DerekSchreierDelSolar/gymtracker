@@ -864,7 +864,7 @@ fun AlternativesSheet(
 /**
  * Ablauf der Pause – in GymApp, damit er auch weiterläuft, wenn das Training minimiert ist.
  * LaunchedEffect startet bei jeder Änderung von `restEnd` neu (vorherige Coroutine wird abgebrochen):
- * Benachrichtigung mit Countdown, bei 3-2-1 kurz vibrieren, am Ende Doppel-Vibration + „Pause vorbei“.
+ * Benachrichtigung mit Countdown, bei 3-2-1 kurz vibrieren, am Ende Ton/Vibration laut Einstellung (RestAlert.kt) + „Pause vorbei“.
  */
 @Composable
 fun RestTimerEffect(restEnd: Long?, exercise: String, onDone: () -> Unit) {
@@ -875,11 +875,11 @@ fun RestTimerEffect(restEnd: Long?, exercise: String, onDone: () -> Unit) {
         RestTimer.show(context, end, exercise)
         for (s in 3 downTo 1) {
             val wait = end - s * 1000L - nowMs()
-            if (wait >= 0) { delay(wait); tick(context) }
+            if (wait >= 0) { delay(wait); RestAlert.countdownTick(context) }
         }
         delay((end - nowMs()).coerceAtLeast(0))
-        vibrate(context)
-        RestTimer.done(context) // im Hintergrund: „Pause vorbei“
+        if (RestTimer.appVisible) RestAlert.play(context) // Ton/Vibration laut Einstellung (RestAlert.kt)
+        RestTimer.done(context) // im Hintergrund: „Pause vorbei“ (meldet dann selbst)
         currentOnDone()
     }
 }

@@ -231,7 +231,7 @@ Filament/three.js wären große Dependencies. Unsere Figur: `BodyFigure`/`BODY_S
 56. ✅ (04.12.2026: 14 neue Einträge → 32: Casein, Weight-Gainer, HMB, Arginin (aus Citrullin herausgelöst), Taurin, Nitrat/Rote Bete, Natron, Melatonin, Multivitamin, Vitamin C, Glucosamin & Chondroitin, MSM, Testo-Booster und Fatburner als Warn-Einträge (Evidenz 0, Fatburner-Stichwörter von L-Carnitin hierher); EAA bleibt im Eintrag „BCAA / EAA“; Stichwörter auch FR/IT/ES/TR; Texte nicht fachlich geprüft) **Supplement-Wiki erweitern** (`assets/supplements.json`, bisher 18; Aufbau siehe CLAUDE.md `SupplementWiki.kt`): Kollagen, Glucosamin/Chondroitin,
     Casein, Melatonin, Omega-3, Citrullin, MSM, Elektrolyte … – Texte selbst schreiben, `evidence` 0–3 ehrlich setzen, `keys` für Bot/Suche.
     Anabolika/Peptide (dort Rubrik „Apotheke“) bewusst **nicht**. Inhalte gegenlesen lassen.
-57. **Timer-Ton wählbar** (nur Android): Auswahl über `RingtoneManager.ACTION_RINGTONE_PICKER` (Typ Benachrichtigung, ohne Bibliothek), URI in
+57. ✅ (04.12.2026, mit 82 in RestAlert.kt; Android-Tonauswahl `ACTION_RINGTONE_PICKER`, Typ Benachrichtigung) **Timer-Ton wählbar** (nur Android): Auswahl über `RingtoneManager.ACTION_RINGTONE_PICKER` (Typ Benachrichtigung, ohne Bibliothek), URI in
     SharedPreferences (gerätegebunden); Ton spielt beim Pausen-Ende (`RestTimer.kt` „Pause vorbei“ + In-App-Ablauf `RestTimerEffect`).
     Ab Android 8 bestimmt der Benachrichtigungskanal den Ton → eigener Kanal je Ton oder Ton per `Ringtone.play()` selbst abspielen. Zusammen mit 82.
 
@@ -318,7 +318,7 @@ nichts davon übernehmbar oder verlinkbar.)
     Dialog „Alle Ziele geschafft 🎉 – Training beenden?“ mit „Beenden“ (→ normaler Beenden-Ablauf `finishTraining`) / „Weitermachen“.
     Nicht bei Ziel-Summe 0 und nicht im freien Training (`FREE_WORKOUT_ID`). Merker in `TrainingPrefs` (TrainingState.kt), damit er nicht wiederkommt.
 81. ✅ (03.12.2026, mit 28: „Aus“ im Pausen-Kreis bzw. 0 im Pausen-Schritt = „Keine“) **„Keine Pause“**: im Pausen-Editor (Pausen-Kreis antippen) bzw. bei der Übungs-Pause (28) Option „Keine Pause“ = 0 → kein Countdown.
-82. **Einstellung „Bei Ablauf des Timers“** (nur Android sinnvoll): Ton / Vibration / beides / lautlos (`settings.restAlert` oder gerätegebunden?
+82. ✅ (04.12.2026, RestAlert.kt; Beides / Vibration / Ton / Lautlos, **Standard nur Vibration** (Wunsch des Nutzers), gerätegebunden (Prefs `rest_alert`, nicht im Export/Backup), gilt auch für 3-2-1; im Hintergrund kommt der Ton aus einem passenden Benachrichtigungskanal, weil Android eigene Wiedergabe im Hintergrund stummschaltet; Web: Schalter „Ton am Ende der Pause“, Standard an, weil das iPhone nicht vibrieren kann) **Einstellung „Bei Ablauf des Timers“** (nur Android sinnvoll): Ton / Vibration / beides / lautlos (`settings.restAlert` oder gerätegebunden?
     → Offen); in `RestTimer.kt` und `RestTimerEffect` beachten. Ton → 57. Web: nur Ton an/aus (Vibration gibt es auf iOS nicht).
 83. **Kurze Feature-Einführung pro Bildschirm**: beim ersten Öffnen (Workout-Liste, Training, Ernährung) ein `ModalBottomSheet` mit 4–8 Seiten
     (HorizontalPager, je Emoji + Titel + 1 Satz, „Weiter“/„Fertig“); gemerkt in `Hints` (Hints.kt, neue Schlüssel `tour_workouts` …, gerätegebunden;

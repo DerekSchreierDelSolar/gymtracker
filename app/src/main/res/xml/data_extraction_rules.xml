@@ -6,6 +6,7 @@
         <exclude domain="sharedpref" path="auto_backup.xml" />
         <exclude domain="sharedpref" path="training.xml" />
         <exclude domain="sharedpref" path="debug.xml" />
+        <exclude domain="sharedpref" path="rest_alert.xml" />
         <exclude domain="file" path="gym_data_before_import.json" />
         <exclude domain="file" path="gym_data_before_reset.json" />
         <exclude domain="file" path="gym_data_before_testdata.json" />
@@ -16,6 +17,7 @@
         <exclude domain="sharedpref" path="auto_backup.xml" />
         <exclude domain="sharedpref" path="training.xml" />
         <exclude domain="sharedpref" path="debug.xml" />
+        <exclude domain="sharedpref" path="rest_alert.xml" />
         <exclude domain="file" path="gym_data_before_import.json" />
         <exclude domain="file" path="gym_data_before_reset.json" />
         <exclude domain="file" path="gym_data_before_testdata.json" />

@@ -12,7 +12,7 @@ import { fmtVol, fmtKg,
 import { sessionStats, maxHeartRate, heartZoneMinutes, heartZoneNames, setHeartRates } from '../stats.js';
 import { exerciseIconHtml, exerciseImageUrl } from '../pictograms.js';
 import {
-  h, chip, dialog, statBox, chartCard, horizontalBars, historyBars, lineChart, percentRing, onTick, muted, icon, iconBtn, showHint, hintUsed, toast,
+  h, chip, dialog, statBox, chartCard, horizontalBars, historyBars, lineChart, percentRing, onTick, muted, icon, iconBtn, showHint, hintUsed, toast, restSoundOn,
 } from '../ui.js';
 import { nav, update, go, openDialog, closeDialog, onSwipe, rerender } from '../nav.js';
 import { FREE_WORKOUT_ID, freeAddPage, saveAsWorkoutButton } from '../free.js';
@@ -48,8 +48,9 @@ function beep(freq, ms, at = 0) {
   o.connect(g).connect(audio.destination);
   o.start(t); o.stop(t + ms / 1000 + 0.02);
 }
-const tick = () => { beep(880, 80); navigator.vibrate?.(40); };
-const alarm = () => { beep(1046, 250); beep(1046, 250, 0.4); navigator.vibrate?.([300, 150, 300]); };
+// Ton nur, wenn in den Einstellungen an (restSoundOn, ui.js); Vibration, wo der Browser sie kann
+const tick = () => { if (restSoundOn()) beep(880, 80); navigator.vibrate?.(40); };
+const alarm = () => { if (restSoundOn()) { beep(1046, 250); beep(1046, 250, 0.4); } navigator.vibrate?.([300, 150, 300]); };
 
 let wakeLock = null;
 async function keepScreenOn(on) {

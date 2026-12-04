@@ -25,7 +25,7 @@ import androidx.compose.runtime.mutableIntStateOf
  */
 object RestTimer {
     private const val CH_RUNNING = "rest_running"
-    private const val CH_DONE = "rest_done"
+    private const val CH_DONE_PREFIX = "rest_done" // + Signal/Ton, siehe doneChannel()
     private const val CH_TRAINING = "training_running"
     private const val ID = 2       // Pause bzw. laufendes Training (1 = Trainings-Erinnerung, 3 = Maß-Erinnerung)
     private const val DONE_ID = 4  // „Pause vorbei“
@@ -47,8 +47,33 @@ object RestTimer {
     private fun channels(nm: NotificationManager) {
         if (Build.VERSION.SDK_INT < 26) return
         nm.createNotificationChannel(NotificationChannel(CH_RUNNING, tr("Pause läuft", "Rest running"), NotificationManager.IMPORTANCE_LOW))
-        nm.createNotificationChannel(NotificationChannel(CH_DONE, tr("Pause vorbei", "Rest over"), NotificationManager.IMPORTANCE_HIGH))
         nm.createNotificationChannel(NotificationChannel(CH_TRAINING, tr("Laufendes Training", "Workout in progress"), NotificationManager.IMPORTANCE_LOW))
+    }
+
+    /**
+     * Kanal für „Pause vorbei“ passend zur Einstellung (RestAlert): Android spielt im Hintergrund nur den Ton
+     * der Benachrichtigung (eigene Wiedergabe wird stummgeschaltet), und ab Android 8 lässt sich der Ton eines
+     * Kanals nach dem Anlegen nicht mehr ändern → je Signal + Ton ein eigener Kanal, die übrigen werden gelöscht.
+     */
+    private fun doneChannel(context: Context, nm: NotificationManager): String {
+        RestAlert.load(context)
+        val mode = RestAlert.mode
+        val sound = RestAlert.sound
+        val id = CH_DONE_PREFIX + "_" + mode.key + (if (mode.sound && sound != null) "_" + Integer.toHexString(sound.hashCode()) else "")
+        if (Build.VERSION.SDK_INT < 26) return id
+        nm.notificationChannels.filter { it.id.startsWith(CH_DONE_PREFIX) && it.id != id }.forEach { nm.deleteNotificationChannel(it.id) }
+        if (nm.getNotificationChannel(id) == null) {
+            nm.createNotificationChannel(NotificationChannel(id, tr("Pause vorbei", "Rest over"), NotificationManager.IMPORTANCE_HIGH).apply {
+                if (mode.sound) setSound(
+                    sound?.let(android.net.Uri::parse) ?: android.provider.Settings.System.DEFAULT_NOTIFICATION_URI,
+                    android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION_EVENT)
+                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
+                ) else setSound(null, null)
+                enableVibration(mode.vibrate)
+                if (mode.vibrate) vibrationPattern = longArrayOf(0, 300, 150, 300)
+            })
+        }
+        return id
     }
 
     private fun openApp(context: Context) = PendingIntent.getActivity(
@@ -169,14 +194,22 @@ object RestTimer {
         cancelAlarm(context.applicationContext)
         if (appVisible) { nm.cancel(ID); return }
         channels(nm)
+        // Ton/Vibration laut Einstellung kommen aus dem Kanal (ab Android 8) bzw. den Defaults (davor)
+        val mode = RestAlert.mode
         @Suppress("DEPRECATION")
-        val b = builder(context, CH_DONE)
+        val b = builder(context, doneChannel(context, nm))
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(tr("Pause vorbei 💪", "Rest over 💪"))
             .setContentText(tr("Weiter mit dem nächsten Satz.", "On to the next set."))
             .setAutoCancel(true)
-            .setDefaults(Notification.DEFAULT_ALL) // Ton + Vibration (vor Android 8; danach über den Kanal)
+            .setPriority(Notification.PRIORITY_HIGH) // vor Android 8: oben einblenden
             .setContentIntent(openApp(context))
+        if (Build.VERSION.SDK_INT < 26) {
+            @Suppress("DEPRECATION")
+            if (mode.sound) b.setSound(RestAlert.sound?.let(android.net.Uri::parse) ?: android.provider.Settings.System.DEFAULT_NOTIFICATION_URI)
+            @Suppress("DEPRECATION")
+            if (mode.vibrate) b.setVibrate(longArrayOf(0, 300, 150, 300))
+        }
         if (Build.VERSION.SDK_INT >= 26) b.setTimeoutAfter(DONE_VISIBLE_MS)
         runCatching { nm.notify(DONE_ID, b.build()) }
         showTraining(context.applicationContext) // ohne Training: Countdown entfernen

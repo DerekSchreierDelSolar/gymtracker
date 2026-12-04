@@ -121,7 +121,8 @@ private fun SettingsOverview(store: GymStore, backup: BackupActions, onPage: (Se
             ).joinToString(" · ").ifEmpty { tr("Nicht ausgefüllt – für genauere kcal", "Not set – for more accurate calories") }
         ) { onPage(SettingsPage.PROFILE) }
         NavRow("⏱️", SettingsPage.REST.title(),
-            if (store.restSeconds > 0) tr("Standard: ", "Default: ") + fmtRest(store.restSeconds) else off
+            (if (store.restSeconds > 0) tr("Standard: ", "Default: ") + fmtRest(store.restSeconds) else off) +
+                " · " + RestAlert.mode.label.substringBefore(' ') // Symbol des Signals (🔔📳 / 📳 / 🔔 / 🔕)
         ) { onPage(SettingsPage.REST) }
         val c = store.cycle
         NavRow("📆", SettingsPage.CYCLE.title(),
@@ -204,6 +205,7 @@ private fun RestSettings(store: GymStore) {
                 row.forEach { p -> SegmentChip(fmtRest(p), sec == p, { store.setRest(p) }, Modifier.weight(1f)) }
             }
         }
+        RestAlertSettings() // Signal am Ende der Pause + Ton (RestAlert.kt, nur auf diesem Gerät)
     }
 }
 

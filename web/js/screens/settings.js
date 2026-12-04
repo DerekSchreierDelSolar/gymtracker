@@ -4,8 +4,8 @@
 
 import { store } from '../store.js';
 import { tr, plural, fmtDate, fmtDuration, appLanguage, LANGUAGES, weightUnit, validYear, validHeight, profileComplete } from '../core.js';
-import { h, icon, chip, dialog, muted, undoToast } from '../ui.js';
-import { nav, go, openDialog, closeDialog } from '../nav.js';
+import { h, icon, chip, dialog, muted, undoToast, restSoundOn, setRestSound } from '../ui.js';
+import { nav, go, openDialog, closeDialog, rerender } from '../nav.js';
 import { screen } from '../layout.js';
 import { cycleSettings, cycleWeek } from '../cycle.js';
 import { pauseSummary, switchMark, togglePause } from '../pause.js';
@@ -64,7 +64,7 @@ function overview() {
       navRow('🏠', PAGES.home(), homeCardsSummary(), () => openPage('home'))),
     group(tr('Training', 'Training'),
       navRow('👤', PAGES.profile(), profileSummary, () => openPage('profile')),
-      navRow('⏱️', PAGES.rest(), store.restSeconds > 0 ? tr('Standard: ', 'Default: ') + fmtRest(store.restSeconds) : off, () => openPage('rest')),
+      navRow('⏱️', PAGES.rest(), (store.restSeconds > 0 ? tr('Standard: ', 'Default: ') + fmtRest(store.restSeconds) : off) + (restSoundOn() ? ' · 🔔' : ' · 🔕'), () => openPage('rest')),
       navRow('📆', PAGES.cycle(), cycleSummary, () => openPage('cycle')),
       // Nach erreichtem Satzziel automatisch weiter (Roadmap 33, training.js)
       (r => (r.append(switchMark(store.autoNextOn)), r))(navRow('⏭', tr('Automatisch zur nächsten Übung', 'Auto-advance to next exercise'),
@@ -170,6 +170,10 @@ function restSettings() {
       h('span', { class: 'step-value wide' }, fmtRest(sec)),
       h('button', { class: 'step', disabled: sec >= 600, onclick: () => store.setRest(sec + 15) }, '+')),
     h('div', { class: 'chips' }, REST_PRESETS.map(p => chip(fmtRest(p), sec === p, () => store.setRest(p)))),
+    // Ton am Ende der Pause (Roadmap 82; Android: Ton/Vibration/Lautlos + Tonauswahl in RestAlert.kt)
+    (r => (r.append(switchMark(restSoundOn())), r))(navRow('🔔', tr('Ton am Ende der Pause', 'Sound when the rest ends'),
+      restSoundOn() ? tr('An – auch die Töne bei 3-2-1', 'On – also the beeps at 3-2-1') : tr('Aus – nur Vibration, wo möglich', 'Off – vibration only, where possible'),
+      () => { setRestSound(!restSoundOn()); rerender(); }, false)),
   ];
 }
 
