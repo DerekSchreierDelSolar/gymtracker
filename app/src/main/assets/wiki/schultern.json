@@ -1,5 +1,6 @@
 {
   "Schulterdrücken": {
+    "compound": true,
     "muscles": ["Vordere und seitliche Schulter, Trizeps, oberer Rücken", "Front and side delts, triceps, upper back"],
     "primary": ["delts"],
     "secondary": ["triceps", "traps"],
@@ -19,6 +20,7 @@
     }
   },
   "Arnold-Press": {
+    "compound": true,
     "muscles": ["Vordere und seitliche Schulter, Trizeps", "Front and side delts, triceps"],
     "primary": ["delts"],
     "secondary": ["triceps"],
@@ -34,6 +36,7 @@
     ]
   },
   "Seitheben": {
+    "compound": false,
     "muscles": ["Seitliche Schulter", "Side delts"],
     "primary": ["delts"],
     "secondary": ["traps"],
@@ -54,6 +57,7 @@
     }
   },
   "Frontheben": {
+    "compound": false,
     "muscles": ["Vordere Schulter", "Front delts"],
     "primary": ["delts"],
     "secondary": ["chest"],
@@ -69,6 +73,7 @@
     ]
   },
   "Vorgebeugtes Seitheben": {
+    "compound": false,
     "muscles": ["Hintere Schulter, oberer Rücken", "Rear delts, upper back"],
     "primary": ["delts"],
     "secondary": ["traps"],
@@ -87,6 +92,7 @@
     }
   },
   "Face Pulls": {
+    "compound": false,
     "muscles": ["Hintere Schulter, Rotatorenmanschette, oberer Rücken", "Rear delts, rotator cuff, upper back"],
     "primary": ["delts", "traps"],
     "secondary": [],
@@ -113,6 +119,7 @@
     }
   },
   "Band Pull-Aparts": {
+    "compound": false,
     "muscles": ["Hintere Schulter, oberer Rücken", "Rear delts, upper back"],
     "primary": ["delts", "traps"],
     "secondary": [],
@@ -128,6 +135,7 @@
     ]
   },
   "Aufrechtes Rudern": {
+    "compound": true,
     "muscles": ["Seitliche Schulter, Trapez", "Side delts, traps"],
     "primary": ["delts", "traps"],
     "secondary": ["biceps"],
@@ -153,6 +161,7 @@
     }
   },
   "Shrugs": {
+    "compound": false,
     "muscles": ["Oberer Trapez (Nacken)", "Upper traps"],
     "primary": ["traps"],
     "secondary": ["forearms"],
@@ -172,6 +181,7 @@
     }
   },
   "Pike Push-Up": {
+    "compound": true,
     "muscles": ["Schultern, Trizeps", "Shoulders, triceps"],
     "primary": ["delts"],
     "secondary": ["triceps", "chest"],
@@ -187,6 +197,7 @@
     ]
   },
   "Military Press": {
+    "compound": true,
     "muscles": ["Vordere und seitliche Schulter, Trizeps, oberer Trapez", "Front and side delts, triceps, upper traps"],
     "primary": ["delts"],
     "secondary": ["triceps", "traps", "abs"],
@@ -208,6 +219,7 @@
     }
   },
   "Handstand Push-Up": {
+    "compound": true,
     "muscles": ["Schultern, Trizeps, oberer Trapez", "Shoulders, triceps, upper traps"],
     "primary": ["delts", "triceps"],
     "secondary": ["traps", "abs"],
@@ -223,6 +235,7 @@
     ]
   },
   "Handstand": {
+    "compound": null,
     "muscles": ["Schultern, Trizeps, Rumpf, Gleichgewicht", "Shoulders, triceps, core, balance"],
     "primary": ["delts"],
     "secondary": ["triceps", "traps", "abs", "forearms"],
@@ -243,6 +256,7 @@
     }
   },
   "Butterfly Reverse": {
+    "compound": false,
     "muscles": ["Hintere Schulter, oberer Rücken", "Rear delts, upper back"],
     "primary": ["delts"],
     "secondary": ["traps"],

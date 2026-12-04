@@ -1,6 +1,6 @@
 // Workouts, Übungsauswahl, Katalog – entspricht WorkoutScreens.kt und CatalogScreen.kt.
 
-import { wikiButton, wikiFor, wikiContent } from '../wiki.js';
+import { wikiButton, wikiFor, wikiContent, compoundMix } from '../wiki.js';
 import { FREE_WORKOUT_ID, lastFreeSession } from '../free.js';
 import { musclePicker, musclesOf, muscleSideCard, levelsOf, heatCard, workoutRegionScore } from '../bodymap.js';
 import { store, TEMPLATES, MAX_REST_SECONDS, REST_STEP } from '../store.js';
@@ -129,6 +129,7 @@ function workoutOverview(w, history) {
       header: muted(tr('Aus den Übungen dieses Workouts, gewichtet nach Ziel-Sätzen (Hilfsmuskel zählt ½).',
         "From this workout's exercises, weighted by target sets (secondary counts ½)."), 'small'),
     }) : null,
+    compoundMixCard(w),
     h('h2', { class: 'section' }, tr('Letzte Trainingseinheiten', 'Recent sessions')),
     history.length
       ? h('div', { class: 'stack' }, history.map(t => {
@@ -639,4 +640,17 @@ function removeAgain(name) {
   const index = store.removeFromList(name);
   undoToast(tr(`„${exName(name)}“ entfernt – bleibt in Workouts und Verlauf`, `"${exName(name)}" removed – stays in workouts and history`),
     () => store.restoreToList(name, index));
+}
+
+/** Karte „Übungsarten“: Grund-/Isolationsübungen + Tipp, wenn eine Isolationsübung vorn steht (Roadmap 95, wie CompoundMixCard) */
+function compoundMixCard(w) {
+  const mix = compoundMix(w.exercises);
+  if (mix.compound + mix.isolation === 0) return null;
+  const c = plural(mix.compound, tr('Grundübung', 'compound exercise'), tr('Grundübungen', 'compound exercises'));
+  const i = plural(mix.isolation, tr('Isolationsübung', 'isolation exercise'), tr('Isolationsübungen', 'isolation exercises'));
+  return h('div', { class: 'card pad-m' },
+    h('h3', null, tr('Übungsarten', 'Exercise types')),
+    h('p', null, `🏗 ${c} · 🎯 ${i}`),
+    mix.isolationFirst ? muted(tr('💡 Tipp: Grundübungen zuerst – dann hast du dafür die meiste Kraft.',
+      "💡 Tip: compound exercises first – that's when you have the most strength for them."), 'small') : null);
 }

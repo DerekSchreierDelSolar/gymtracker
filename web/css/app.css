@@ -932,3 +932,4 @@ button.card:active, .card[onclick]:active { filter: brightness(.97); }
 .explainable { cursor: pointer; }
 .explainable:active { opacity: .6; }
 .input-hint { display: block; margin: 0 0 4px 4px; }
+.compound-chip { margin: 4px 0; }

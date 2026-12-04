@@ -1,5 +1,6 @@
 {
   "Swing": {
+    "compound": true,
     "muscles": ["Gesäß, Beinbeuger, Rücken, Ausdauer", "Glutes, hamstrings, back, conditioning"],
     "primary": ["glutes", "hamstrings"],
     "secondary": ["lowerback", "delts", "abs", "forearms"],
@@ -17,6 +18,7 @@
     ]
   },
   "Turkish Get-up": {
+    "compound": true,
     "muscles": ["Ganzer Körper, Schulterstabilität, Rumpf", "Full body, shoulder stability, core"],
     "primary": ["delts", "abs"],
     "secondary": ["obliques", "glutes", "quads", "triceps"],
@@ -34,6 +36,7 @@
     ]
   },
   "Clean & Press": {
+    "compound": true,
     "muscles": ["Ganzer Körper, Schultern, Beine", "Full body, shoulders, legs"],
     "primary": ["delts", "glutes"],
     "secondary": ["quads", "triceps", "traps", "hamstrings"],
@@ -49,6 +52,7 @@
     ]
   },
   "Thruster": {
+    "compound": true,
     "muscles": ["Beine, Gesäß, Schultern, Ausdauer", "Legs, glutes, shoulders, conditioning"],
     "primary": ["quads", "delts"],
     "secondary": ["glutes", "triceps", "abs"],
@@ -65,6 +69,7 @@
     ]
   },
   "Umsetzen / Power Clean": {
+    "compound": true,
     "muscles": ["Ganzer Körper, Explosivkraft", "Full body, explosive power"],
     "primary": ["glutes", "hamstrings", "traps"],
     "secondary": ["quads", "lowerback", "delts", "forearms"],
@@ -82,6 +87,7 @@
     ]
   },
   "Reißen / Snatch": {
+    "compound": true,
     "muscles": ["Ganzer Körper, Explosivkraft, Beweglichkeit", "Full body, explosive power, mobility"],
     "primary": ["glutes", "hamstrings", "delts", "traps"],
     "secondary": ["quads", "lowerback", "triceps"],
@@ -109,6 +115,7 @@
     }
   },
   "Farmer's Walk": {
+    "compound": null,
     "muscles": ["Griffkraft, Trapez, Rumpf, ganzer Körper", "Grip, traps, core, full body"],
     "primary": ["forearms", "traps"],
     "secondary": ["abs", "obliques", "glutes", "calves"],
@@ -124,6 +131,7 @@
     ]
   },
   "Burpees": {
+    "compound": null,
     "muscles": ["Ganzer Körper, Ausdauer", "Full body, conditioning"],
     "primary": ["quads", "chest"],
     "secondary": ["delts", "triceps", "abs", "glutes"],
@@ -139,6 +147,7 @@
     ]
   },
   "Box Jumps": {
+    "compound": null,
     "muscles": ["Beine, Gesäß, Explosivkraft", "Legs, glutes, explosive power"],
     "primary": ["quads", "glutes"],
     "secondary": ["calves", "hamstrings"],
@@ -154,6 +163,7 @@
     ]
   },
   "Wall Balls": {
+    "compound": null,
     "muscles": ["Beine, Gesäß, Schultern, Ausdauer", "Legs, glutes, shoulders, conditioning"],
     "primary": ["quads", "glutes", "delts"],
     "secondary": ["triceps", "abs", "hamstrings", "calves"],
@@ -171,6 +181,7 @@
     ]
   },
   "Ball Slams": {
+    "compound": null,
     "muscles": ["Ganzer Körper, Rumpf, Schultern, Explosivkraft", "Full body, core, shoulders, explosive power"],
     "primary": ["lats", "abs", "delts"],
     "secondary": ["glutes", "quads", "triceps", "obliques", "hamstrings"],
@@ -188,6 +199,7 @@
     ]
   },
   "Bärengang": {
+    "compound": null,
     "muscles": ["Schultern, Rumpf, Oberschenkel, Koordination", "Shoulders, core, quads, coordination"],
     "primary": ["delts", "abs"],
     "secondary": ["quads", "chest", "triceps", "obliques", "glutes"],
@@ -205,6 +217,7 @@
     ]
   },
   "Raupengang": {
+    "compound": null,
     "muscles": ["Beinbeuger (Dehnung), Rumpf, Schultern", "Hamstrings (stretch), core, shoulders"],
     "primary": ["hamstrings", "abs", "delts"],
     "secondary": ["chest", "triceps", "lowerback", "calves"],
@@ -222,6 +235,7 @@
     ]
   },
   "Skater Jumps": {
+    "compound": null,
     "muscles": ["Gesäß (seitlich), Oberschenkel, Gleichgewicht, Ausdauer", "Glutes (side), quads, balance, conditioning"],
     "primary": ["glutes", "quads"],
     "secondary": ["adductors", "calves", "hamstrings", "abs"],
@@ -239,6 +253,7 @@
     ]
   },
   "Tuck Jumps": {
+    "compound": null,
     "muscles": ["Oberschenkel, Gesäß, unterer Bauch, Sprungkraft", "Quads, glutes, lower abs, explosive power"],
     "primary": ["quads", "glutes", "abs"],
     "secondary": ["calves", "hamstrings"],
@@ -255,6 +270,7 @@
     ]
   },
   "Broad Jumps": {
+    "compound": null,
     "muscles": ["Gesäß, Oberschenkel, Beinbeuger, Sprungkraft", "Glutes, quads, hamstrings, explosive power"],
     "primary": ["glutes", "quads", "hamstrings"],
     "secondary": ["calves", "lowerback", "abs"],
@@ -272,6 +288,7 @@
     ]
   },
   "Krähe": {
+    "compound": null,
     "muscles": ["Schultern, Trizeps, Rumpf, Handgelenke, Gleichgewicht", "Shoulders, triceps, core, wrists, balance"],
     "primary": ["delts", "abs"],
     "secondary": ["triceps", "chest", "forearms", "adductors"],
@@ -289,6 +306,7 @@
     ]
   },
   "Hampelmann": {
+    "compound": null,
     "muscles": ["Ausdauer, Waden, Schultern", "Conditioning, calves, shoulders"],
     "primary": ["calves"],
     "secondary": ["delts", "quads", "glutes"],

@@ -10,6 +10,7 @@ import { exerciseIconHtml } from './pictograms.js';
 import { h, icon, iconBtn, groupHeader, muted, chip } from './ui.js';
 import { nav, update, openDialog, closeDialog } from './nav.js';
 import { screen } from './layout.js';
+import { explain, explainDialog } from './explain.js';
 import { muscleMap, musclesOf, levelsOf, bodyFigure, tappableFigure, muscleLabel, muscleOfRegion, PRIMARY_COLOR } from './bodymap.js';
 
 /** [de, en] → aktuelle Sprache */
@@ -27,6 +28,22 @@ export function wikiFor(name) {
   // Variante mit eigenen Muskeln (z. B. Griff): genannte Felder ersetzen die der Grundübung (wie Wiki.kt)
   return vm ? { ...entry, ...vm } : entry;
 }
+
+// ---------- Grund- vs. Isolationsübung (Roadmap 95, wie Compound.kt) ----------
+/** true = Grundübung, false = Isolationsübung, null = kein Etikett (Cardio, Halte-, Sprungübungen, eigene Übungen) */
+export const isCompound = name => wikiFor(name)?.compound ?? null;
+
+/** Anteil im Workout + ob eine Isolationsübung vor einer Grundübung steht */
+export function compoundMix(exercises) {
+  const labels = exercises.map(isCompound).filter(x => x !== null);
+  const firstIso = labels.indexOf(false);
+  return { compound: labels.filter(x => x).length, isolation: labels.filter(x => !x).length,
+    isolationFirst: firstIso >= 0 && labels.slice(firstIso).includes(true) };
+}
+
+/** Etikett „🏗 Grundübung“ / „🎯 Isolationsübung“; antippen = Erklärung */
+export const compoundLabel = c => h('button', { class: 'chip compound-chip', onclick: () => explainDialog(explain.compound(c)) },
+  c ? tr('🏗 Grundübung', '🏗 Compound exercise') : tr('🎯 Isolationsübung', '🎯 Isolation exercise'));
 
 /** Anzeigename einer Grundübung. Englisch: kürzester EN-Name der Varianten (z. B. „Bench Press“). */
 export function baseName(base) {
@@ -76,6 +93,8 @@ export function wikiContent(name, { header, muscles }) {
       h('span', { html: exerciseIconHtml(first.name, first.group, 48) }),
       h('div', null, h('h2', null, cat ? exName(name) : baseName(base)), h('p', { class: 'accent' }, t(entry.muscles)))) : null,
     m ? muscleMap(levelsOf(m), { tap: true }) : null,
+    // Grund- oder Isolationsübung (Roadmap 95)
+    entry.compound != null ? h('div', null, compoundLabel(entry.compound)) : null,
     entry.how?.length ? [
       h('h3', null, tr('Ausführung', 'How to')),
       h('ol', { class: 'wiki-list' }, entry.how.map(p => h('li', null, t(p)))),

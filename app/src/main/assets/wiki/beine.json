@@ -1,5 +1,6 @@
 {
   "Kniebeugen": {
+    "compound": true,
     "muscles": ["Oberschenkel vorne, Gesäß, Adduktoren, Rumpf", "Quads, glutes, adductors, core"],
     "primary": ["quads", "glutes"],
     "secondary": ["adductors", "hamstrings", "lowerback", "abs"],
@@ -22,6 +23,7 @@
     }
   },
   "Goblet Squat": {
+    "compound": true,
     "muscles": ["Oberschenkel vorne, Gesäß, Rumpf", "Quads, glutes, core"],
     "primary": ["quads", "glutes"],
     "secondary": ["adductors", "abs"],
@@ -38,6 +40,7 @@
     ]
   },
   "Frontkniebeugen": {
+    "compound": true,
     "muscles": ["Oberschenkel vorne, Gesäß, oberer Rücken, Rumpf", "Quads, glutes, upper back, core"],
     "primary": ["quads"],
     "secondary": ["glutes", "abs", "traps"],
@@ -53,6 +56,7 @@
     ]
   },
   "Hackenschmidt-Kniebeugen": {
+    "compound": true,
     "muscles": ["Oberschenkel vorne, Gesäß", "Quads, glutes"],
     "primary": ["quads"],
     "secondary": ["glutes"],
@@ -68,6 +72,7 @@
     ]
   },
   "Beinpresse": {
+    "compound": true,
     "muscles": ["Oberschenkel vorne, Gesäß, Adduktoren", "Quads, glutes, adductors"],
     "primary": ["quads"],
     "secondary": ["glutes", "adductors"],
@@ -84,6 +89,7 @@
     ]
   },
   "Rumänisches Kreuzheben": {
+    "compound": true,
     "muscles": ["Beinbeuger, Gesäß, unterer Rücken", "Hamstrings, glutes, lower back"],
     "primary": ["hamstrings", "glutes"],
     "secondary": ["lowerback"],
@@ -104,6 +110,7 @@
     }
   },
   "Sumo-Kreuzheben": {
+    "compound": true,
     "muscles": ["Gesäß, Adduktoren, Oberschenkel, Rücken", "Glutes, adductors, quads, back"],
     "primary": ["glutes", "adductors", "quads"],
     "secondary": ["hamstrings", "lowerback", "traps"],
@@ -120,6 +127,7 @@
     ]
   },
   "Hip Thrust": {
+    "compound": true,
     "muscles": ["Gesäß, Beinbeuger", "Glutes, hamstrings"],
     "primary": ["glutes"],
     "secondary": ["hamstrings"],
@@ -136,6 +144,7 @@
     ]
   },
   "Ausfallschritte": {
+    "compound": true,
     "muscles": ["Oberschenkel vorne, Gesäß, Gleichgewicht", "Quads, glutes, balance"],
     "primary": ["quads", "glutes"],
     "secondary": ["adductors", "hamstrings"],
@@ -162,6 +171,7 @@
     }
   },
   "Ausfallschritte gehend": {
+    "compound": true,
     "muscles": ["Oberschenkel vorne, Gesäß, Gleichgewicht", "Quads, glutes, balance"],
     "primary": ["quads", "glutes"],
     "secondary": ["adductors", "hamstrings"],
@@ -177,6 +187,7 @@
     ]
   },
   "Bulgarian Split Squat": {
+    "compound": true,
     "muscles": ["Oberschenkel vorne, Gesäß, Gleichgewicht", "Quads, glutes, balance"],
     "primary": ["quads", "glutes"],
     "secondary": ["adductors", "hamstrings"],
@@ -195,6 +206,7 @@
     }
   },
   "Step-Ups": {
+    "compound": true,
     "muscles": ["Oberschenkel vorne, Gesäß", "Quads, glutes"],
     "primary": ["quads", "glutes"],
     "secondary": ["hamstrings", "calves"],
@@ -210,6 +222,7 @@
     ]
   },
   "Beinstrecken": {
+    "compound": false,
     "muscles": ["Oberschenkel vorne", "Quads"],
     "primary": ["quads"],
     "secondary": [],
@@ -229,6 +242,7 @@
     }
   },
   "Beincurls": {
+    "compound": false,
     "muscles": ["Beinbeuger (hinterer Oberschenkel)", "Hamstrings"],
     "primary": ["hamstrings"],
     "secondary": ["calves"],
@@ -258,6 +272,7 @@
     }
   },
   "Adduktion": {
+    "compound": false,
     "muscles": ["Oberschenkel-Innenseite (Adduktoren)", "Inner thighs (adductors)"],
     "primary": ["adductors"],
     "secondary": [],
@@ -276,6 +291,7 @@
     }
   },
   "Abduktion": {
+    "compound": false,
     "muscles": ["Äußeres Gesäß (Gluteus medius)", "Outer glutes (gluteus medius)"],
     "primary": ["glutes"],
     "secondary": [],
@@ -295,6 +311,7 @@
     }
   },
   "Wadenheben stehend": {
+    "compound": false,
     "muscles": ["Waden (v. a. Zwillingswadenmuskel)", "Calves (mainly gastrocnemius)"],
     "primary": ["calves"],
     "secondary": [],
@@ -312,6 +329,7 @@
     }
   },
   "Wadenheben sitzend": {
+    "compound": false,
     "muscles": ["Waden (v. a. Schollenmuskel)", "Calves (mainly soleus)"],
     "primary": ["calves"],
     "secondary": [],
@@ -326,6 +344,7 @@
     ]
   },
   "Po-Kickbacks": {
+    "compound": false,
     "muscles": ["Gesäß", "Glutes"],
     "primary": ["glutes"],
     "secondary": ["hamstrings"],
@@ -345,6 +364,7 @@
     }
   },
   "Beckenheben": {
+    "compound": true,
     "muscles": ["Gesäß, Beinbeuger, unterer Rücken", "Glutes, hamstrings, lower back"],
     "primary": ["glutes"],
     "secondary": ["hamstrings", "lowerback"],
@@ -361,6 +381,7 @@
     ]
   },
   "Nordic Hamstring Curls": {
+    "compound": false,
     "muscles": ["Beinbeuger (sehr intensiv)", "Hamstrings (very intense)"],
     "primary": ["hamstrings"],
     "secondary": ["glutes", "calves"],
@@ -376,6 +397,7 @@
     ]
   },
   "Wandsitzen": {
+    "compound": null,
     "muscles": ["Oberschenkel vorne", "Quads"],
     "primary": ["quads"],
     "secondary": ["glutes"],
@@ -392,6 +414,7 @@
     ]
   },
   "Jump Squat": {
+    "compound": null,
     "muscles": ["Oberschenkel vorne, Gesäß, Waden, Sprungkraft", "Quads, glutes, calves, explosive power"],
     "primary": ["quads", "glutes"],
     "secondary": ["calves", "hamstrings", "abs"],
@@ -409,6 +432,7 @@
     ]
   },
   "Seitliches Gehen": {
+    "compound": false,
     "muscles": ["Äußeres Gesäß (Gluteus medius)", "Outer glutes (gluteus medius)"],
     "primary": ["glutes"],
     "secondary": [],
@@ -424,6 +448,7 @@
     ]
   },
   "Box Squat": {
+    "compound": true,
     "muscles": ["Oberschenkel vorne, Gesäß, Beinbeuger", "Quads, glutes, hamstrings"],
     "primary": ["quads", "glutes"],
     "secondary": ["hamstrings", "lowerback", "adductors"],
@@ -443,6 +468,7 @@
     }
   },
   "Zercher Squat": {
+    "compound": true,
     "muscles": ["Oberschenkel vorne, Gesäß, oberer Rücken, Bauch", "Quads, glutes, upper back, core"],
     "primary": ["quads", "glutes"],
     "secondary": ["abs", "traps", "biceps", "lowerback"],
@@ -458,6 +484,7 @@
     ]
   },
   "Sumo Squat": {
+    "compound": true,
     "muscles": ["Adduktoren, Gesäß, Oberschenkel vorne", "Adductors, glutes, quads"],
     "primary": ["adductors", "glutes", "quads"],
     "secondary": ["hamstrings"],
@@ -474,6 +501,7 @@
     ]
   },
   "Einbeinige Kniebeuge": {
+    "compound": true,
     "muscles": ["Oberschenkel vorne, Gesäß, Gleichgewicht", "Quads, glutes, balance"],
     "primary": ["quads", "glutes"],
     "secondary": ["hamstrings", "calves", "abs"],
@@ -494,6 +522,7 @@
     }
   },
   "Cossack Squat": {
+    "compound": true,
     "muscles": ["Adduktoren, Oberschenkel vorne, Gesäß, Beweglichkeit", "Adductors, quads, glutes, mobility"],
     "primary": ["adductors", "quads"],
     "secondary": ["glutes", "hamstrings"],
@@ -510,6 +539,7 @@
     ]
   },
   "Gestrecktes Kreuzheben": {
+    "compound": true,
     "muscles": ["Beinbeuger, Gesäß, unterer Rücken", "Hamstrings, glutes, lower back"],
     "primary": ["hamstrings", "glutes"],
     "secondary": ["lowerback", "forearms"],
@@ -525,6 +555,7 @@
     ]
   },
   "Reverse Lunge": {
+    "compound": true,
     "muscles": ["Gesäß, Oberschenkel vorne, Beinbeuger", "Glutes, quads, hamstrings"],
     "primary": ["glutes", "quads"],
     "secondary": ["hamstrings", "adductors", "calves"],
@@ -541,6 +572,7 @@
     ]
   },
   "Seitliche Ausfallschritte": {
+    "compound": true,
     "muscles": ["Adduktoren, Oberschenkel vorne, Gesäß", "Adductors, quads, glutes"],
     "primary": ["quads", "adductors"],
     "secondary": ["glutes", "hamstrings"],
@@ -556,6 +588,7 @@
     ]
   },
   "Cross Lunge": {
+    "compound": true,
     "muscles": ["Gesäß (auch seitlich), Oberschenkel vorne, Adduktoren", "Glutes (incl. side), quads, adductors"],
     "primary": ["glutes", "quads"],
     "secondary": ["adductors", "hamstrings"],
@@ -571,6 +604,7 @@
     ]
   },
   "Split Squat": {
+    "compound": true,
     "muscles": ["Oberschenkel vorne, Gesäß", "Quads, glutes"],
     "primary": ["quads", "glutes"],
     "secondary": ["hamstrings", "adductors", "calves"],
@@ -586,6 +620,7 @@
     ]
   },
   "Glute Ham Raises": {
+    "compound": true,
     "muscles": ["Beinbeuger, Gesäß, unterer Rücken", "Hamstrings, glutes, lower back"],
     "primary": ["hamstrings"],
     "secondary": ["glutes", "lowerback", "calves"],
@@ -601,6 +636,7 @@
     ]
   },
   "Wadenheben an der Beinpresse": {
+    "compound": false,
     "muscles": ["Waden (vor allem Zwillingswadenmuskel)", "Calves (mainly gastrocnemius)"],
     "primary": ["calves"],
     "secondary": [],
@@ -616,6 +652,7 @@
     ]
   },
   "Donkey Calf Raises": {
+    "compound": false,
     "muscles": ["Waden mit starker Dehnung", "Calves with a deep stretch"],
     "primary": ["calves"],
     "secondary": [],
@@ -634,6 +671,7 @@
     }
   },
   "Zehenheben": {
+    "compound": false,
     "muscles": ["Schienbeinmuskel (vorderer Unterschenkel)", "Tibialis (front of the shin)"],
     "primary": ["calves"],
     "secondary": [],
@@ -649,6 +687,7 @@
     ]
   },
   "Frog Pumps": {
+    "compound": false,
     "muscles": ["Gesäß", "Glutes"],
     "primary": ["glutes"],
     "secondary": ["adductors"],
@@ -664,6 +703,7 @@
     ]
   },
   "Beinspreizen": {
+    "compound": false,
     "muscles": ["Seitliches Gesäß (Abduktoren)", "Side glutes (abductors)"],
     "primary": ["glutes"],
     "secondary": [],
@@ -679,6 +719,7 @@
     ]
   },
   "Seitliches Beinheben": {
+    "compound": false,
     "muscles": ["Seitliches Gesäß (Abduktoren)", "Side glutes (abductors)"],
     "primary": ["glutes"],
     "secondary": ["obliques"],
@@ -697,6 +738,7 @@
     }
   },
   "Clamshell": {
+    "compound": false,
     "muscles": ["Seitliches Gesäß, Hüftaußenrotatoren", "Side glutes, hip external rotators"],
     "primary": ["glutes"],
     "secondary": [],
@@ -715,6 +757,7 @@
     }
   },
   "Monster Walk": {
+    "compound": false,
     "muscles": ["Seitliches Gesäß, Gesäß", "Side glutes, glutes"],
     "primary": ["glutes"],
     "secondary": ["quads"],
@@ -730,6 +773,7 @@
     ]
   },
   "Feuerhydrant": {
+    "compound": false,
     "muscles": ["Seitliches Gesäß, Gesäß", "Side glutes, glutes"],
     "primary": ["glutes"],
     "secondary": ["abs"],
@@ -745,6 +789,7 @@
     ]
   },
   "Donkey Kicks": {
+    "compound": false,
     "muscles": ["Gesäß, Beinbeuger", "Glutes, hamstrings"],
     "primary": ["glutes"],
     "secondary": ["hamstrings", "lowerback"],
@@ -765,6 +810,7 @@
     }
   },
   "Pull-Through": {
+    "compound": false,
     "muscles": ["Gesäß, Beinbeuger, unterer Rücken", "Glutes, hamstrings, lower back"],
     "primary": ["glutes", "hamstrings"],
     "secondary": ["lowerback"],
@@ -780,6 +826,7 @@
     ]
   },
   "Reverse Hyperextensions": {
+    "compound": false,
     "muscles": ["Gesäß, unterer Rücken, Beinbeuger", "Glutes, lower back, hamstrings"],
     "primary": ["glutes", "lowerback"],
     "secondary": ["hamstrings"],

@@ -1,5 +1,6 @@
 {
   "Kreuzheben": {
+    "compound": true,
     "muscles": ["Unterer Rücken, Gesäß, Beinbeuger, Oberschenkel, Griffkraft", "Lower back, glutes, hamstrings, quads, grip"],
     "primary": ["lowerback", "glutes", "hamstrings"],
     "secondary": ["quads", "traps", "lats", "forearms"],
@@ -21,6 +22,7 @@
     }
   },
   "Rudern vorgebeugt": {
+    "compound": true,
     "muscles": ["Oberer Rücken, Latissimus, hintere Schulter, Bizeps", "Upper back, lats, rear delts, biceps"],
     "primary": ["lats", "traps"],
     "secondary": ["delts", "biceps", "lowerback"],
@@ -47,6 +49,7 @@
     }
   },
   "Einarmiges Rudern": {
+    "compound": true,
     "muscles": ["Latissimus, oberer Rücken, Bizeps", "Lats, upper back, biceps"],
     "primary": ["lats"],
     "secondary": ["traps", "biceps", "delts"],
@@ -67,6 +70,7 @@
     }
   },
   "Renegade Row": {
+    "compound": true,
     "muscles": ["Latissimus, oberer Rücken, Rumpf (gegen das Verdrehen)", "Lats, upper back, core (anti-rotation)"],
     "primary": ["lats"],
     "secondary": ["traps", "delts", "biceps", "abs", "obliques", "chest", "triceps"],
@@ -87,6 +91,7 @@
     }
   },
   "T-Bar-Rudern": {
+    "compound": true,
     "muscles": ["Mittlerer Rücken, Latissimus, hintere Schulter", "Mid back, lats, rear delts"],
     "primary": ["lats", "traps"],
     "secondary": ["delts", "biceps", "lowerback"],
@@ -105,6 +110,7 @@
     }
   },
   "Brustgestütztes Rudern": {
+    "compound": true,
     "muscles": ["Oberer Rücken, Latissimus, hintere Schulter", "Upper back, lats, rear delts"],
     "primary": ["lats", "traps"],
     "secondary": ["delts", "biceps"],
@@ -120,6 +126,7 @@
     ]
   },
   "Rudern sitzend": {
+    "compound": true,
     "muscles": ["Mittlerer Rücken, Latissimus, Bizeps", "Mid back, lats, biceps"],
     "primary": ["lats", "traps"],
     "secondary": ["biceps", "delts"],
@@ -163,6 +170,7 @@
     }
   },
   "Rack Pulls": {
+    "compound": true,
     "muscles": ["Oberer und unterer Rücken, Gesäß, Trapez, Griff", "Upper and lower back, glutes, traps, grip"],
     "primary": ["lowerback", "traps", "glutes"],
     "secondary": ["hamstrings", "lats", "forearms"],
@@ -178,6 +186,7 @@
     ]
   },
   "Good Mornings": {
+    "compound": true,
     "muscles": ["Beinbeuger, Gesäß, unterer Rücken", "Hamstrings, glutes, lower back"],
     "primary": ["hamstrings", "lowerback"],
     "secondary": ["glutes"],
@@ -193,6 +202,7 @@
     ]
   },
   "Latziehen": {
+    "compound": true,
     "muscles": ["Latissimus, oberer Rücken, Bizeps", "Lats, upper back, biceps"],
     "primary": ["lats"],
     "secondary": ["biceps", "traps", "delts"],
@@ -237,6 +247,7 @@
     }
   },
   "Überzüge": {
+    "compound": false,
     "muscles": ["Latissimus", "Lats"],
     "primary": ["lats"],
     "secondary": ["triceps", "chest"],
@@ -252,6 +263,7 @@
     ]
   },
   "Klimmzüge": {
+    "compound": true,
     "muscles": ["Latissimus, oberer Rücken, Bizeps, Griffkraft", "Lats, upper back, biceps, grip"],
     "primary": ["lats"],
     "secondary": ["biceps", "traps", "delts", "forearms"],
@@ -297,6 +309,7 @@
     }
   },
   "Australische Klimmzüge": {
+    "compound": true,
     "muscles": ["Oberer Rücken, Latissimus, Bizeps, Rumpf", "Upper back, lats, biceps, core"],
     "primary": ["lats", "traps"],
     "secondary": ["biceps", "delts", "abs"],
@@ -312,6 +325,7 @@
     ]
   },
   "Hyperextensions": {
+    "compound": false,
     "muscles": ["Unterer Rücken, Gesäß, Beinbeuger", "Lower back, glutes, hamstrings"],
     "primary": ["lowerback"],
     "secondary": ["glutes", "hamstrings"],
@@ -330,6 +344,7 @@
     }
   },
   "Superman": {
+    "compound": null,
     "muscles": ["Unterer Rücken, Gesäß, hintere Schulter", "Lower back, glutes, rear delts"],
     "primary": ["lowerback"],
     "secondary": ["glutes", "delts"],
@@ -345,6 +360,7 @@
     ]
   },
   "Bird-Dog": {
+    "compound": null,
     "muscles": ["Unterer Rücken, Gesäß, Bauch (Stabilität)", "Lower back, glutes, core (stability)"],
     "primary": ["lowerback"],
     "secondary": ["glutes", "abs", "delts"],

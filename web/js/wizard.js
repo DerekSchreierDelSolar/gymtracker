@@ -3,6 +3,7 @@
 // 2. Geräte wählen, 3. passende Katalog-Übungen suchen und das Workout anlegen.
 
 import { CATALOG } from './data.js';
+import { isCompound } from './wiki.js';
 import { tr, isCardio, EQUIPMENT_KEYS } from './core.js';
 import { musclesOf, levelsOf, muscleOfRegion, muscleLabel } from './bodymap.js';
 
@@ -63,7 +64,9 @@ export function pickExercises(store) {
     chosen.push(best);
     for (const [m, w] of Object.entries(contribution(best.name))) if (need[m] != null) need[m] -= w;
   }
-  return chosen.map(c => c.name);
+  // Grundübungen zuerst, dann Isolations- und übrige Übungen (Roadmap 95; sort ist stabil)
+  const rank = n => ({ true: 0, false: 1 })[isCompound(n)] ?? 2;
+  return chosen.map(c => c.name).sort((a, b) => rank(a) - rank(b));
 }
 
 /** Name aus den stärksten gewählten Muskeln („Brust & Trizeps“), eindeutig gemacht */

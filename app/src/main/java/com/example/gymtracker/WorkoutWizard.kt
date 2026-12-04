@@ -90,7 +90,8 @@ object WorkoutWizard {
             chosen += b
             for ((m, w) in contribution(b.name)) need[m]?.let { need[m] = it - w }
         }
-        return chosen.map { it.name }
+        // Grundübungen zuerst, dann Isolations- und übrige Übungen (Roadmap 95; sortedBy ist stabil)
+        return chosen.map { it.name }.sortedBy { when (isCompound(it)) { true -> 0; false -> 1; null -> 2 } }
     }
 
     /** Name aus den Hauptfokus-Muskeln, z. B. „Brust & Trizeps“; eindeutig gemacht (… 2) */

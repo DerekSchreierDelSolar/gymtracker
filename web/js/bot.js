@@ -11,6 +11,7 @@ import { h, icon, chip } from './ui.js';
 import { rerender, go, update } from './nav.js';
 import { baseName, openWiki, mainExercisesFor, evidenceLabel } from './wiki.js';
 import { MUSCLE_INFO } from './muscle-data.js';
+import { explain } from './explain.js';
 import { SUPPLEMENTS } from './supplement-data.js';
 import { screen, bottomNav } from './layout.js';
 import { levelsOf, levelLabels, levelTitle, regionLabel, muscleLabel, muscleOfRegion, levelColor, tappableFigure } from './bodymap.js';
@@ -209,6 +210,8 @@ export function answer(question) {
     (!ex || ex.phrase.every(w => target.phrase.some(p => close(p, w))))) return muscleAnswer(muscleOfRegion(target.key), anatomy);
   // „Übungen für Beinbeuger“: Muskel gemeint, obwohl es auch eine Übung „Beinbeuger“ gibt
   if (target && ex && hasAny(words, W.exerciseWords) && ex.phrase.every(w => target.phrase.some(p => close(p, w)))) return targetAnswer(target.key);
+  // „Ist Hip Thrust eine Grundübung?“ → Etikett dieser Übung (Roadmap 95)
+  if (ex && words.some(w => COMPOUND_STEMS.some(s => w.startsWith(s)))) return compoundAnswer(ex.key);
   // „Bankdrücken eintragen“ → App-Funktion, „Wie mache ich Bankdrücken?“ → Übung
   if (ex && faqHit && !asksHow) return { bot: true, text: t(faqHit.a) };
   if (ex) return exerciseAnswer(ex.key, words);
@@ -224,6 +227,19 @@ export function answer(question) {
   };
 }
 
+/** Wortanfänge für „Grund-/Isolationsübung“ in allen Sprachen (ohne Umlaute/Akzente) */
+const COMPOUND_STEMS = ['grunduebung', 'isolationsuebung', 'compound', 'isolation', 'polyarticulaire',
+  'multiarticolar', 'isolamento', 'compuesto', 'aislamiento', 'bilesik', 'izolasyon'];
+
+/** Grund- oder Isolationsübung? Etikett + Erklärung (Roadmap 95, wie compoundAnswer in Bot.kt) */
+function compoundAnswer(base) {
+  const name = baseName(base), c = WIKI[base].compound;
+  const text = c == null ? tr(`${name} hat kein Etikett – das ist eine Halte-, Sprung- oder Ausdauerübung.`,
+    `${name} has no label – it's a hold, jump or endurance exercise.`)
+    : `${name}: ` + (c ? tr('🏗 Grundübung', '🏗 Compound exercise') : tr('🎯 Isolationsübung', '🎯 Isolation exercise')) + '\n\n' + explain.compound(c).text;
+  return { bot: true, text, groups: [[tr('Im Wiki öffnen', 'Open in wiki'), [base]]] };
+}
+
 /** Ausführung, Tipps und Muskeln einer Übung (je nach Frage nur ein Teil) */
 function exerciseAnswer(base, words) {
   const e = WIKI[base];
@@ -232,6 +248,8 @@ function exerciseAnswer(base, words) {
   const muscles = levelLabels(levelsOfBase(base)).map(([st, labels]) =>
     (st >= 0.8 ? '🔴 ' : st >= 0.45 ? '🟠 ' : '🟡 ') + levelTitle(st) + ': ' + labels.join(', ')).join('\n');
   let text = baseName(base);
+  // Grund- oder Isolationsübung (Roadmap 95) – beantwortet auch „Ist Kreuzheben eine Grundübung?“
+  if (e.compound != null) text += '\n' + (e.compound ? tr('🏗 Grundübung', '🏗 Compound exercise') : tr('🎯 Isolationsübung', '🎯 Isolation exercise'));
   if (muscles) text += '\n\n' + muscles;
   if (!onlyMuscles && !onlyTips && e.how?.length) text += '\n\n' + tr('Ausführung:', 'How to:') + e.how.map((x, i) => `\n${i + 1}. ${t(x)}`).join('');
   if (!onlyMuscles && e.tips?.length) text += '\n\n' + tr('Darauf achten:', 'Watch out:') + e.tips.map(x => `\n• ${t(x)}`).join('');

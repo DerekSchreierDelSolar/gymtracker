@@ -125,6 +125,9 @@ for (const [b, e] of Object.entries(wiki)) {
   for (const v of [...Object.keys(e.variants ?? {}), ...Object.keys(e.variantMuscles ?? {})]) {
     if (!names.has(`${b} (${v})`)) throw new Error(`Wiki: unbekannte Variante ${b} (${v})`);
   }
+  // Grund- vs. Isolationsübung (Roadmap 95): true | false | null (= kein Etikett), muss gesetzt sein
+  if (!('compound' in e)) console.warn('Wiki: compound fehlt bei ' + b);
+  else if (e.compound !== null && typeof e.compound !== 'boolean') throw new Error('Wiki: compound muss true/false/null sein bei ' + b);
   for (const [v, m] of Object.entries(e.variantMuscles ?? {})) {
     for (const k of Object.keys(m)) if (!['muscles', 'primary', 'secondary', 'regions'].includes(k))
       throw new Error(`Wiki: unbekanntes Feld ${k} in variantMuscles ${b} (${v})`);

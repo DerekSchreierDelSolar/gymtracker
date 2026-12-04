@@ -362,6 +362,8 @@ object Bot {
             // „Übungen für Beinbeuger“: Muskel gemeint, obwohl es auch eine Übung „Beinbeuger“ gibt
             target != null && ex != null && hasAny(words, exerciseWords) && ex.second.all { w -> target.second.any { close(it, w) } } ->
                 targetAnswer(target.first)
+            // „Ist Hip Thrust eine Grundübung?“ → Etikett dieser Übung (Roadmap 95)
+            ex != null && words.any { w -> COMPOUND_STEMS.any { w.startsWith(it) } } -> compoundAnswer(ex.first)
             // „Bankdrücken eintragen“ → App-Funktion, „Wie mache ich Bankdrücken?“ → Übung
             ex != null && faqHit != null && !asksHow -> BotMessage(false, faqHit.answer.text)
             ex != null -> exerciseAnswer(ex.first, words)
@@ -504,6 +506,22 @@ object Bot {
         return BotMessage(false, text)
     }
 
+    /** Wortanfänge für „Grund-/Isolationsübung“ in allen Sprachen (ohne Umlaute/Akzente) */
+    private val COMPOUND_STEMS = listOf("grunduebung", "isolationsuebung", "compound", "isolation", "polyarticulaire",
+        "multiarticolar", "isolamento", "compuesto", "aislamiento", "bilesik", "izolasyon")
+
+    /** Grund- oder Isolationsübung? Etikett + Erklärung (Roadmap 95) */
+    private fun compoundAnswer(base: String): BotMessage {
+        val name = baseName(base)
+        val text = when (val c = Wiki.entries.getValue(base).compound) {
+            null -> tr("$name hat kein Etikett – das ist eine Halte-, Sprung- oder Ausdauerübung.",
+                "$name has no label – it's a hold, jump or endurance exercise.")
+            else -> "$name: " + (if (c) tr("🏗 Grundübung", "🏗 Compound exercise") else tr("🎯 Isolationsübung", "🎯 Isolation exercise")) +
+                "\n\n" + Explain.compound(c).text
+        }
+        return BotMessage(false, text, groups = listOf(tr("Im Wiki öffnen", "Open in wiki") to listOf(base)))
+    }
+
     /** Ausführung, Tipps und Muskeln einer Übung (je nach Frage nur ein Teil) */
     private fun exerciseAnswer(base: String, words: List<String>): BotMessage {
         val e = Wiki.entries.getValue(base)
@@ -513,6 +531,8 @@ object Bot {
             (if (stage >= 0.8f) "🔴 " else if (stage >= 0.45f) "🟠 " else "🟡 ") + levelTitle(stage) + ": " + labels.joinToString(", ")
         }
         val sb = StringBuilder(baseName(base))
+        // Grund- oder Isolationsübung (Roadmap 95) – beantwortet auch „Ist Kreuzheben eine Grundübung?“
+        e.compound?.let { sb.append("\n").append(if (it) tr("🏗 Grundübung", "🏗 Compound exercise") else tr("🎯 Isolationsübung", "🎯 Isolation exercise")) }
         if (muscles.isNotEmpty()) sb.append("\n\n").append(muscles)
         if (!onlyMuscles && !onlyTips && e.how.isNotEmpty()) {
             sb.append("\n\n").append(tr("Ausführung:", "How to:"))

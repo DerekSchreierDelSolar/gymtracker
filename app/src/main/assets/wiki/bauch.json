@@ -1,5 +1,6 @@
 {
   "Crunches": {
+    "compound": false,
     "muscles": ["Gerader Bauchmuskel", "Rectus abdominis"],
     "primary": ["abs"],
     "secondary": ["obliques"],
@@ -20,6 +21,7 @@
     }
   },
   "Sit-Ups": {
+    "compound": false,
     "muscles": ["Bauch, Hüftbeuger", "Abs, hip flexors"],
     "primary": ["abs"],
     "secondary": ["obliques"],
@@ -35,6 +37,7 @@
     ]
   },
   "Bicycle Crunches": {
+    "compound": false,
     "muscles": ["Schräge und gerade Bauchmuskeln", "Obliques, rectus abdominis"],
     "primary": ["obliques", "abs"],
     "secondary": [],
@@ -50,6 +53,7 @@
     ]
   },
   "Unterarmstütz / Plank": {
+    "compound": null,
     "muscles": ["Gesamte Rumpfmuskulatur, Schultern", "Entire core, shoulders"],
     "primary": ["abs"],
     "secondary": ["obliques", "delts", "glutes"],
@@ -76,6 +80,7 @@
     }
   },
   "Seitstütz": {
+    "compound": null,
     "muscles": ["Seitliche Bauchmuskeln, Gesäß, Schulter", "Obliques, glutes, shoulder"],
     "primary": ["obliques"],
     "secondary": ["abs", "glutes", "delts"],
@@ -91,6 +96,7 @@
     ]
   },
   "Beinheben liegend": {
+    "compound": false,
     "muscles": ["Unterer Bauch, Hüftbeuger", "Lower abs, hip flexors"],
     "primary": ["abs"],
     "secondary": [],
@@ -106,6 +112,7 @@
     ]
   },
   "Beinheben hängend": {
+    "compound": false,
     "muscles": ["Unterer Bauch, Hüftbeuger, Griffkraft", "Lower abs, hip flexors, grip"],
     "primary": ["abs"],
     "secondary": ["obliques", "forearms"],
@@ -121,6 +128,7 @@
     ]
   },
   "Knieheben am Gerät": {
+    "compound": false,
     "muscles": ["Unterer Bauch, Hüftbeuger", "Lower abs, hip flexors"],
     "primary": ["abs"],
     "secondary": ["obliques"],
@@ -136,6 +144,7 @@
     ]
   },
   "Mountain Climbers": {
+    "compound": null,
     "muscles": ["Rumpf, Schultern, Hüftbeuger, Ausdauer", "Core, shoulders, hip flexors, conditioning"],
     "primary": ["abs"],
     "secondary": ["delts", "quads"],
@@ -167,6 +176,7 @@
     }
   },
   "Dead Bug": {
+    "compound": null,
     "muscles": ["Tiefe Rumpfmuskulatur", "Deep core"],
     "primary": ["abs"],
     "secondary": ["obliques"],
@@ -183,6 +193,7 @@
     ]
   },
   "McGill Curl-up": {
+    "compound": null,
     "muscles": ["Gerader Bauchmuskel, rückenschonend", "Abs, easy on the back"],
     "primary": ["abs"],
     "secondary": ["obliques"],
@@ -200,6 +211,7 @@
     ]
   },
   "Scheibenwischer": {
+    "compound": false,
     "muscles": ["Schräge Bauchmuskeln, unterer Bauch", "Obliques, lower abs"],
     "primary": ["obliques", "abs"],
     "secondary": ["lowerback"],
@@ -226,6 +238,7 @@
     }
   },
   "V-Ups": {
+    "compound": false,
     "muscles": ["Gerader Bauchmuskel, Hüftbeuger", "Rectus abdominis, hip flexors"],
     "primary": ["abs"],
     "secondary": [],
@@ -241,6 +254,7 @@
     ]
   },
   "V-Sitz": {
+    "compound": null,
     "muscles": ["Gerader Bauchmuskel, Hüftbeuger, Gleichgewicht", "Abs, hip flexors, balance"],
     "primary": ["abs"],
     "secondary": ["obliques", "quads"],
@@ -258,6 +272,7 @@
     ]
   },
   "Bauchroller": {
+    "compound": false,
     "muscles": ["Gesamter Rumpf, Latissimus, Schultern", "Entire core, lats, shoulders"],
     "primary": ["abs"],
     "secondary": ["lats", "delts", "obliques"],
@@ -278,6 +293,7 @@
     }
   },
   "Russian Twist": {
+    "compound": false,
     "muscles": ["Schräge Bauchmuskeln", "Obliques"],
     "primary": ["obliques"],
     "secondary": ["abs"],
@@ -292,6 +308,7 @@
     ]
   },
   "Rumpfrotation": {
+    "compound": false,
     "muscles": ["Schräge Bauchmuskeln, Rumpf, Schultern", "Obliques, core, shoulders"],
     "primary": ["obliques"],
     "secondary": ["abs", "delts"],
@@ -314,6 +331,7 @@
     }
   },
   "Pallof Press": {
+    "compound": null,
     "muscles": ["Rumpf (Anti-Rotation)", "Core (anti-rotation)"],
     "primary": ["obliques", "abs"],
     "secondary": [],
@@ -329,6 +347,7 @@
     ]
   },
   "Butterfly-Crunches": {
+    "compound": false,
     "muscles": ["Gerade Bauchmuskeln (oben)", "Rectus abdominis (upper)"],
     "primary": ["abs"],
     "secondary": ["obliques"],
@@ -344,6 +363,7 @@
     ]
   },
   "Reverse Crunches": {
+    "compound": false,
     "muscles": ["Gerade Bauchmuskeln (unten)", "Rectus abdominis (lower)"],
     "primary": ["abs"],
     "secondary": ["obliques"],
@@ -359,6 +379,7 @@
     ]
   },
   "Side Crunches": {
+    "compound": false,
     "muscles": ["Seitliche Bauchmuskeln", "Obliques"],
     "primary": ["obliques"],
     "secondary": ["abs"],
@@ -374,6 +395,7 @@
     ]
   },
   "V-Crunches": {
+    "compound": false,
     "muscles": ["Gerade Bauchmuskeln, Hüftbeuger", "Rectus abdominis, hip flexors"],
     "primary": ["abs"],
     "secondary": ["obliques"],
@@ -389,6 +411,7 @@
     ]
   },
   "Heel-Touches": {
+    "compound": false,
     "muscles": ["Seitliche Bauchmuskeln", "Obliques"],
     "primary": ["obliques"],
     "secondary": ["abs"],
@@ -404,6 +427,7 @@
     ]
   },
   "Toe-Touches": {
+    "compound": false,
     "muscles": ["Gerade Bauchmuskeln (oben)", "Rectus abdominis (upper)"],
     "primary": ["abs"],
     "secondary": ["obliques"],
@@ -422,6 +446,7 @@
     }
   },
   "Side Plank Crunches": {
+    "compound": false,
     "muscles": ["Seitliche Bauchmuskeln, Schulter (Stabilität)", "Obliques, shoulders (stability)"],
     "primary": ["obliques"],
     "secondary": ["abs", "delts", "glutes"],
@@ -437,6 +462,7 @@
     ]
   },
   "Klappmesser": {
+    "compound": false,
     "muscles": ["Gerade Bauchmuskeln (oben und unten), Hüftbeuger", "Rectus abdominis (upper and lower), hip flexors"],
     "primary": ["abs"],
     "secondary": ["obliques"],
@@ -456,6 +482,7 @@
     }
   },
   "Spiderman Plank": {
+    "compound": null,
     "muscles": ["Bauch, seitliche Bauchmuskeln, Hüftbeuger", "Abs, obliques, hip flexors"],
     "primary": ["abs", "obliques"],
     "secondary": ["delts", "chest"],
@@ -471,6 +498,7 @@
     ]
   },
   "Seitliches Hüftheben": {
+    "compound": false,
     "muscles": ["Seitliche Bauchmuskeln", "Obliques"],
     "primary": ["obliques"],
     "secondary": ["glutes", "abs"],
@@ -486,6 +514,7 @@
     ]
   },
   "Hüftheben": {
+    "compound": false,
     "muscles": ["Gerade Bauchmuskeln (vor allem unten)", "Rectus abdominis (mainly lower)"],
     "primary": ["abs"],
     "secondary": [],
@@ -501,6 +530,7 @@
     ]
   },
   "Knieheben im Liegen": {
+    "compound": false,
     "muscles": ["Gerade Bauchmuskeln (unten), Hüftbeuger", "Rectus abdominis (lower), hip flexors"],
     "primary": ["abs"],
     "secondary": [],
@@ -516,6 +546,7 @@
     ]
   },
   "Flutter Kicks": {
+    "compound": false,
     "muscles": ["Gerade Bauchmuskeln (unten), Hüftbeuger", "Rectus abdominis (lower), hip flexors"],
     "primary": ["abs"],
     "secondary": ["glutes"],
@@ -534,6 +565,7 @@
     }
   },
   "Beinschere": {
+    "compound": false,
     "muscles": ["Gerade Bauchmuskeln (unten), Adduktoren, Hüftbeuger", "Rectus abdominis (lower), adductors, hip flexors"],
     "primary": ["abs"],
     "secondary": ["adductors", "glutes"],
@@ -549,6 +581,7 @@
     ]
   },
   "Hüftrollen": {
+    "compound": null,
     "muscles": ["Seitliche Bauchmuskeln", "Obliques"],
     "primary": ["obliques"],
     "secondary": ["abs"],
@@ -564,6 +597,7 @@
     ]
   },
   "Seitliches Oberkörperbeugen": {
+    "compound": false,
     "muscles": ["Seitliche Bauchmuskeln, unterer Rücken (Quadratus lumborum)", "Obliques, lower back (quadratus lumborum)"],
     "primary": ["obliques"],
     "secondary": ["lowerback"],
@@ -582,6 +616,7 @@
     }
   },
   "Windmühle": {
+    "compound": null,
     "muscles": ["Schräge Bauchmuskeln, Schulterstabilität, Hüftbeweglichkeit", "Obliques, shoulder stability, hip mobility"],
     "primary": ["obliques"],
     "secondary": ["delts", "glutes", "hamstrings", "abs", "lowerback"],

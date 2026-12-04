@@ -61,6 +61,12 @@ export const explain = {
   gain: () => ({ title: tr('Zuwachs', 'Gain'),
     text: tr('Unterschied zwischen deinem Rekord und dem Wert deines ersten Trainingstags dieser Übung.',
       'Difference between your record and the value of your first training day with this exercise.') }),
+  compound: c => (c ? { title: tr('Grundübung', 'Compound exercise'),
+    text: tr('Bewegt mehrere Gelenke und trainiert mehrere große Muskeln zugleich – bringt am meisten für die Zeit und steht meist am Anfang des Trainings.',
+      'Moves several joints and trains several large muscles at once – gives the most for your time and usually comes first in a workout.') }
+    : { title: tr('Isolationsübung', 'Isolation exercise'),
+      text: tr('Bewegt ein Gelenk und zielt auf einen Muskel – ergänzt die Grundübungen gezielt, meist gegen Ende des Trainings.',
+        'Moves one joint and targets one muscle – adds focused work on top of compound exercises, usually towards the end of a workout.') }),
   oneRm: () => ({ title: tr('Geschätztes 1RM', 'Estimated 1RM'),
     text: tr('Gewicht, das du rechnerisch genau einmal schaffen würdest – geschätzt aus deinem besten Satz (Epley-Formel: Gewicht × (1 + Wdh. ÷ 30)).',
       'The weight you could theoretically lift exactly once – estimated from your best set (Epley formula: weight × (1 + reps ÷ 30)).') }),

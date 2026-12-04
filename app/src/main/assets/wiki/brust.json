@@ -1,5 +1,6 @@
 {
   "Bankdrücken": {
+    "compound": true,
     "muscles": ["Brust, vordere Schulter, Trizeps", "Chest, front delts, triceps"],
     "primary": ["chest"],
     "secondary": ["triceps", "delts"],
@@ -29,6 +30,7 @@
     }
   },
   "Schrägbankdrücken": {
+    "compound": true,
     "muscles": ["Obere Brust, vordere Schulter, Trizeps", "Upper chest, front delts, triceps"],
     "primary": ["chest"],
     "secondary": ["delts", "triceps"],
@@ -51,6 +53,7 @@
     }
   },
   "Negativbankdrücken": {
+    "compound": true,
     "muscles": ["Untere Brust, Trizeps", "Lower chest, triceps"],
     "primary": ["chest"],
     "secondary": ["triceps", "delts"],
@@ -67,6 +70,7 @@
     ]
   },
   "Floor Press": {
+    "compound": true,
     "muscles": ["Brust, Trizeps", "Chest, triceps"],
     "primary": ["chest", "triceps"],
     "secondary": ["delts"],
@@ -83,6 +87,7 @@
     ]
   },
   "Fliegende": {
+    "compound": false,
     "muscles": ["Brust (Dehnung), vordere Schulter", "Chest (stretch focus), front delts"],
     "primary": ["chest"],
     "secondary": ["delts"],
@@ -102,6 +107,7 @@
     }
   },
   "Schrägbank-Fliegende": {
+    "compound": false,
     "muscles": ["Obere Brust", "Upper chest"],
     "primary": ["chest"],
     "secondary": ["delts"],
@@ -120,6 +126,7 @@
     }
   },
   "Pullover": {
+    "compound": false,
     "muscles": ["Brust, Latissimus, Trizeps (langer Kopf)", "Chest, lats, triceps (long head)"],
     "primary": ["chest", "lats"],
     "secondary": ["triceps"],
@@ -136,6 +143,7 @@
     ]
   },
   "Dips": {
+    "compound": true,
     "muscles": ["Untere Brust, Trizeps, vordere Schulter", "Lower chest, triceps, front delts"],
     "primary": ["chest", "triceps"],
     "secondary": ["delts"],
@@ -152,6 +160,7 @@
     ]
   },
   "Liegestütze": {
+    "compound": true,
     "muscles": ["Brust, Trizeps, vordere Schulter, Rumpf", "Chest, triceps, front delts, core"],
     "primary": ["chest"],
     "secondary": ["triceps", "delts", "abs"],
@@ -193,6 +202,7 @@
     }
   },
   "Brustpresse": {
+    "compound": true,
     "muscles": ["Brust, vordere Schulter, Trizeps", "Chest, front delts, triceps"],
     "primary": ["chest"],
     "secondary": ["triceps", "delts"],
@@ -210,6 +220,7 @@
     ]
   },
   "Butterfly": {
+    "compound": false,
     "muscles": ["Brust (vor allem innen), vordere Schulter", "Chest (especially inner), front delts"],
     "primary": ["chest"],
     "secondary": ["delts"],
@@ -227,6 +238,7 @@
     ]
   },
   "Cable Crossover": {
+    "compound": false,
     "muscles": ["Brust, vordere Schulter", "Chest, front delts"],
     "primary": ["chest"],
     "secondary": ["delts"],

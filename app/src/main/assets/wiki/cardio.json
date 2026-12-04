@@ -1,5 +1,6 @@
 {
   "Laufband": {
+    "compound": null,
     "muscles": ["Herz-Kreislauf, Beine", "Cardio, legs"],
     "primary": ["quads", "calves"],
     "secondary": ["hamstrings", "glutes"],
@@ -15,6 +16,7 @@
     ]
   },
   "Laufband Gehen mit Steigung": {
+    "compound": null,
     "muscles": ["Herz-Kreislauf, Gesäß, Waden", "Cardio, glutes, calves"],
     "primary": ["glutes", "calves"],
     "secondary": ["quads", "hamstrings"],
@@ -29,6 +31,7 @@
     ]
   },
   "Crosstrainer": {
+    "compound": null,
     "muscles": ["Herz-Kreislauf, Beine, Arme", "Cardio, legs, arms"],
     "primary": ["quads", "glutes"],
     "secondary": ["hamstrings", "calves", "delts"],
@@ -44,6 +47,7 @@
     ]
   },
   "Fahrradergometer": {
+    "compound": null,
     "muscles": ["Herz-Kreislauf, Oberschenkel", "Cardio, quads"],
     "primary": ["quads"],
     "secondary": ["glutes", "hamstrings", "calves"],
@@ -58,6 +62,7 @@
     ]
   },
   "Spinning": {
+    "compound": null,
     "muscles": ["Herz-Kreislauf, Beine", "Cardio, legs"],
     "primary": ["quads"],
     "secondary": ["glutes", "hamstrings", "calves"],
@@ -72,6 +77,7 @@
     ]
   },
   "Air Bike": {
+    "compound": null,
     "muscles": ["Herz-Kreislauf, ganzer Körper", "Cardio, full body"],
     "primary": ["quads"],
     "secondary": ["delts", "glutes", "chest", "lats"],
@@ -87,6 +93,7 @@
     ]
   },
   "Rudergerät": {
+    "compound": null,
     "muscles": ["Herz-Kreislauf, Beine, Rücken, Arme", "Cardio, legs, back, arms"],
     "primary": ["lats", "quads"],
     "secondary": ["glutes", "hamstrings", "biceps", "lowerback"],
@@ -103,6 +110,7 @@
     ]
   },
   "Ski-Ergometer": {
+    "compound": null,
     "muscles": ["Herz-Kreislauf, Latissimus, Trizeps, Rumpf", "Cardio, lats, triceps, core"],
     "primary": ["lats", "triceps"],
     "secondary": ["abs", "delts"],
@@ -117,6 +125,7 @@
     ]
   },
   "Stepper": {
+    "compound": null,
     "muscles": ["Herz-Kreislauf, Gesäß, Oberschenkel, Waden", "Cardio, glutes, quads, calves"],
     "primary": ["glutes", "quads"],
     "secondary": ["calves", "hamstrings"],
@@ -131,6 +140,7 @@
     ]
   },
   "Laufen (draußen)": {
+    "compound": null,
     "muscles": ["Herz-Kreislauf, Beine", "Cardio, legs"],
     "primary": ["quads", "calves"],
     "secondary": ["hamstrings", "glutes"],
@@ -145,6 +155,7 @@
     ]
   },
   "Gehen": {
+    "compound": null,
     "muscles": ["Herz-Kreislauf, Beine", "Cardio, legs"],
     "primary": ["calves"],
     "secondary": ["quads", "glutes"],
@@ -158,6 +169,7 @@
     ]
   },
   "Wandern": {
+    "compound": null,
     "muscles": ["Herz-Kreislauf, Beine, Gesäß", "Cardio, legs, glutes"],
     "primary": ["quads", "glutes"],
     "secondary": ["calves", "hamstrings"],
@@ -171,6 +183,7 @@
     ]
   },
   "Radfahren (draußen)": {
+    "compound": null,
     "muscles": ["Herz-Kreislauf, Beine", "Cardio, legs"],
     "primary": ["quads"],
     "secondary": ["glutes", "hamstrings", "calves"],
@@ -184,6 +197,7 @@
     ]
   },
   "Schwimmen": {
+    "compound": null,
     "muscles": ["Herz-Kreislauf, ganzer Körper", "Cardio, full body"],
     "primary": ["lats", "delts"],
     "secondary": ["chest", "triceps", "quads"],
@@ -199,6 +213,7 @@
     ]
   },
   "Seilspringen": {
+    "compound": null,
     "muscles": ["Herz-Kreislauf, Waden, Koordination", "Cardio, calves, coordination"],
     "primary": ["calves"],
     "secondary": ["quads", "delts", "forearms"],
@@ -214,6 +229,7 @@
     ]
   },
   "High Knees": {
+    "compound": null,
     "muscles": ["Herz-Kreislauf, Hüftbeuger, Oberschenkel, Waden", "Cardio, hip flexors, quads, calves"],
     "primary": ["quads", "calves"],
     "secondary": ["abs", "glutes", "hamstrings"],
@@ -229,6 +245,7 @@
     ]
   },
   "Anfersen": {
+    "compound": null,
     "muscles": ["Herz-Kreislauf, Beinbeuger, Waden", "Cardio, hamstrings, calves"],
     "primary": ["hamstrings", "calves"],
     "secondary": ["quads", "glutes"],
@@ -244,6 +261,7 @@
     ]
   },
   "HIIT": {
+    "compound": null,
     "muscles": ["Herz-Kreislauf, ganzer Körper", "Cardio, full body"],
     "primary": ["quads"],
     "secondary": ["glutes", "delts", "abs", "calves"],
@@ -258,6 +276,7 @@
     ]
   },
   "Boxen (Sandsack)": {
+    "compound": null,
     "muscles": ["Herz-Kreislauf, Schultern, Rumpf", "Cardio, shoulders, core"],
     "primary": ["delts"],
     "secondary": ["triceps", "obliques", "chest", "calves"],
@@ -273,6 +292,7 @@
     ]
   },
   "Battle Ropes": {
+    "compound": null,
     "muscles": ["Herz-Kreislauf, Schultern, Arme, Rumpf", "Cardio, shoulders, arms, core"],
     "primary": ["delts"],
     "secondary": ["forearms", "abs", "biceps", "triceps"],

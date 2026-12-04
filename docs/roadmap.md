@@ -364,7 +364,7 @@ Unsere lokale MET/Keytel-Berechnung ist transparenter.)
 94. **BMI + FFMI** im Tab Körper (BodyTab.kt; Web body): BMI = kg / m² (braucht `Profile.heightCm`); FFMI = (kg × (1 − KF%/100)) / m²
     + 6,1 × (1,8 − m) (normiert), nur wenn ein Körperfett-Wert (`MeasureType.BODYFAT`, ≤ 30 Tage alt) existiert. Anzeige als kleine Zeile mit ⓘ
     (Erklärung + grobe Einordnung, z. B. FFMI ~18–20 durchschnittlich trainiert); keine Bewertung/Kritik, kein Rot.
-95. **Grund- vs. Isolationsübung**: neues Feld `compound: true|false` je Grundübung in `assets/wiki/*.json` (gen-data prüft, Warnung wenn fehlt),
+95. ✅ (04.12.2026, Compound.kt; Grenzfälle mit dem Nutzer abgestimmt, Bauchübungen = Isolation, Halte-/Sprung-/Cardio ohne Etikett; Tipp im Überblick, Assistent sortiert, Bot-Antwort je Übung; kein Filter-Chip, eigene Übungen ohne Etikett) **Grund- vs. Isolationsübung**: neues Feld `compound: true|false` je Grundübung in `assets/wiki/*.json` (gen-data prüft, Warnung wenn fehlt),
     Etikett im Übungs-Info-Reiter + Wiki-Blatt, Anteil im Workout-Überblick (`WorkoutOverview` / `workoutOverview`: „4 Grund-, 3 Isolationsübungen“).
     Passt zu Wissensartikel (43). Offen: Werte für alle ~181 Grundübungen setzen (eigenes Fachwissen).
 96. ✅ (03.12.2026; Datei FoodRating.kt; zwei Punkte grün/gelb/grau, kein Rot, in allen Lebensmittel-Listen, Vorlagen im Mahlzeit-Picker (Summe der Zutaten), Live-Zeile mit Text + ⓘ im `FoodDialog`; Getränke ohne Sättigungspunkt, unter 5 kcal/100 g keine Punkte) **Sättigungs-/Eiweiß-Ampel bei Lebensmitteln** (Nutrition.kt / nutrition.js, `Food` hat kcal + Eiweiß pro 100 g): Kaloriendichte = kcal/100 g ÷ 100

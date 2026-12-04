@@ -1,5 +1,6 @@
 {
   "Bizeps-Curls": {
+    "compound": false,
     "muscles": ["Bizeps, Unterarm", "Biceps, forearms"],
     "primary": ["biceps"],
     "secondary": ["forearms"],
@@ -37,6 +38,7 @@
     }
   },
   "Hammer Curls": {
+    "compound": false,
     "muscles": ["Oberarmmuskel (Brachialis), Bizeps, Unterarm", "Brachialis, biceps, forearms"],
     "primary": ["biceps", "forearms"],
     "secondary": [],
@@ -57,6 +59,7 @@
     }
   },
   "Konzentrationscurls": {
+    "compound": false,
     "muscles": ["Bizeps", "Biceps"],
     "primary": ["biceps"],
     "secondary": [],
@@ -72,6 +75,7 @@
     ]
   },
   "Schrägbank-Curls": {
+    "compound": false,
     "muscles": ["Bizeps (langer Kopf, Dehnung)", "Biceps (long head, stretch)"],
     "primary": ["biceps"],
     "secondary": [],
@@ -87,6 +91,7 @@
     ]
   },
   "Scott-Curls": {
+    "compound": false,
     "muscles": ["Bizeps, Brachialis", "Biceps, brachialis"],
     "primary": ["biceps"],
     "secondary": ["forearms"],
@@ -102,6 +107,7 @@
     ]
   },
   "Reverse Curls": {
+    "compound": false,
     "muscles": ["Unterarm (Oberseite), Brachialis", "Forearms (top), brachialis"],
     "primary": ["forearms"],
     "secondary": ["biceps"],
@@ -117,6 +123,7 @@
     ]
   },
   "Unterarm-Curls": {
+    "compound": false,
     "muscles": ["Unterarm-Beuger, Griffkraft", "Forearm flexors, grip"],
     "primary": ["forearms"],
     "secondary": [],
@@ -135,6 +142,7 @@
     }
   },
   "Trizepsdrücken": {
+    "compound": false,
     "muscles": ["Trizeps", "Triceps"],
     "primary": ["triceps"],
     "secondary": [],
@@ -169,6 +177,7 @@
     }
   },
   "Trizepsdrücken über Kopf": {
+    "compound": false,
     "muscles": ["Trizeps (v. a. langer Kopf)", "Triceps (especially the long head)"],
     "primary": ["triceps"],
     "secondary": [],
@@ -188,6 +197,7 @@
     }
   },
   "Trizeps-Kickbacks": {
+    "compound": false,
     "muscles": ["Trizeps", "Triceps"],
     "primary": ["triceps"],
     "secondary": [],
@@ -203,6 +213,7 @@
     ]
   },
   "French Press": {
+    "compound": false,
     "muscles": ["Trizeps", "Triceps"],
     "primary": ["triceps"],
     "secondary": [],
@@ -218,6 +229,7 @@
     ]
   },
   "Enges Bankdrücken": {
+    "compound": true,
     "muscles": ["Trizeps, Brust, vordere Schulter", "Triceps, chest, front delts"],
     "primary": ["triceps", "chest"],
     "secondary": ["delts"],
@@ -233,6 +245,7 @@
     ]
   },
   "Bankdips": {
+    "compound": true,
     "muscles": ["Trizeps, vordere Schulter", "Triceps, front delts"],
     "primary": ["triceps"],
     "secondary": ["delts", "chest"],
@@ -252,6 +265,7 @@
     }
   },
   "Enge Liegestütze": {
+    "compound": true,
     "muscles": ["Trizeps, Brust", "Triceps, chest"],
     "primary": ["triceps", "chest"],
     "secondary": ["delts"],
@@ -270,6 +284,7 @@
     }
   },
   "Reverse Unterarm-Curls": {
+    "compound": false,
     "muscles": ["Unterarm-Strecker (Oberseite)", "Forearm extensors (top side)"],
     "primary": ["forearms"],
     "secondary": [],
@@ -284,6 +299,7 @@
     ]
   },
   "Finger-Curls": {
+    "compound": false,
     "muscles": ["Unterarm-Beuger, Griffkraft", "Forearm flexors, grip strength"],
     "primary": ["forearms"],
     "secondary": [],
@@ -298,6 +314,7 @@
     ]
   },
   "Wrist Roller": {
+    "compound": false,
     "muscles": ["Unterarme (Beuger und Strecker), Griffkraft, Schultern halten", "Forearms (flexors and extensors), grip, shoulders hold"],
     "primary": ["forearms"],
     "secondary": ["delts"],
@@ -313,6 +330,7 @@
     ]
   },
   "Trizeps-Dips": {
+    "compound": true,
     "muscles": ["Trizeps, untere Brust, vordere Schulter", "Triceps, lower chest, front delts"],
     "primary": ["triceps"],
     "secondary": ["chest", "delts"],
@@ -333,6 +351,7 @@
     }
   },
   "Arnold Dips": {
+    "compound": true,
     "muscles": ["Trizeps, vordere Schulter", "Triceps, front delts"],
     "primary": ["triceps"],
     "secondary": ["delts", "chest"],

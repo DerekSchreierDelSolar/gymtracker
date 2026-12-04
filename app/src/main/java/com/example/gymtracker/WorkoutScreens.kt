@@ -652,6 +652,8 @@ private fun WorkoutOverview(
                 }
             )
         }
+        // Grund- vs. Isolationsübungen (Roadmap 95)
+        item { CompoundMixCard(workout) }
         // Bisherige Trainings dieses Workouts
         item {
             Text(

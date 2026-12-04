@@ -43,7 +43,9 @@ data class WikiEntry(
     /** Genauer: Region (REGION_NAMES in BodyMap.kt) → Stufe 1 / 0,6 / 0,3 – überschreibt primary/secondary für diese Muskeln. */
     val regions: Map<String, Float> = emptyMap(),
     /** Eigene Muskeln einzelner Varianten (Schlüssel = Klammertext), siehe variantMuscles oben. */
-    val variantMuscles: Map<String, VariantMuscles> = emptyMap()
+    val variantMuscles: Map<String, VariantMuscles> = emptyMap(),
+    /** Grund- (true) bzw. Isolationsübung (false), null = kein Etikett (Roadmap 95, Compound.kt) */
+    val compound: Boolean? = null
 )
 
 /** Abweichende Muskeln einer Variante; null = wie die Grundübung. */
@@ -85,6 +87,7 @@ object Wiki {
             primary = strings(o.optJSONArray("primary")),
             secondary = strings(o.optJSONArray("secondary")),
             regions = regionsOf(o.optJSONObject("regions")).orEmpty(),
+            compound = if (o.has("compound") && !o.isNull("compound")) o.getBoolean("compound") else null,
             variantMuscles = o.optJSONObject("variantMuscles")?.let { vm ->
                 vm.keys().asSequence().associateWith { k ->
                     val m = vm.getJSONObject(k)
@@ -189,6 +192,8 @@ fun ColumnScope.WikiContent(name: String, showHeader: Boolean, showMuscles: Bool
         }
     }
     if (showMuscles) musclesOf(name)?.let { MuscleMap(it.levels(), Modifier.padding(top = 8.dp)) }
+    // Grund- oder Isolationsübung (Roadmap 95)
+    entry.compound?.let { CompoundLabel(it) }
 
     if (entry.how.isNotEmpty()) {
         WikiHeading(tr("Ausführung", "How to"))
