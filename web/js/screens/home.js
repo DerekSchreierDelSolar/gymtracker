@@ -18,6 +18,7 @@ import {
 import { nav, go, update, rerender, openDialog, closeDialog, onSwipe } from '../nav.js';
 import { screen, fab, bottomNav } from '../layout.js';
 import { exerciseTile } from './exercise.js';
+import { explain, explainable } from '../explain.js';
 import { muscleHeatCard, periodFilter, periodLabel } from '../bodymap.js';
 import { reviewCard } from '../review.js';
 import { isFav } from '../favorites.js';
@@ -223,9 +224,9 @@ function dashboardTab(onStartWorkout) {
      // Kennzahlen dieser Woche (früher eigene Kachel „Diese Woche“, wie DashboardTab.kt)
      h('hr', { class: 'card-divider' }),
      h('div', { class: 'week-stats' },
-       weekStat(tr('Sätze', 'Sets'), String(weekStats.reduce((a, s) => a + s.sets, 0))),
-       weekStat(tr('Volumen', 'Volume'), `${fmtVol(weekStats.reduce((a, s) => a + s.volume, 0))}`),
-       weekStat('🔥 kcal', weekKcal > 0 ? `~${fmtKcal(weekKcal)}` : '–'))),
+       weekStat(tr('Sätze', 'Sets'), String(weekStats.reduce((a, s) => a + s.sets, 0)), explain.sets('week')),
+       weekStat(tr('Volumen', 'Volume'), `${fmtVol(weekStats.reduce((a, s) => a + s.volume, 0))}`, explain.volume('week')),
+       weekStat('🔥 kcal', weekKcal > 0 ? `~${fmtKcal(weekKcal)}` : '–', explain.kcal(null, nowMs(), 'week')))),
 
     quickStart: () => next ? h('div', { class: 'card primary-card', onclick: () => go({ workoutId: next.id }) },
       h('div', { class: 'grow' },
@@ -289,7 +290,8 @@ function dashboardTab(onStartWorkout) {
 }
 
 /** Kleine Kennzahl in der Wochenziel-Karte (wie WeekStat). */
-const weekStat = (label, value) => h('div', null, h('b', null, value), h('small', { class: 'muted' }, label));
+// antippen = Erklärung (Roadmap 84) statt Wochenziel-Dialog
+const weekStat = (label, value, e) => explainable(h('div', null, h('b', null, value), h('small', { class: 'muted' }, label)), e);
 
 /** Karte „Verlauf pro Woche“ (wie TrendCard in DashboardTab.kt); Umschalter nur, wenn es kcal gibt. */
 let showTrendKcal = false;

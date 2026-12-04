@@ -15,6 +15,7 @@ import { fmtProtein } from './nutrition.js';
 import { pauseWeeks } from './pause.js';
 import { repSchemeFor, schemeShort, schemeRepsFor, estimatedRepGoal } from './repscheme.js';
 import { openExerciseTab } from './screens/exercise.js';
+import { explain, explainable } from './explain.js';
 
 /** Beginn des Zeitraums `back` Zeiträume vor dem laufenden (1 = letzte Woche bzw. letzter Monat) */
 export function reviewStart(period, back, now = nowMs()) {
@@ -69,10 +70,11 @@ function deltaOf(now, before, percent) {
 
 const fmtHoursMinutes = ms => { const m = Math.floor(ms / 60000); return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60}\u00A0min` : `${m}\u00A0min`; };
 
-const stat = (label, value, delta, sub = null) => h('div', { class: 'review-stat' },
+// e = Erklärung beim Antippen (Roadmap 84)
+const stat = (label, value, delta, sub = null, e = null) => explainable(h('div', { class: 'review-stat' },
   h('b', null, value), h('small', { class: 'muted' }, label), h('small', { class: delta?.[1] ?? '' }, delta?.[0] ?? ' '),
   // unter dem Δ, damit die Δ-Zeilen der Reihe auf einer Höhe bleiben
-  sub ? h('small', { class: 'muted review-sub' }, sub) : null);
+  sub ? h('small', { class: 'muted review-sub' }, sub) : null), e);
 
 /** Wie viele abgeschlossene Monate sich zurückblättern lassen: bis zum Monat des ersten Satzes (1–36), wie reviewMonths in Review.kt */
 export function reviewMonths(store, now = nowMs()) {
@@ -169,16 +171,16 @@ export function reviewCard() {
       })) : null,
     h('small', { class: 'muted' }, `${fmtDate(r.start)} – ${fmtDate(r.end - 1)} · ${vs}`),
     r.now.sessions === 0 ? h('p', { class: 'muted' }, tr('Keine Trainingseinheiten in diesem Zeitraum.', 'No workouts in this period.')) : [
-      h('div', { class: 'review-grid' },
+      (scope => h('div', { class: 'review-grid' },
         // Trainingstage nur, wenn es weniger Tage als Einheiten sind (Roadmap 97)
         stat(tr('Einheiten', 'Workouts'), String(r.now.sessions), deltaOf(r.now.sessions, r.before.sessions, false),
-          r.now.days !== r.now.sessions ? (d => tr(`an ${d}`, `on ${d}`))(plural(r.now.days, tr('Tag', 'day'), tr('Tagen', 'days'))) : null),
-        stat(tr('Sätze', 'Sets'), String(r.now.sets), deltaOf(r.now.sets, r.before.sets, false)),
-        stat(tr('Volumen', 'Volume'), `${fmtVol(r.now.volume)}`, deltaOf(r.now.volume, r.before.volume, true)),
+          r.now.days !== r.now.sessions ? (d => tr(`an ${d}`, `on ${d}`))(plural(r.now.days, tr('Tag', 'day'), tr('Tagen', 'days'))) : null, explain.sessions(scope)),
+        stat(tr('Sätze', 'Sets'), String(r.now.sets), deltaOf(r.now.sets, r.before.sets, false), null, explain.sets(scope)),
+        stat(tr('Volumen', 'Volume'), `${fmtVol(r.now.volume)}`, deltaOf(r.now.volume, r.before.volume, true), null, explain.volume(scope)),
         stat(tr('Trainingszeit', 'Training time'), r.now.duration > 0 ? fmtHoursMinutes(r.now.duration) : '–',
-          r.now.duration > 0 ? deltaOf(r.now.duration, r.before.duration, true) : null),
-        stat('🔥 kcal', r.now.kcal != null ? `~${fmtKcal(r.now.kcal)}` : '–', r.now.kcal != null ? deltaOf(r.now.kcal, r.before.kcal ?? 0, true) : null),
-        stat(tr('Rekorde', 'Records'), `🏆 ${r.records.length}`, null)),
+          r.now.duration > 0 ? deltaOf(r.now.duration, r.before.duration, true) : null, null, explain.trainingTime(scope)),
+        stat('🔥 kcal', r.now.kcal != null ? `~${fmtKcal(r.now.kcal)}` : '–', r.now.kcal != null ? deltaOf(r.now.kcal, r.before.kcal ?? 0, true) : null, null, explain.kcal(null, nowMs(), scope)),
+        stat(tr('Rekorde', 'Records'), `🏆 ${r.records.length}`, null, null, explain.records())))(period === 'WEEK' ? 'reviewWeek' : 'reviewMonth'),
       recordNames.length ? h('p', { class: 'review-line' }, h('span', null, '🏆'),
         recordNames.slice(0, 3).map(exName).join(', ') + (recordNames.length > 3 ? ' …' : '')) : null,
       // tatsächliche Ø-Pause (Roadmap 34), neutral neben der eingestellten – lange Pausen sind für Kraft richtig

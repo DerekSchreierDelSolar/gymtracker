@@ -929,3 +929,5 @@ button.card:active, .card[onclick]:active { filter: brightness(.97); }
 .home-card-row.dragging { z-index: 1; background: var(--container-high); border-radius: 12px; }
 .switch-btn { background: none; border: 0; padding: 8px 4px; cursor: pointer; display: grid; place-items: center; }
 .home-customize { align-self: center; display: inline-flex; align-items: center; gap: 6px; }
+.explainable { cursor: pointer; }
+.explainable:active { opacity: .6; }

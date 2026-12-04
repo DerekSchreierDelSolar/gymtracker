@@ -207,9 +207,10 @@ fun DashboardTab(
             HorizontalDivider(Modifier.padding(horizontal = 20.dp), color = MaterialTheme.colorScheme.outlineVariant)
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp)) {
                 val kcal = weekStats.mapNotNull { it.kcal }.sum()
-                WeekStat(tr("Sätze", "Sets"), weekStats.sumOf { it.sets }.toString(), Modifier.weight(1f))
-                WeekStat(tr("Volumen", "Volume"), "${fmtVol(weekStats.sumOf { it.volume })}", Modifier.weight(1f))
-                WeekStat("🔥 kcal", if (kcal > 0) "~${fmtKcal(kcal)}" else "–", Modifier.weight(1f))
+                WeekStat(tr("Sätze", "Sets"), weekStats.sumOf { it.sets }.toString(), Modifier.weight(1f), Explain.sets(ExplainScope.WEEK))
+                WeekStat(tr("Volumen", "Volume"), "${fmtVol(weekStats.sumOf { it.volume })}", Modifier.weight(1f), Explain.volume(ExplainScope.WEEK))
+                WeekStat("🔥 kcal", if (kcal > 0) "~${fmtKcal(kcal)}" else "–", Modifier.weight(1f),
+                    Explain.kcal(store, null, nowMs(), ExplainScope.WEEK))
             }
         }
     }
@@ -368,8 +369,11 @@ fun DashboardTab(
 
 /** Kleine Kennzahl in der Wochenziel-Karte (Wert fett, Beschriftung darunter). */
 @Composable
-private fun WeekStat(label: String, value: String, modifier: Modifier) {
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+private fun WeekStat(label: String, value: String, modifier: Modifier, explain: Explanation? = null) {
+    var open by remember { mutableStateOf(false) }
+    if (open && explain != null) ExplainDialog(explain) { open = false }
+    // antippen = Erklärung (Roadmap 84) statt Wochenziel-Dialog
+    Column(modifier.then(if (explain != null) Modifier.clickable { open = true } else Modifier), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1)
         Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }

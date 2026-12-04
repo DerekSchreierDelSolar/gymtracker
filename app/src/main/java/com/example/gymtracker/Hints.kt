@@ -17,6 +17,7 @@ object Hints {
     const val WEEK_GOAL = "weekGoal" // Startseite: Wochenziel antippen
     const val WEIGHT = "weight"      // Körper: Punkt im Gewichtsverlauf antippen
     const val SET = "set"            // Übung: Satz antippen zum Bearbeiten
+    const val STATS = "stats"        // Summary: Kennzahl antippen = Erklärung (Roadmap 84)
 
     private var prefs: SharedPreferences? = null
     private val done = mutableStateListOf<String>()

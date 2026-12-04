@@ -21,6 +21,7 @@ import { setInput, setRows, historyDayCard, recordLine, noteButton } from './exe
 import { achievements } from '../achievements.js';
 import { achievementsCard, celebrateOnce } from '../celebration.js';
 import { quoteFor, quoteBubble } from '../quotes.js';
+import { explain, explainable } from '../explain.js';
 import { supersetOf, supersetNext, supersetHint } from '../supersets.js';
 import { repSchemeFor, schemeShort, schemeRepsFor, estimatedRepGoal, goalCredit } from '../repscheme.js';
 import { loadTarget } from '../stats.js';
@@ -497,13 +498,15 @@ export function summaryScreen(t, onDone, onOpenWorkout = () => {}) {
   if (celebrate && wins.some(a => a.big)) setTimeout(() => celebrateOnce(t.id), 50);
   const sessionSets = stats.results.flatMap(r => r.sets);
   const tiles = [];
-  if (t.id >= 0) tiles.push([tr('Dauer', 'Duration'), fmtDuration(t.end - t.start)]);
-  tiles.push([tr('Sätze', 'Sets'), String(stats.sets)]);
-  if (stats.kcal != null) tiles.push([stats.kcalFromHr ? tr('❤ Verbrauch', '❤ Burned') : tr('🔥 Verbrauch', '🔥 Burned'), `~${fmtKcal(stats.kcal)}\u00A0kcal`]);
-  if (stats.volume > 0) tiles.push([tr('Volumen', 'Volume'), `${fmtVol(stats.volume)}`]);
-  if (stats.cardioMinutes > 0) tiles.push([tr('Cardio', 'Cardio'), `${stats.cardioMinutes}\u00A0min`]);
+  // [Beschriftung, Wert, Erklärung beim Antippen – Roadmap 84]
+  if (t.id >= 0) tiles.push([tr('Dauer', 'Duration'), fmtDuration(t.end - t.start), explain.duration()]);
+  tiles.push([tr('Sätze', 'Sets'), String(stats.sets), explain.sets('session')]);
+  if (stats.kcal != null) tiles.push([stats.kcalFromHr ? tr('❤ Verbrauch', '❤ Burned') : tr('🔥 Verbrauch', '🔥 Burned'), `~${fmtKcal(stats.kcal)}\u00A0kcal`,
+    explain.kcal(stats.kcalFromHr, t.start, 'session')]);
+  if (stats.volume > 0) tiles.push([tr('Volumen', 'Volume'), `${fmtVol(stats.volume)}`, explain.volume('session')]);
+  if (stats.cardioMinutes > 0) tiles.push([tr('Cardio', 'Cardio'), `${stats.cardioMinutes}\u00A0min`, explain.cardio()]);
   // tatsächliche Ø-Pause zwischen Sätzen derselben Übung (Roadmap 34)
-  if (stats.avgRest != null) tiles.push([tr('Ø Pause', 'Avg rest'), fmtDuration(stats.avgRest)]);
+  if (stats.avgRest != null) tiles.push([tr('Ø Pause', 'Avg rest'), fmtDuration(stats.avgRest), explain.avgRest()]);
 
   const volumeItems = stats.results
     .filter(r => !isCardio(r.group) && !isTimed(r.name) && r.sets.length)
@@ -526,7 +529,8 @@ export function summaryScreen(t, onDone, onOpenWorkout = () => {}) {
               : tr(`${stats.done} von ${stats.total} Ziel-Sätzen erledigt`, `${stats.done} of ${stats.total} target sets done`)))),
       // freies Training → als Workout speichern (free.js)
       t.workoutId === FREE_WORKOUT_ID ? saveAsWorkoutButton(t, onOpenWorkout) : null,
-      h('div', { class: 'stat-grid' }, tiles.map(([l, v]) => statBox(l, v))),
+      h('div', { class: 'stat-grid' }, tiles.map(([l, v, e]) => explainable(statBox(l, v), e))),
+      showHint('stats') ? muted(tr('Tippe auf eine Zahl für eine Erklärung.', 'Tap a number for an explanation.'), 'small') : null,
       stats.kcal == null ? muted(tr('Tipp: Trag unter „Körper“ dein Gewicht ein, dann schätzt die App den Kalorienverbrauch.',
         'Tip: enter your weight under "Body" and the app will estimate calories burned.'), 'small') : null,
       t.hr ? heartRateCard(t, stats.kcalFromHr) : null,

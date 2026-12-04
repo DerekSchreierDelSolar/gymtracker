@@ -5,6 +5,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,22 +75,28 @@ fun SummaryScreen(store: GymStore, t: TrainingSession, celebrate: Boolean = fals
             // Kennzahlen: max. 3 pro Zeile
             item {
                 val tiles = buildList {
-                    if (t.id >= 0) add(tr("Dauer", "Duration") to fmtDuration(t.end - t.start))
-                    add(tr("Sätze", "Sets") to stats.sets.toString())
+                    // Triple(Beschriftung, Wert, Erklärung beim Antippen – Roadmap 84)
+                    if (t.id >= 0) add(Triple(tr("Dauer", "Duration"), fmtDuration(t.end - t.start), Explain.duration()))
+                    add(Triple(tr("Sätze", "Sets"), stats.sets.toString(), Explain.sets(ExplainScope.SESSION)))
                     stats.kcal?.let {
-                        add((if (stats.kcalFromHr) tr("❤ Verbrauch", "❤ Burned") else tr("🔥 Verbrauch", "🔥 Burned")) to "~${fmtKcal(it)}\u00A0kcal")
+                        add(Triple(if (stats.kcalFromHr) tr("❤ Verbrauch", "❤ Burned") else tr("🔥 Verbrauch", "🔥 Burned"), "~${fmtKcal(it)}\u00A0kcal",
+                            Explain.kcal(store, stats.kcalFromHr, t.start, ExplainScope.SESSION)))
                     }
-                    if (stats.volume > 0) add(tr("Volumen", "Volume") to "${fmtVol(stats.volume)}")
-                    if (stats.cardioMinutes > 0) add(tr("Cardio", "Cardio") to "${stats.cardioMinutes}\u00A0min")
+                    if (stats.volume > 0) add(Triple(tr("Volumen", "Volume"), "${fmtVol(stats.volume)}", Explain.volume(ExplainScope.SESSION)))
+                    if (stats.cardioMinutes > 0) add(Triple(tr("Cardio", "Cardio"), "${stats.cardioMinutes}\u00A0min", Explain.cardio()))
                     // tatsächliche Ø-Pause zwischen Sätzen derselben Übung (Roadmap 34)
-                    stats.avgRest?.let { add(tr("Ø Pause", "Avg rest") to fmtDuration(it)) }
+                    stats.avgRest?.let { add(Triple(tr("Ø Pause", "Avg rest"), fmtDuration(it), Explain.avgRest())) }
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     tiles.chunked(3).forEach { row ->
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            row.forEach { (label, value) -> StatBox(label, value, Modifier.weight(1f)) }
+                            row.forEach { (label, value, explain) -> StatBox(label, value, Modifier.weight(1f), explain) }
                         }
                     }
+                    if (Hints.show(Hints.STATS)) Text(
+                        tr("Tippe auf eine Zahl für eine Erklärung.", "Tap a number for an explanation."),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                     if (stats.kcal == null) {
                         Text(
                             tr(
@@ -144,8 +152,11 @@ fun SummaryScreen(store: GymStore, t: TrainingSession, celebrate: Boolean = fals
 
 
 @Composable
-fun StatBox(label: String, value: String, modifier: Modifier = Modifier) {
-    Card(modifier) {
+fun StatBox(label: String, value: String, modifier: Modifier = Modifier, explain: Explanation? = null) {
+    var open by remember { mutableStateOf(false) }
+    if (open && explain != null) ExplainDialog(explain) { open = false }
+    // mit Erklärung antippbar (Roadmap 84)
+    Card(modifier.then(if (explain != null) Modifier.clip(CardDefaults.shape).clickable { open = true } else Modifier)) {
         Column(
             Modifier
                 .fillMaxWidth()

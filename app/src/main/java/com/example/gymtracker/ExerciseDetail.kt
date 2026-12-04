@@ -639,15 +639,18 @@ fun ExerciseProgress(allSets: List<GymSet>, cardio: Boolean, timed: Boolean) {
     val perDay = history.sortedBy { it.time }.groupBy { dayKey(it.time) }.values.map(::value)
     val record = perDay.max()
     val gain = record - perDay.first()
+    // Kennzahl antippen = Erklärung (Roadmap 84)
+    var explain by remember { mutableStateOf<Explanation?>(null) }
+    explain?.let { ExplainDialog(it) { explain = null } }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Card(Modifier.fillMaxWidth(), colors = glassCardColors()) {
             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
+                Column(Modifier.weight(1f).clickable { explain = Explain.progressRecord(cardio, timed, metric.name) }) {
                     Text(tr("Rekord", "Record"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text("🏆 ${fmtW(record)} $unit", style = MaterialTheme.typography.titleLarge)
                 }
-                Column(horizontalAlignment = Alignment.End) {
+                Column(Modifier.clickable { explain = Explain.gain() }, horizontalAlignment = Alignment.End) {
                     Text(tr("seit dem ersten Training", "since first session"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(
                         (if (gain > 0) "+" else "") + "${fmtW(gain)} $unit" + if (gain > 0) " ↑" else "",
@@ -663,7 +666,8 @@ fun ExerciseProgress(allSets: List<GymSet>, cardio: Boolean, timed: Boolean) {
                 tr("Bester Satz: ", "Best set: ") + fmtSet(best, false) + " · " + tr("geschätztes 1RM ", "estimated 1RM ") +
                     "${fmtKg(Math.round(history.maxOf { oneRepMax(it.weight, it.reps) } * 2) / 2.0)}",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.clickable { explain = Explain.oneRm() }
             )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 ProgressMetric.entries.forEach { m ->

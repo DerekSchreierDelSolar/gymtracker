@@ -169,8 +169,12 @@ private fun deltaOf(now: Double, before: Double, percent: Boolean): Pair<String,
 }
 
 @Composable
-private fun ReviewStat(label: String, value: String, delta: Pair<String, Color>?, modifier: Modifier, sub: String? = null) {
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+private fun ReviewStat(label: String, value: String, delta: Pair<String, Color>?, modifier: Modifier, sub: String? = null,
+                       explain: Explanation? = null) {
+    var open by remember { mutableStateOf(false) }
+    if (open && explain != null) ExplainDialog(explain) { open = false }
+    // antippen = Erklärung (Roadmap 84)
+    Column(modifier.then(if (explain != null) Modifier.clickable { open = true } else Modifier), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1)
         Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         Text(delta?.first ?: " ", style = MaterialTheme.typography.labelMedium, color = delta?.second ?: Color.Unspecified)
@@ -252,22 +256,25 @@ fun ReviewCard(store: GymStore, onOpenExercise: (String) -> Unit = {}) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             } else {
+                val scope = if (period == ReviewPeriod.WEEK) ExplainScope.REVIEW_WEEK else ExplainScope.REVIEW_MONTH
                 Row {
                     ReviewStat(tr("Einheiten", "Workouts"), r.now.sessions.toString(),
                         deltaOf(r.now.sessions.toDouble(), r.before.sessions.toDouble(), false), Modifier.weight(1f),
                         // Trainingstage nur, wenn es weniger Tage als Einheiten sind (Roadmap 97)
-                        sub = r.now.days.takeIf { it != r.now.sessions }?.let { n -> plural(n, tr("Tag", "day"), tr("Tagen", "days")).let { tr("an $it", "on $it") } })
+                        sub = r.now.days.takeIf { it != r.now.sessions }?.let { n -> plural(n, tr("Tag", "day"), tr("Tagen", "days")).let { tr("an $it", "on $it") } },
+                        explain = Explain.sessions(scope))
                     ReviewStat(tr("Sätze", "Sets"), r.now.sets.toString(),
-                        deltaOf(r.now.sets.toDouble(), r.before.sets.toDouble(), false), Modifier.weight(1f))
+                        deltaOf(r.now.sets.toDouble(), r.before.sets.toDouble(), false), Modifier.weight(1f), explain = Explain.sets(scope))
                     ReviewStat(tr("Volumen", "Volume"), "${fmtVol(r.now.volume)}",
-                        deltaOf(r.now.volume, r.before.volume, true), Modifier.weight(1f))
+                        deltaOf(r.now.volume, r.before.volume, true), Modifier.weight(1f), explain = Explain.volume(scope))
                 }
                 Row {
                     ReviewStat(tr("Trainingszeit", "Training time"), if (r.now.duration > 0) fmtHoursMinutes(r.now.duration) else "–",
-                        deltaOf(r.now.duration.toDouble(), r.before.duration.toDouble(), true).takeIf { r.now.duration > 0 }, Modifier.weight(1f))
+                        deltaOf(r.now.duration.toDouble(), r.before.duration.toDouble(), true).takeIf { r.now.duration > 0 }, Modifier.weight(1f), explain = Explain.trainingTime(scope))
                     ReviewStat("🔥 kcal", r.now.kcal?.let { "~${fmtKcal(it)}" } ?: "–",
-                        r.now.kcal?.let { deltaOf(it.toDouble(), (r.before.kcal ?: 0).toDouble(), true) }, Modifier.weight(1f))
-                    ReviewStat(tr("Rekorde", "Records"), "🏆 ${r.records.size}", null, Modifier.weight(1f))
+                        r.now.kcal?.let { deltaOf(it.toDouble(), (r.before.kcal ?: 0).toDouble(), true) }, Modifier.weight(1f),
+                        explain = Explain.kcal(store, null, nowMs(), scope))
+                    ReviewStat(tr("Rekorde", "Records"), "🏆 ${r.records.size}", null, Modifier.weight(1f), explain = Explain.records())
                 }
                 if (r.records.isNotEmpty()) ReviewLine("🏆",
                     r.records.map { it.exercise }.distinct().take(3).joinToString(", ") { exName(it) } +

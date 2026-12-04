@@ -324,12 +324,12 @@ nichts davon übernehmbar oder verlinkbar.)
 83. **Kurze Feature-Einführung pro Bildschirm**: beim ersten Öffnen (Workout-Liste, Training, Ernährung) ein `ModalBottomSheet` mit 4–8 Seiten
     (HorizontalPager, je Emoji + Titel + 1 Satz, „Weiter“/„Fertig“); gemerkt in `Hints` (Hints.kt, neue Schlüssel `tour_workouts` …, gerätegebunden;
     Web `gym_hints`). Über ❔ in der Kopfzeile wieder aufrufbar. Texte über `tr()`.
-84. **Jede Kennzahl erklärbar**: einheitliche Regel „Kennzahl antippen = kurzer Dialog/Tooltip mit einem Satz Erklärung“ – betrifft `StatBox`
+84. ✅ (04.12.2026, Explain.kt / explain.js; Summary, Wochenziel-Karte, Rückblick, Rekord/Zuwachs/1RM im Fortschritt; Dialog mit OK, kein extra Symbol, einmaliger Hinweis im Summary, Verbrauch persönlich (Puls/Profil/Gewicht), Bot-Antwort) **Jede Kennzahl erklärbar**: einheitliche Regel „Kennzahl antippen = kurzer Dialog/Tooltip mit einem Satz Erklärung“ – betrifft `StatBox`
     (SummaryScreen), `WeekStat` (DashboardTab), `ExerciseProgress` (Rekord, Zuwachs), Rückblick-Zeilen, `CircleStat` im Training (schon belegt →
     dort nicht). Hilfs-Composable z. B. `Explained(text) { … }` in Components.kt + Web-Gegenstück in ui.js. Bestehende ⓘ bleiben.
 85. **Leere Zustände prüfen**: Durchgang durch alle Listen/Karten (Android + Web), überall Titel + „erscheint, sobald …“ + Knopf zur passenden Aktion
     (z. B. Verlauf leer → „Training starten“, Maße leer → „Erstes Maß eintragen“). Ergebnis als Liste festhalten, dann anpassen.
-86. **Übung auf der Startseite anheften**: im Übungsdetail Menü „📌 Auf Startseite“ (Toggle) → JSON `pinnedCharts` = [Übungsnamen], max. 3; Startseite
+86. ⏸ (zurückgestellt 04.12.2026 auf Wunsch – Plan stand: 📌 im Übungsdetail + Kachel-Menü, max. 3, Karte mit Kurve der letzten 3 Monate unter dem Schnellstart, in „Startseite anpassen“ mit „Lösen“ statt Schalter, JSON `pinned`) **Übung auf der Startseite anheften**: im Übungsdetail Menü „📌 Auf Startseite“ (Toggle) → JSON `pinnedCharts` = [Übungsnamen], max. 3; Startseite
     zeigt je Übung eine kleine Karte mit Fortschrittskurve (Daten wie `ExerciseProgress`, `LineChart`), antippen = Übungsdetail. Mit 70/41 als Karte
     einsortierbar. Übung löschen → aus Liste entfernen; Umbenennen über `migrateName`.
 87. **Muskelauswertung**: in `MuscleHeatCard` (BodyMap.kt; Web `bodymap.js`/home.js) Umschalter „Figur / Liste“ (Liste = Muskeln mit Prozentbalken,
