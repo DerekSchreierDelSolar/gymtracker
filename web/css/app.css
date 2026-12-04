@@ -944,3 +944,7 @@ button.card:active, .card[onclick]:active { filter: brightness(.97); }
 .duration-card { gap: 12px; align-items: center; }
 .duration-icon { font-size: 24px; }
 .block { display: block; }
+/* Früheren Satz übernehmen (Roadmap 30) */
+.repeat-slot { min-height: 44px; display: flex; align-items: center; margin-bottom: 4px; }
+.repeat-filled { color: var(--primary); font-size: 14px; }
+.repeat-btn { background: none; border: 0; color: var(--primary); font-size: 22px; padding: 0 10px; margin-left: 6px; border-radius: 8px; cursor: pointer; }

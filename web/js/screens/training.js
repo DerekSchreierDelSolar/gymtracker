@@ -427,7 +427,7 @@ function exercisePage(w, start, name, index, onFinish) {
     // Verlauf: frühere Trainings dieser Übung
     previousDays.size
       ? [h('h2', { class: 'section' }, tr('Verlauf', 'History')),
-        [...previousDays.entries()].map(([day, list]) => historyDayCard(day, list, cardio, timed))]
+        [...previousDays.entries()].map(([day, list]) => historyDayCard(day, list, cardio, timed, true))]
       : muted(tr('Erstes Mal – viel Erfolg!', 'First time – good luck!')),
   ];
 }

@@ -127,7 +127,7 @@ Offene Fragen vor Paket 2: 28 – Übungs-Pause nur im Workout oder auch im frei
     (Wdh. je Satz, z. B. 12/10/8). Daten z. B. `Workout.reps: Map<String, String>` („8-12“ bzw. „12,10,8“), JSON `reps` nur wenn nicht leer.
     Nutzen: `repsGoal` nimmt dann das Ziel statt der Schätzung; `progressionSuggestion` (Progression.kt, doppelte Progression) nutzt den Bereich;
     Grundlage für 35, 76, 91. Offen: Eingabe-UI (Chips „Konstant / Pyramide“ + Zahlen) und ob das Gewicht je Satz mit vorgegeben wird (→ 76).
-30. **Frühere Ergebnisse antippen = Felder füllen.** Regel bisher: Eingabefelder in `SetInput` (ExerciseDetail.kt) sind leer und werden nach jedem
+30. ✅ (04.12.2026, RepeatSet.kt; Chip „↻ Wie eben / Wie letztes Mal“ über den Feldern nur bei leeren Feldern, ↻ je Satz früherer Tage, füllt nur die Felder) **Frühere Ergebnisse antippen = Felder füllen.** Regel bisher: Eingabefelder in `SetInput` (ExerciseDetail.kt) sind leer und werden nach jedem
     Satz geleert (bewusste Entscheidung des Nutzers). Neu, nur auf ausdrücklichen Tipp: im Training einen Satz aus „heute“ oder aus dem Verlauf
     (`HistoryDayCard`) antippen → Gewicht + Wdh. landen in den Feldern (nicht sofort speichern). Achtung: heute öffnet Antippen eines Satzes den
     `EditSetDialog` → Offen: anderes Auslöser-Element (kleiner ↻-Knopf je Zeile oder „Wie letzter Satz“-Chip über den Feldern).

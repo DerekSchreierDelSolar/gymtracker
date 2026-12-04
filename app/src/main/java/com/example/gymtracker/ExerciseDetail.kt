@@ -62,6 +62,17 @@ fun SetInput(
     var rirFor by remember(exercise) { mutableStateOf<Long?>(null) }
     // Übernommener Vorschlag überschreibt das Gewichtsfeld
     LaunchedEffect(weightOverride, weightApplyKey) { if (weightOverride != null) weightText = fmtWU(weightOverride) }
+    // Früheren Satz übernehmen (Roadmap 30): füllt nur die Felder, „filled“ zeigt den Hinweis bis zum Speichern
+    var filled by remember(exercise) { mutableStateOf(false) }
+    val weightShown = !cardio && (!timed || equipmentOf(exercise) != Equipment.KOERPER)
+    fun fill(s: GymSet) {
+        if (weightShown) weightText = if (timed && s.weight == 0.0) "" else fmtWU(s.weight)
+        repsText = s.reps.toString()
+        tried = false
+        filled = true
+    }
+    val repeatRequest = RepeatFill.requests[exercise]
+    LaunchedEffect(repeatRequest) { repeatRequest?.let { fill(it); RepeatFill.requests.remove(exercise) } }
 
     // Stoppuhr für Zeitübungen: Startzeitpunkt (null = steht)
     // Läuft global je Übung (stopwatchStarts), damit sie beim Wischen im Training nicht zurückgesetzt wird
@@ -130,6 +141,7 @@ fun SetInput(
         type = SetType.NORMAL
         setWatch(null)
         tried = false
+        filled = false
         onAdded()
     }
 
@@ -141,6 +153,15 @@ fun SetInput(
         SetType.FAILURE -> KnowledgeLink("rir")
         else -> {}
     }
+    // ↻ Wie eben / Wie letztes Mal – nur bei leeren Feldern, damit nichts Getipptes überschrieben wird.
+    // Der Platz bleibt stehen (danach „✓ Übernommen“ bzw. leer), damit die Felder beim Tippen nicht springen.
+    repeatCandidate(store, exercise, type == SetType.WARMUP)?.let { (s, today) ->
+        val blank = weightText.isBlank() && repsText.isBlank()
+        RepeatSlot {
+            if (blank && watchStart == null) RepeatChip(s, today, cardio) { fill(s) }
+            else if (filled && !blank) RepeatFilledLine()
+        }
+    } ?: if (filled && (weightText.isNotBlank() || repsText.isNotBlank())) RepeatFilledLine() else Unit
     Row(verticalAlignment = Alignment.CenterVertically) {
         // Satz-Typ: antippen = nächster Typ (N → A → D → V); bei Cardio nicht sinnvoll
         if (!cardio) {
@@ -313,7 +334,7 @@ fun SetTypeTag(type: SetType) {
 
 /** `label` = „1.“, „2.“ … bzw. „A“ bei Aufwärmsätzen (siehe setLabels). */
 @Composable
-fun SetRow(store: GymStore, set: GymSet, label: String, cardio: Boolean) {
+fun SetRow(store: GymStore, set: GymSet, label: String, cardio: Boolean, onRepeat: (() -> Unit)? = null) {
     var editing by remember { mutableStateOf(false) }
     // Ganze Zeile antippen = bearbeiten (kein Stift-Symbol)
     Row(
@@ -335,6 +356,17 @@ fun SetRow(store: GymStore, set: GymSet, label: String, cardio: Boolean) {
             SimpleDateFormat("HH:mm", appLocale()).format(Date(set.time)),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        // ↻ = diesen Satz in die Eingabefelder holen (Roadmap 30)
+        if (onRepeat != null) Text(
+            "↻",
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier
+                .padding(start = 8.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .clickable(onClick = onRepeat)
+                .padding(horizontal = 10.dp, vertical = 0.dp)
         )
     }
     if (editing) {
@@ -536,7 +568,7 @@ fun ExerciseDetailScreen(store: GymStore, exercise: String, onBack: () -> Unit, 
                         }
                     }
                     days.forEach { (day, daySets) ->
-                        item(key = day) { HistoryDayCard(store, day, daySets, cardio, timed) }
+                        item(key = day) { HistoryDayCard(store, day, daySets, cardio, timed, repeatable = true) }
                     }
                 }
 
@@ -759,7 +791,7 @@ fun RecordLine(allSets: List<GymSet>, cardio: Boolean, timed: Boolean) {
  * Kopfzeile mit Sätzen/Volumen, darunter die Sätze – neuester oben, Zeile antippen = bearbeiten.
  */
 @Composable
-fun HistoryDayCard(store: GymStore, day: String, daySets: List<GymSet>, cardio: Boolean, timed: Boolean) {
+fun HistoryDayCard(store: GymStore, day: String, daySets: List<GymSet>, cardio: Boolean, timed: Boolean, repeatable: Boolean = false) {
     val work = daySets.work() // Kopfzeile ohne Aufwärmsätze
     Card(Modifier.fillMaxWidth(), colors = glassCardColors()) {
         Column(Modifier.padding(12.dp)) {
@@ -787,7 +819,12 @@ fun HistoryDayCard(store: GymStore, day: String, daySets: List<GymSet>, cardio: 
             // Neuester Satz oben; Nummer bleibt die Reihenfolge im Training
             val sorted = daySets.sortedBy { it.time }
             val labels = setLabels(sorted)
-            sorted.indices.reversed().forEach { i -> SetRow(store, sorted[i], labels[i], cardio) }
+            // ↻ nur an früheren Tagen – für heute gibt es den Chip über den Feldern
+            val today = dayKey(nowMs())
+            sorted.indices.reversed().forEach { i ->
+                val s = sorted[i]
+                SetRow(store, s, labels[i], cardio, if (repeatable && dayKey(s.time) != today) rememberRepeatAction(s) else null)
+            }
         }
     }
 }

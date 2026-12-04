@@ -507,7 +507,7 @@ fun TrainingExercisePage(
             Text(tr("Verlauf", "History"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
         }
         previousDays.forEach { (day, daySets) ->
-            item(key = "hist_$day") { HistoryDayCard(store, day, daySets, cardio, timed) }
+            item(key = "hist_$day") { HistoryDayCard(store, day, daySets, cardio, timed, repeatable = true) }
         }
     }
 }

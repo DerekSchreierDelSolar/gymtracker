@@ -14,7 +14,7 @@ import { fmtKg, fmtVol, fmtWU, wUnit, toUnit, parseW, isLb,
 } from '../core.js';
 import { progressionSuggestion } from '../stats.js';
 import { exerciseIconHtml, exerciseImageUrl } from '../pictograms.js';
-import { h, icon, iconBtn, chip, dialog, textField, progressChart, onTick, muted, undoToast, showHint, hintUsed } from '../ui.js';
+import { h, icon, iconBtn, chip, dialog, textField, progressChart, onTick, muted, undoToast, showHint, hintUsed, toast } from '../ui.js';
 import { nav, rerender, openDialog, closeDialog, goBack, go } from '../nav.js';
 import { screen } from '../layout.js';
 import { favoriteBtn, favoriteMark } from '../favorites.js';
@@ -97,6 +97,45 @@ export function applyWeight(name, kg) {
   rerender();
 }
 
+// ---------- Früheren Satz übernehmen (Roadmap 30, wie RepeatSet.kt) ----------
+
+/**
+ * Vorschlag für die Felder: { set, today } oder null. Heute schon trainiert → letzter passender Satz von heute („Wie eben“);
+ * sonst bester Arbeitssatz des letzten Trainingstags (Gewicht, dann Wdh.; ohne Aufwärmen/Drop, falls möglich). Aufwärmen → letzter Aufwärmsatz.
+ */
+export function repeatCandidate(name, warmup) {
+  const sets = store.setsFor(name).filter(s => (warmup ? s.type === 'WARMUP' : isWork(s))); // neueste zuerst
+  const today = dayKey(nowMs());
+  const fromToday = sets.find(s => dayKey(s.time) === today);
+  if (fromToday) return { set: fromToday, today: true };
+  const last = sets[0];
+  if (!last) return null;
+  if (warmup) return { set: last, today: false };
+  const day = sets.filter(s => dayKey(s.time) === dayKey(last.time));
+  const pool = day.filter(isTop).length ? day.filter(isTop) : day;
+  return { set: pool.reduce((a, b) => (b.weight > a.weight || (b.weight === a.weight && b.reps > a.reps) ? b : a)), today: false };
+}
+
+const repeatFilledText = () => tr('Übernommen – mit ＋ speichern', 'Filled in – tap ＋ to save');
+
+/** Satz in die Felder seiner Übung schreiben (nicht speichern) */
+function fillFrom(st, set) {
+  const name = set.exercise;
+  const cardio = isCardio(store.groupOf(name)), timed = isTimed(name);
+  const showWeight = !cardio && (!timed || equipmentOf(name) !== 'KOERPER');
+  if (showWeight) st.weight = timed && set.weight === 0 ? '' : fmtWU(set.weight);
+  st.reps = String(set.reps);
+  st.tried = false;
+  st.filled = true;
+}
+
+/** ↻ im Verlauf: Satz übernehmen, Hinweis als Toast (die Felder sind evtl. weiter oben) */
+export function repeatSet(set) {
+  fillFrom(inputState(set.exercise), set);
+  toast(repeatFilledText());
+  rerender();
+}
+
 function inputState(name) {
   if (!inputs.has(name)) inputs.set(name, { weight: '', reps: '', watchStart: null, type: 'NORMAL' });
   return inputs.get(name);
@@ -121,6 +160,12 @@ export function setInput(name, onAdded = () => {}, warmupKey = null) {
     Object.assign(st, lastWarmupText(name));
   }
   const changeType = t => { st.type = t; };
+  // Chip „Wie eben“ nur bei leeren Feldern: beim Wechsel leer ↔ nicht leer neu zeichnen
+  let wasBlank = !st.weight.trim() && !st.reps.trim();
+  const syncRepeat = () => {
+    const blank = !st.weight.trim() && !st.reps.trim();
+    if (blank !== wasBlank) { wasBlank = blank; rerender(); }
+  };
   const showWeight = !cardio && (!timed || equipmentOf(name) !== 'KOERPER');
   const idBase = 'in-' + name.replace(/\W+/g, '_');
 
@@ -151,7 +196,7 @@ export function setInput(name, onAdded = () => {}, warmupKey = null) {
     const added = store.addSet(name, w, r, st.type ?? 'NORMAL');
     // Nach einem Arbeitssatz: freiwillige Abfrage „Wdh. in Reserve“ (effort.js)
     st.rirFor = (st.type ?? 'NORMAL') !== 'WARMUP' && !cardio && !timed ? added.id : null; // Speichern hat schon neu gezeichnet → unten erneut
-    st.weight = ''; st.reps = ''; // nach jedem Satz leeren
+    st.weight = ''; st.reps = ''; st.filled = false; // nach jedem Satz leeren
     st.type = 'NORMAL'; // nach jedem Satz wieder „Normal“
     onAdded();
     rerender();
@@ -182,6 +227,8 @@ export function setInput(name, onAdded = () => {}, warmupKey = null) {
     inputHintLine(name),
     // Drop-Satz / Versagen gewählt → Artikel dazu (Roadmap 43)
     st.type === 'DROP' ? knowledgeLink('dropset') : st.type === 'FAILURE' ? knowledgeLink('rir') : null,
+    // ↻ Wie eben / Wie letztes Mal (Roadmap 30) – nur bei leeren Feldern; der Platz bleibt, damit beim Tippen nichts springt
+    repeatSlot(name, st, cardio),
     h('div', { class: 'row', id: idBase + '-row', onanimationend: e => e.currentTarget.classList.remove('shake') },
       // Satz-Typ: antippen = nächster Typ (N → A → D → V); bei Cardio nicht sinnvoll
       cardio ? null : setTypeButton(st.type ?? 'NORMAL', () => {
@@ -190,12 +237,12 @@ export function setInput(name, onAdded = () => {}, warmupKey = null) {
       }),
       showWeight ? textField({
         id: idBase + '-w', label: wUnit(), value: st.weight, inputmode: 'decimal',
-        oninput: v => { st.weight = v; st.tried = false; }, onenter: add,
+        oninput: v => { st.weight = v; st.tried = false; syncRepeat(); }, onenter: add,
         cls: st.tried && ((parseW(st.weight) == null && !timed) || parseW(st.weight) < 0) ? 'error' : '',
       }) : null,
       textField({
         id: idBase + '-r', label: cardio ? tr('Minuten', 'Minutes') : timed ? tr('Sekunden', 'Seconds') : tr('Wdh.', 'Reps'),
-        value: st.reps, inputmode: 'numeric', oninput: v => { st.reps = v; st.tried = false; }, onenter: add,
+        value: st.reps, inputmode: 'numeric', oninput: v => { st.reps = v; st.tried = false; syncRepeat(); }, onenter: add,
         cls: st.tried && !((parseIntStrict(st.reps) ?? 0) > 0) ? 'error' : '',
       }),
       h('button', { class: 'btn plus', onclick: add, 'aria-label': cardio ? tr('Eintragen', 'Log') : tr('Satz hinzufügen', 'Add set') }, '+')),
@@ -205,6 +252,17 @@ export function setInput(name, onAdded = () => {}, warmupKey = null) {
       : timed ? tr('Bitte Sekunden eintragen (oder Stoppuhr nutzen).', 'Please enter seconds (or use the stopwatch).')
         : tr('Bitte Gewicht und Wiederholungen eintragen.', 'Please enter weight and reps.')) : null,
     st.rirFor != null ? rirPrompt(n => { store.setRir(st.rirFor, n); st.rirFor = null; rerender(); }, () => { st.rirFor = null; rerender(); }) : null);
+}
+
+/** Fester Platz über den Feldern: Chip „↻ Wie eben …“, nach dem Übernehmen „✓ Übernommen“, sonst leer */
+function repeatSlot(name, st, cardio) {
+  const blank = !st.weight.trim() && !st.reps.trim();
+  const c = repeatCandidate(name, st.type === 'WARMUP');
+  const content = blank && st.watchStart == null && c
+    ? h('button', { class: 'chip repeat-chip', onclick: () => { fillFrom(st, c.set); rerender(); } },
+      (c.today ? tr('↻ Wie eben: ', '↻ Same as before: ') : tr('↻ Wie letztes Mal: ', '↻ Like last time: ')) + fmtSet(c.set, cardio))
+    : st.filled && !blank ? h('small', { class: 'repeat-filled' }, '✓ ' + repeatFilledText()) : null;
+  return c || content ? h('div', { class: 'repeat-slot' }, content) : null;
 }
 
 /**
@@ -267,14 +325,16 @@ function setTypeButton(type, onclick) {
 }
 
 /** Liste älteste zuerst → Satz-Zeilen neueste zuerst, Arbeitssätze nummeriert, Aufwärmsätze „A“. */
-export function setRows(list, cardio) {
+export function setRows(list, cardio, repeatable = false) {
   const sorted = list.slice().sort((a, b) => a.time - b.time);
   const labels = setLabels(sorted);
-  return sorted.map((s, i) => setRow(s, labels[i], cardio)).reverse();
+  // ↻ nur an früheren Tagen – für heute gibt es den Chip über den Feldern (Roadmap 30)
+  const today = dayKey(nowMs());
+  return sorted.map((s, i) => setRow(s, labels[i], cardio, repeatable && dayKey(s.time) !== today)).reverse();
 }
 
 /** Satz-Zeile; ganze Zeile antippen = bearbeiten (kein Stift-Symbol). `label` = „1.“ … bzw. „A“. */
-export function setRow(set, label, cardio) {
+export function setRow(set, label, cardio, repeatable = false) {
   const type = setTypeOf(set);
   return h('div', { class: ['set-row', 'tap', !isWork(set) && 'warmup'], role: 'button', onclick: () => { hintUsed('set'); editSetDialog(set, cardio); } },
     h('span', { class: ['set-label', 'st-' + type] }, label),
@@ -282,7 +342,12 @@ export function setRow(set, label, cardio) {
     type === 'DROP' || type === 'FAILURE' ? h('span', { class: ['set-tag', 'st-' + type] }, setTypeLabel(type)) : null,
     set.rir != null ? h('small', { class: 'muted rir-tag' }, ' · ' + rirLabel(set.rir)) : null,
     h('span', { class: 'grow' }),
-    h('small', { class: 'muted' }, fmtTime(set.time)));
+    h('small', { class: 'muted' }, fmtTime(set.time)),
+    // ↻ = diesen Satz in die Eingabefelder holen
+    repeatable ? h('button', {
+      class: 'repeat-btn', 'aria-label': tr('Satz übernehmen', 'Use this set'),
+      onclick: e => { e.stopPropagation(); repeatSet(set); },
+    }, '↻') : null);
 }
 
 /** Motivierende Zeile mit dem Rekord (wie RecordLine in ExerciseDetail.kt). */
@@ -383,7 +448,7 @@ export function exerciseDetailScreen(name) {
       noteButton(name),
       days.size ? h('div', null, h('h2', { class: 'section' }, tr('Verlauf', 'History')),
         showHint('set') ? muted(tr('Satz antippen zum Bearbeiten', 'Tap a set to edit'), 'small') : null) : null,
-      [...days.entries()].map(([day, list]) => historyDayCard(day, list, cardio, timed)),
+      [...days.entries()].map(([day, list]) => historyDayCard(day, list, cardio, timed, true)),
     ];
   } else if (tab === 1) content = exerciseProgress(history, cardio, timed);
   else {
@@ -473,7 +538,7 @@ function glassify(el) {
  * Karte eines Trainingstags im Verlauf (Übungsdetails und Trainingsmodus) – wie HistoryDayCard in ExerciseDetail.kt:
  * Kopfzeile mit Sätzen/Volumen, darunter die Sätze (neuester oben, antippen = bearbeiten).
  */
-export function historyDayCard(day, all, cardio, timed) {
+export function historyDayCard(day, all, cardio, timed, repeatable = false) {
   const sumReps = l => l.reduce((a, s) => a + s.reps, 0);
   const list = all.filter(isWork); // Kopfzeile ohne Aufwärmsätze
   return h('div', { class: 'card pad-s glass' },
@@ -485,7 +550,7 @@ export function historyDayCard(day, all, cardio, timed) {
     all.length && store.noteFor(all[0].exercise, dayKey(all[0].time))
       ? h('p', { class: 'day-note' }, '📝 ' + store.noteFor(all[0].exercise, dayKey(all[0].time))) : null,
     // Neuester Satz oben; Nummer bleibt die Reihenfolge im Training
-    setRows(all, cardio));
+    setRows(all, cardio, repeatable));
 }
 
 /** „📝 Notiz für heute“ (wie NoteButton in ExerciseDetail.kt): antippen öffnet einen Dialog. */
