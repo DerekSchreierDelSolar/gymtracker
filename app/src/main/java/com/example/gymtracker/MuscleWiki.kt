@@ -66,7 +66,7 @@ object MuscleWiki {
 /** Grundübungen (ohne Cardio), bei denen der Muskel Hauptarbeit leistet – alphabetisch. */
 fun mainExercisesFor(muscle: String): List<String> =
     Wiki.entries.keys
-        .filter { b -> CATALOG.any { it.base == b && !it.group.isCardio } }
+        .filter { b -> CATALOG.any { it.base == b && !it.group.isCardio && !it.group.isStretch } }
         .filter { b -> musclesOf(b)?.levels()?.any { (k, v) -> muscleOfRegion(k) == muscle && v >= 0.8f } == true }
         .sortedByName { baseName(it) }
 

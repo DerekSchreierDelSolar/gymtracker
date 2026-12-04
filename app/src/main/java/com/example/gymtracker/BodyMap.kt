@@ -746,7 +746,7 @@ fun regionScore(sets: List<GymSet>): Map<String, Float> {
     val score = HashMap<String, Float>()
     val cache = HashMap<String, Map<String, Float>?>()
     for (s in sets) {
-        if (!s.isWork) continue // Aufwärmsätze zählen nicht
+        if (!s.isWork || isStretch(s.exercise)) continue // Aufwärmsätze und Dehnübungen (Roadmap 53) zählen nicht
         val levels = cache.getOrPut(s.exercise) { musclesOf(s.exercise)?.levels() } ?: continue
         for ((r, v) in levels) {
             val w = when (stageOf(v)) { 1f -> 1f; 0.6f -> 0.5f; else -> 0.25f }
@@ -763,6 +763,7 @@ fun regionScore(sets: List<GymSet>): Map<String, Float> {
 fun workoutRegionScore(w: Workout): Map<String, Float> {
     val score = HashMap<String, Float>()
     for (name in w.exercises.distinct()) {
+        if (isStretch(name)) continue // Dehnübungen belasten nicht
         val levels = musclesOf(name)?.levels() ?: continue
         val n = (w.targets[name] ?: 0).coerceAtLeast(1)
         for ((r, v) in levels) {

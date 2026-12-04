@@ -44,7 +44,7 @@ export function pickExercises(store) {
   const need = Object.fromEntries(Object.entries(sel).map(([m, s]) => [m, s === 1 ? 3 : s === 0.6 ? 1.5 : 0.6]));
   const allowed = new Set(wizard.equipment);
   const candidates = CATALOG
-    .filter(c => !isCardio(c.group) && (!allowed.size || allowed.has(c.equipment)))
+    .filter(c => !isCardio(c.group) && c.group !== 'DEHNEN' && (!allowed.size || allowed.has(c.equipment)))
     .map(c => [c, contribution(c.name)]).filter(([, k]) => Object.keys(k).length);
   const chosen = [];
   while (chosen.length < 8 && (Object.values(need).some(v => v > 0.01) || chosen.length < 4)) {
@@ -101,7 +101,7 @@ export function similarExercises(store, name, exclude, limit = 10) {
   const myBase = CATALOG.find(c => c.name === name)?.base;
   const pool = [...CATALOG.map(c => c.name), ...store.customNames.filter(n => !CATALOG.some(c => c.name === n))];
   return pool
-    .filter(o => o !== name && !exclude.includes(o) && isCardio(store.groupOf(o)) === isCardio(myGroup))
+    .filter(o => o !== name && !exclude.includes(o) && isCardio(store.groupOf(o)) === isCardio(myGroup) && (store.groupOf(o) === 'DEHNEN') === (myGroup === 'DEHNEN'))
     .map(o => {
       const v = contribution(o);
       if (!Object.keys(v).length) return null;

@@ -3,7 +3,7 @@
 
 import { nowMs } from './core.js';
 import { MUSCLES, REGION_NAMES, BODY, BODY_SHAPES } from './body-data.js';
-import { tr, isEnglish, CustomMeta, dayKey, fmtW, plural, isWork, groupLabel } from './core.js';
+import { tr, isEnglish, CustomMeta, dayKey, fmtW, plural, isWork, isStretch, groupLabel } from './core.js';
 import { h, chip, dialog, horizontalBars } from './ui.js';
 import { wikiFor, openMuscle } from './wiki.js';
 import { MUSCLE_INFO } from './muscle-data.js';
@@ -323,7 +323,7 @@ export const heatColor = p => HEAT_LEVELS.filter(l => p >= l[0]).pop()?.[1] ?? n
 export function regionScore(sets) {
   const score = {}, cache = new Map();
   for (const s of sets) {
-    if (!isWork(s)) continue; // Aufwärmsätze zählen nicht
+    if (!isWork(s) || isStretch(s.exercise)) continue; // Aufwärmsätze und Dehnübungen (Roadmap 53) zählen nicht
     if (!cache.has(s.exercise)) { const m = musclesOf(s.exercise); cache.set(s.exercise, m ? levelsOf(m) : null); }
     const levels = cache.get(s.exercise);
     if (!levels) continue;
@@ -342,6 +342,7 @@ export function regionScore(sets) {
 export function workoutRegionScore(w) {
   const score = {};
   for (const name of new Set(w.exercises)) {
+    if (isStretch(name)) continue; // Dehnübungen belasten nicht
     const m = musclesOf(name);
     if (!m) continue;
     const n = Math.max(1, w.targets?.[name] ?? 0);

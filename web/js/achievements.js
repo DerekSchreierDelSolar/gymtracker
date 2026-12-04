@@ -4,7 +4,7 @@
 
 import { store } from './store.js';
 import { fmtKg, fmtVol, tr, exName, fmtW, fmtDate, fmtVolume, plural, isTimed, isCardio, isTop, isWork, startOfWeek, addDays, groupLabel } from './core.js';
-import { allSessions, sessionStats, streakFrom } from './stats.js';
+import { allSessions, goalSessions, sessionStats, streakFrom } from './stats.js';
 import { pauseWeeks } from './pause.js';
 import { goalProgress, goalTitle, fmtAmount } from './goals.js';
 import { levelUpIn, levelTitle, nextTitleLevel } from './levels.js';
@@ -46,6 +46,7 @@ export function achievements(t, stats = sessionStats(store, t)) {
   const out = [];
   const results = stats.results.filter(r => r.sets.length);
   const all = allSessions(store).sort((a, b) => a.start - b.start);
+  const goalAll = goalSessions(store).sort((a, b) => a.start - b.start); // Wochenziel/Serie ohne reine Dehn-Einheiten
   const goals = store.goals.filter(g => g.created <= t.end);
 
   // 1. Ziele, die in diesem Training erreicht wurden
@@ -70,6 +71,7 @@ export function achievements(t, stats = sessionStats(store, t)) {
 
   // 2./3./8. Je Übung: Rekord > Wiederholungsrekord > besser als letztes Mal (höchstens einer pro Übung)
   for (const r of results) {
+    if (r.group === 'DEHNEN') continue; // Dehnen & Mobilität: keine Rekorde/Vergleiche (Roadmap 53)
     const ex = r.name;
     const byTime = isCardio(r.group) || isTimed(ex);
     const metric = byTime ? s => s.reps : s => s.weight;
@@ -143,7 +145,7 @@ export function achievements(t, stats = sessionStats(store, t)) {
 
   // 5./11. Training Nr. x in dieser Woche, Wochenziel
   const weekStart = startOfWeek(t.start);
-  const inWeek = all.filter(s => startOfWeek(s.start) === weekStart);
+  const inWeek = goalAll.filter(s => startOfWeek(s.start) === weekStart);
   const pos = inWeek.findIndex(s => s.id === t.id) + 1;
   const goal = store.weeklyGoal;
   if (pos === goal) out.push(item('WEEK_GOAL', tr('Wochenziel geschafft!', 'Weekly goal reached!'), tr(`${goal} von ${goal} Trainings diese Woche`, `${goal} of ${goal} workouts this week`)));
@@ -169,7 +171,7 @@ export function achievements(t, stats = sessionStats(store, t)) {
   }
 
   // 9. Muskelgruppe nach mindestens 14 Tagen Pause wieder trainiert
-  const skip = ['CARDIO', 'SONSTIGE', 'GANZKOERPER'];
+  const skip = ['CARDIO', 'SONSTIGE', 'GANZKOERPER', 'DEHNEN'];
   for (const g of [...new Set(results.map(r => r.group))].filter(g => !skip.includes(g))) {
     const last = maxOf(store.sets.filter(s => s.time < t.start && isWork(s) && store.groupOf(s.exercise) === g), s => s.time);
     if (last != null && daysBetween(last, t.start) >= 14) {
@@ -180,7 +182,7 @@ export function achievements(t, stats = sessionStats(store, t)) {
 
   // 10. Serie: erstes Training der Woche verlängert die Serie (Wochen in Folge mit Training)
   if (pos === 1) {
-    const s = streakFrom(new Set(all.filter(x => x.start <= t.end).map(x => startOfWeek(x.start))), weekStart, pauseWeeks(store)); // mit Joker
+    const s = streakFrom(new Set(goalAll.filter(x => x.start <= t.end).map(x => startOfWeek(x.start))), weekStart, pauseWeeks(store)); // mit Joker
     const n = s.weeks;
     if (n >= 2) {
       out.push(item('STREAK', tr(`${n} Wochen in Folge`, `${n} weeks in a row`), s.jokers > 0

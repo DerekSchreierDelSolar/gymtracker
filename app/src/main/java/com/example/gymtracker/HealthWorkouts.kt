@@ -235,7 +235,9 @@ object HealthWorkouts {
 
         val cardio = stats.results.filter { it.group.isCardio }
         val onlyCardio = cardio.size == stats.results.count { it.sets.isNotEmpty() } && cardio.isNotEmpty()
+        val onlyStretch = stats.results.filter { it.sets.isNotEmpty() }.let { l -> l.isNotEmpty() && l.all { it.group.isStretch } }
         val type = if (onlyCardio) CARDIO_OF[baseOf(cardio.first().name)]?.first ?: Ses.EXERCISE_SESSION_TYPE_OTHER_WORKOUT
+        else if (onlyStretch) Ses.EXERCISE_SESSION_TYPE_STRETCHING // Dehnen & Mobilität (Roadmap 53)
         else Ses.EXERCISE_SESSION_TYPE_STRENGTH_TRAINING
 
         // Abschnitte je Satz: endet beim Eintragen, ohne Überlappung, innerhalb des Trainings
@@ -251,7 +253,8 @@ object HealthWorkouts {
             val segType = if (isCardio) {
                 if (onlyCardio) CARDIO_OF[baseOf(s.exercise)]?.second ?: Seg.EXERCISE_SEGMENT_TYPE_OTHER_WORKOUT
                 else Seg.EXERCISE_SEGMENT_TYPE_OTHER_WORKOUT
-            } else SEGMENT_OF[baseOf(s.exercise)] ?: Seg.EXERCISE_SEGMENT_TYPE_WEIGHTLIFTING
+            } else if (store.groupOf(s.exercise).isStretch) Seg.EXERCISE_SEGMENT_TYPE_STRETCHING
+            else SEGMENT_OF[baseOf(s.exercise)] ?: Seg.EXERCISE_SEGMENT_TYPE_WEIGHTLIFTING
             val b = ExerciseSegment.Builder(Instant.ofEpochMilli(segStart), Instant.ofEpochMilli(segEnd), segType)
             if (!isCardio && !isTimed(s.exercise) && s.reps > 0) b.setRepetitionsCount(s.reps)
             if (weights && s.weight > 0) b.setWeight(Mass.fromGrams(s.weight * 1000))

@@ -66,7 +66,7 @@ object WorkoutWizard {
         val need = muscles.mapValues { (_, s) -> when (s) { 1f -> 3f; 0.6f -> 1.5f; else -> 0.6f } }.toMutableMap()
         val allowed = equipment.toSet()
         val candidates = CATALOG.filter { c ->
-            !c.group.isCardio && (allowed.isEmpty() || c.equipment in allowed)
+            !c.group.isCardio && !c.group.isStretch && (allowed.isEmpty() || c.equipment in allowed)
         }.mapNotNull { c -> contribution(c.name).takeIf { it.isNotEmpty() }?.let { c to it } }
         val chosen = mutableListOf<CatalogExercise>()
         while (chosen.size < 8 && (need.values.any { it > 0.01f } || chosen.size < 4)) {
@@ -190,7 +190,7 @@ fun similarExercises(store: GymStore, name: String, exclude: Collection<String>,
     val meNorm = norm(me)
     val pool = CATALOG.map { it.name } + store.customNames.filter { catalogGroup(it) == null }
     return pool.asSequence()
-        .filter { it != name && it !in exclude && store.groupOf(it).isCardio == myGroup.isCardio }
+        .filter { it != name && it !in exclude && store.groupOf(it).isCardio == myGroup.isCardio && store.groupOf(it).isStretch == myGroup.isStretch }
         .mapNotNull { other ->
             val v = WorkoutWizard.contribution(other)
             if (v.isEmpty()) return@mapNotNull null

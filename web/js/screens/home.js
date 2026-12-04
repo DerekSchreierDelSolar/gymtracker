@@ -8,7 +8,7 @@ import { fmtKg, fmtVol, fmtWU, wUnit, toUnit, parseW, isLb, weightUnit,
   GROUP_KEYS, startOfWeek, addDays, dayKey, monthName, weekdayDate, parseNum, appLanguage, equipmentOf, isWork,
   validYear, validHeight, profileComplete,
 } from '../core.js';
-import { allSessions, sessionStats, recordEvents, weekStreakInfo, weeklyVolumes, weeklyKcal, planPick, dueToday, weekdayShort, workoutDuration, fmtWorkoutDuration, continueWith, skippedText, skippedDays } from '../stats.js';
+import { allSessions, goalSessions, sessionStats, recordEvents, weekStreakInfo, weeklyVolumes, weeklyKcal, planPick, dueToday, weekdayShort, workoutDuration, fmtWorkoutDuration, continueWith, skippedText, skippedDays } from '../stats.js';
 import { pauseWeeks, pauseSince, pauseSwitch } from '../pause.js';
 import { exerciseIconHtml } from '../pictograms.js';
 import {
@@ -167,6 +167,8 @@ function dashboardTab(onStartWorkout) {
   const sessions = allSessions(store);
   const weekSessions = sessions.filter(t => t.start >= startOfWeek());
   const weekStats = weekSessions.map(t => sessionStats(store, t));
+  // fürs Wochenziel zählen reine Dehn-Einheiten nicht (Roadmap 53)
+  const goalWeek = goalSessions(store).filter(t => t.start >= startOfWeek()).length;
   const streakInfo = weekStreakInfo(store);
   const streak = streakInfo.weeks;
   // Joker in den letzten 2 Wochen eingesetzt → in der Karte erwähnen (wie DashboardTab.kt)
@@ -199,7 +201,7 @@ function dashboardTab(onStartWorkout) {
   const cards = {
     weekGoal: () => h('button', { class: 'card week-card', onclick: () => { hintUsed('weekGoal'); weeklyGoalDialog(); } },
      h('div', { class: 'week-main' },
-      percentRing(Math.min(1, weekSessions.length / goal), 84),
+      percentRing(Math.min(1, goalWeek / goal), 84),
       h('div', { class: 'grow' },
         h('small', { class: 'muted' }, tr('Wochenziel', 'Weekly goal')),
         // Pause-Modus: statt „0 von 3“ beruhigen – die Serie ist sicher (wie DashboardTab.kt)
@@ -213,15 +215,15 @@ function dashboardTab(onStartWorkout) {
             tr('Weiter trainieren', 'Back to training')),
         ] : [
         // Ziel erreicht/übertroffen → „5 Trainings ✓“ statt „5 von 3“ (wie DashboardTab.kt)
-        h('h2', null, weekSessions.length >= goal ? plural(weekSessions.length, tr('Training', 'workout'), tr('Trainings', 'workouts')) + ' ✓'
-          : tr(`${weekSessions.length} von ${goal} Trainings`, `${weekSessions.length} of ${goal} workouts`)),
+        h('h2', null, goalWeek >= goal ? plural(goalWeek, tr('Training', 'workout'), tr('Trainings', 'workouts')) + ' ✓'
+          : tr(`${goalWeek} von ${goal} Trainings`, `${goalWeek} of ${goal} workouts`)),
         h('span', null, streak > 0 ? '🔥 ' + (w => tr(`${w} in Folge`, `${w} in a row`))(plural(streak, tr('Woche', 'week'), tr('Wochen', 'weeks')))
           + (jokerRecent ? tr(' · 🃏 Joker hat sie gerettet', ' · 🃏 saved by a joker') : '')
           : tr('Starte deine Serie!', 'Start your streak!')),
         // Trainingsblock (cycle.js)
         (l => (l ? h('small', { class: 'accent' }, l) : null))(cycleLine()),
         // „tippen zum Ändern“ nur, bis das Ziel einmal geöffnet wurde (Hints)
-        showHint('weekGoal') || weekSessions.length >= goal ? h('small', { class: 'muted' }, weekSessions.length >= goal
+        showHint('weekGoal') || goalWeek >= goal ? h('small', { class: 'muted' }, goalWeek >= goal
           ? tr(`Ziel ${goal}/Woche`, `Goal ${goal}/week`) + (showHint('weekGoal') ? tr(' · tippen zum Ändern', ' · tap to change') : '')
           : tr('Tippen, um das Ziel zu ändern', 'Tap to change goal')) : null]))),
      // Kennzahlen dieser Woche (früher eigene Kachel „Diese Woche“, wie DashboardTab.kt)

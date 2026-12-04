@@ -63,7 +63,7 @@ fun earnedBadges(store: GymStore): Map<String, Long> = store.memo("earnedBadges"
     mapOf("first" to 1, "s10" to 10, "s50" to 50, "s100" to 100, "s250" to 250).forEach { (id, n) -> earn(id, sessions.getOrNull(n - 1)?.start) }
 
     // Wochen in Folge / Wochenziel
-    val byWeek = sessions.groupBy { startOfWeek(it.start) }.toSortedMap()
+    val byWeek = goalSessions(store).sortedBy { it.start }.groupBy { startOfWeek(it.start) }.toSortedMap()
     val paused = pauseWeeks(store) // Pause-Modus (Pause.kt); laufende Pause wächst nur über Mitternacht → memo passt
     for ((w, l) in byWeek) {
         val run = streakFrom(byWeek.keys, w, paused).weeks // mit Joker (DashboardTab.kt)
@@ -103,7 +103,7 @@ fun earnedBadges(store: GymStore): Map<String, Long> = store.memo("earnedBadges"
     }
 
     earn("cardio30", work.firstOrNull { store.groupOf(it.exercise).isCardio && it.reps >= 30 }?.time)
-    earn("hold2", work.firstOrNull { isTimed(it.exercise) && !store.groupOf(it.exercise).isCardio && it.reps >= 120 }?.time)
+    earn("hold2", work.firstOrNull { isTimed(it.exercise) && !store.groupOf(it.exercise).isCardio && !store.groupOf(it.exercise).isStretch && it.reps >= 120 }?.time)
 
     // 25 verschiedene Übungen
     val distinct = mutableSetOf<String>()

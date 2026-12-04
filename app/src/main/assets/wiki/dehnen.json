@@ -1,0 +1,414 @@
+{
+  "Brustdehnung": {
+    "compound": null,
+    "muscles": ["Brust, Schultern, Bizeps", "Chest, shoulders, biceps"],
+    "primary": ["chest", "delts"],
+    "secondary": ["biceps"],
+    "regions": { "chest.upper": 1, "chest.mid": 1, "chest.lower": 0.6, "delts.front": 1, "delts.side": 0.3, "biceps.long": 0.6, "biceps.short": 0.6, "forearms": 0.3 },
+    "how": [
+      ["Aufrecht stehen und die Hände hinter dem Rücken verschränken.", "Stand tall and interlace your hands behind your back."],
+      ["Die Schulterblätter zusammenziehen und die Arme leicht nach hinten oben anheben.", "Squeeze your shoulder blades together and lift your arms slightly back and up."],
+      ["Die Brust öffnen und 20–30 Sekunden halten, ruhig weiteratmen.", "Open your chest and hold for 20–30 seconds, breathing calmly."]
+    ],
+    "tips": [
+      ["Nicht ins Hohlkreuz fallen – der Bauch bleibt leicht angespannt.", "Don't arch your lower back – keep your abs lightly braced."],
+      ["Dehnen soll ziehen, aber nicht schmerzen.", "A stretch should pull, but not hurt."]
+    ],
+    "variants": {
+      "Körpergewicht, an der Wand": ["Unterarm auf Schulterhöhe an eine Wand oder einen Türrahmen legen und den Oberkörper langsam wegdrehen.", "Place your forearm on a wall or door frame at shoulder height and slowly turn your upper body away."],
+      "Körpergewicht, sitzend": ["Im Sitzen die Hände hinter dem Körper aufstützen und die Brust nach vorn oben schieben.", "Sitting, place your hands on the floor behind you and push your chest forward and up."]
+    }
+  },
+  "Schulterdehnung": {
+    "compound": null,
+    "muscles": ["Schultern, Trizeps", "Shoulders, triceps"],
+    "primary": ["delts"],
+    "secondary": ["triceps"],
+    "regions": { "delts.side": 0.6, "delts.rear": 1, "traps.middle": 0.3, "lats.upper": 0.3, "lats.lower": 0.3, "triceps.lateral": 0.3, "triceps.long": 0.6, "triceps.medial": 0.3 },
+    "how": [
+      ["Einen Arm gestreckt auf Schulterhöhe quer vor die Brust führen.", "Bring one straight arm across your chest at shoulder height."],
+      ["Mit der anderen Hand den Arm oberhalb des Ellbogens sanft zum Körper ziehen.", "With your other hand, gently pull the arm toward your body just above the elbow."],
+      ["20–30 Sekunden halten, dann die Seite wechseln.", "Hold for 20–30 seconds, then switch sides."]
+    ],
+    "tips": [
+      ["Die Schulter bleibt unten – nicht zum Ohr hochziehen.", "Keep your shoulder down – don't shrug it toward your ear."],
+      ["Gut nach Schulter- und Rückentraining.", "Good after shoulder and back training."]
+    ]
+  },
+  "Schulterdehnung über Kopf": {
+    "compound": null,
+    "muscles": ["Latissimus, Bauch, seitliche Bauchmuskeln", "Lats, abs, obliques"],
+    "primary": ["lats", "abs"],
+    "secondary": ["obliques"],
+    "how": [
+      ["Aufrecht stehen und beide Arme gestreckt über den Kopf heben.", "Stand tall and raise both straight arms overhead."],
+      ["Die Finger verschränken und die Handflächen nach oben drehen.", "Interlace your fingers and turn your palms up."],
+      ["Die Arme nach oben und leicht nach hinten strecken, 20–30 Sekunden halten.", "Reach up and slightly back, holding for 20–30 seconds."]
+    ],
+    "tips": [
+      ["Rippen unten lassen, nicht ins Hohlkreuz ausweichen.", "Keep your ribs down, don't escape into an arched back."],
+      ["Locker weiteratmen und mit jedem Ausatmen etwas länger werden.", "Keep breathing and grow a little taller with every exhale."]
+    ]
+  },
+  "Trizepsdehnung": {
+    "compound": null,
+    "muscles": ["Trizeps, Schultern, Latissimus", "Triceps, shoulders, lats"],
+    "primary": ["triceps"],
+    "secondary": ["delts", "lats"],
+    "regions": { "delts.rear": 0.6, "triceps.lateral": 0.6, "triceps.long": 1, "triceps.medial": 0.6 },
+    "how": [
+      ["Einen Arm über den Kopf heben und den Ellbogen beugen, die Hand liegt zwischen den Schulterblättern.", "Raise one arm overhead and bend the elbow so your hand rests between your shoulder blades."],
+      ["Mit der anderen Hand den Ellbogen sanft nach hinten unten drücken.", "With your other hand, gently push the elbow back and down."],
+      ["20–30 Sekunden halten, dann die Seite wechseln.", "Hold for 20–30 seconds, then switch sides."]
+    ],
+    "tips": [
+      ["Kopf aufrecht lassen, nicht nach vorn drücken.", "Keep your head upright, don't push it forward."],
+      ["Ein Handtuch hilft, wenn die Hand nicht weit genug hinunterkommt.", "A towel helps if your hand doesn't reach far enough."]
+    ]
+  },
+  "Latdehnung": {
+    "compound": null,
+    "muscles": ["Latissimus, Brust", "Lats, chest"],
+    "primary": ["lats"],
+    "secondary": ["chest"],
+    "regions": { "chest.upper": 0.3, "chest.mid": 0.6, "chest.lower": 0.3, "delts.rear": 0.3, "traps.middle": 0.3, "traps.lower": 0.3, "lowerback": 0.3, "triceps.long": 0.3 },
+    "how": [
+      ["Mit beiden Händen eine Stange, Bank oder Wand auf Hüfthöhe fassen.", "Grab a bar, bench or wall at hip height with both hands."],
+      ["Zurückgehen und den Oberkörper absenken, bis Arme und Rücken eine Linie bilden.", "Step back and lower your upper body until your arms and back form a line."],
+      ["Die Hüfte nach hinten schieben und 20–30 Sekunden halten.", "Push your hips back and hold for 20–30 seconds."]
+    ],
+    "tips": [
+      ["Kopf zwischen den Armen, Blick zum Boden.", "Head between your arms, eyes on the floor."],
+      ["Stärker: die Hüfte leicht zur Seite schieben – dann dehnt eine Seite mehr.", "Stronger: shift your hips slightly to one side to stretch that side more."]
+    ]
+  },
+  "Obere Rückendehnung": {
+    "compound": null,
+    "muscles": ["Schultern, Trapez, Latissimus, unterer Rücken, seitliche Bauchmuskeln", "Shoulders, traps, lats, lower back, obliques"],
+    "primary": ["delts", "traps", "lats", "lowerback", "obliques"],
+    "regions": { "delts.rear": 0.6, "traps.upper": 0.6, "traps.middle": 0.6, "traps.lower": 0.3, "lats.upper": 0.6, "lats.lower": 0.6, "lowerback": 0.6, "obliques": 0.6 },
+    "how": [
+      ["Aufrecht stehen, die Hände vor dem Körper verschränken und die Arme nach vorn strecken.", "Stand tall, interlace your hands in front of you and reach your arms forward."],
+      ["Den oberen Rücken rund machen und die Schulterblätter auseinanderziehen.", "Round your upper back and pull your shoulder blades apart."],
+      ["Kinn leicht zur Brust, 20–30 Sekunden halten.", "Tuck your chin slightly and hold for 20–30 seconds."]
+    ],
+    "tips": [
+      ["Stell dir vor, du umarmst einen großen Ball.", "Imagine hugging a big ball."],
+      ["Gut nach langem Sitzen oder Rudern.", "Good after long sitting or rowing."]
+    ]
+  },
+  "Seitdehnung": {
+    "compound": null,
+    "muscles": ["Latissimus, seitliche Bauchmuskeln, unterer Rücken", "Lats, obliques, lower back"],
+    "primary": ["lats", "obliques"],
+    "secondary": ["lowerback"],
+    "regions": { "delts.rear": 0.3, "triceps.long": 0.3, "abs.upper": 0.3, "abs.lower": 0.3, "glutes.med": 0.3, "glutes.max": 0.3, "adductors": 0.3 },
+    "how": [
+      ["Hüftbreit stehen und einen Arm über den Kopf strecken.", "Stand hip-width and reach one arm overhead."],
+      ["Den Oberkörper zur Gegenseite neigen, die Hüfte bleibt über den Füßen.", "Lean your upper body to the other side, keeping your hips over your feet."],
+      ["20–30 Sekunden halten, dann die Seite wechseln.", "Hold for 20–30 seconds, then switch sides."]
+    ],
+    "tips": [
+      ["Nur zur Seite neigen, nicht nach vorn kippen.", "Lean sideways only, don't tip forward."],
+      ["Mit dem Arm nach oben und zur Seite „wegziehen“ – das verlängert die Flanke.", "Reach up and over with your arm – that lengthens your side."]
+    ],
+    "variants": {
+      "Körpergewicht, sitzend": ["Im Schneidersitz oder auf dem Stuhl sitzen, beide Sitzbeinhöcker bleiben am Boden.", "Sit cross-legged or on a chair, keeping both sit bones on the floor."]
+    }
+  },
+  "Drehsitz": {
+    "compound": null,
+    "muscles": ["Seitliche Bauchmuskeln, Gesäß", "Obliques, glutes"],
+    "primary": ["obliques", "glutes"],
+    "regions": { "lats.upper": 0.3, "lats.lower": 0.3, "lowerback": 0.3, "glutes.med": 0.6, "glutes.max": 1 },
+    "how": [
+      ["Mit gestreckten Beinen sitzen, ein Bein anwinkeln und den Fuß über das andere Knie stellen.", "Sit with straight legs, bend one knee and place that foot over the other knee."],
+      ["Den Oberkörper zum angewinkelten Bein drehen, den Gegenellbogen außen ans Knie legen.", "Turn your upper body toward the bent leg and place the opposite elbow outside the knee."],
+      ["Aufrecht bleiben, 20–30 Sekunden halten, dann die Seite wechseln.", "Stay upright, hold for 20–30 seconds, then switch sides."]
+    ],
+    "tips": [
+      ["Erst lang machen, dann drehen.", "Lengthen first, then twist."],
+      ["Die Drehung kommt aus dem Brustkorb, nicht aus dem Nacken.", "The twist comes from your rib cage, not your neck."]
+    ]
+  },
+  "Bauchdehnung": {
+    "compound": null,
+    "muscles": ["Bauch, seitliche Bauchmuskeln", "Abs, obliques"],
+    "primary": ["abs"],
+    "secondary": ["obliques"],
+    "regions": { "chest.upper": 0.3, "chest.mid": 0.3, "quads.middle": 0.3 },
+    "how": [
+      ["Auf den Bauch legen, Hände neben der Brust.", "Lie on your stomach, hands next to your chest."],
+      ["Den Oberkörper langsam hochdrücken, die Hüfte bleibt am Boden.", "Slowly push your upper body up, keeping your hips on the floor."],
+      ["Nur so weit, wie es im unteren Rücken angenehm bleibt, 20–30 Sekunden halten.", "Only go as far as is comfortable for your lower back and hold for 20–30 seconds."]
+    ],
+    "tips": [
+      ["Schultern weg von den Ohren, Blick nach vorn.", "Shoulders away from your ears, eyes forward."],
+      ["Bei Rückenschmerzen auf die Unterarme gehen (Sphinx).", "With back pain, stay on your forearms (sphinx)."]
+    ],
+    "variants": {
+      "Körpergewicht, Kobra": ["Kobra: auf dem Bauch, Oberkörper mit gestreckten Armen hochdrücken.", "Cobra: lying on your stomach, push your upper body up with straight arms."],
+      "Körpergewicht, stehend": ["Im Stehen die Hände an den unteren Rücken legen und den Oberkörper vorsichtig nach hinten neigen.", "Standing, put your hands on your lower back and carefully lean your upper body back."]
+    }
+  },
+  "Nackendehnung": {
+    "compound": null,
+    "muscles": ["Trapez", "Traps"],
+    "primary": ["traps"],
+    "regions": { "traps.upper": 0.6, "traps.middle": 0.3 },
+    "how": [
+      ["Aufrecht sitzen oder stehen, die Schultern locker nach unten sinken lassen.", "Sit or stand tall and let your shoulders drop."],
+      ["Den Kopf langsam zur Seite neigen, das Ohr Richtung Schulter.", "Slowly tilt your head to the side, ear toward your shoulder."],
+      ["Mit der Hand ganz leicht nachhelfen, 20–30 Sekunden halten, dann die Seite wechseln.", "Help very gently with your hand, hold for 20–30 seconds, then switch sides."]
+    ],
+    "tips": [
+      ["Nie ruckartig oder mit Kraft ziehen.", "Never pull jerkily or with force."],
+      ["Bei Schwindel, Kribbeln oder ausstrahlenden Schmerzen aufhören.", "Stop if you feel dizzy, tingling or radiating pain."]
+    ],
+    "variants": {
+      "Körpergewicht, nach hinten": ["Kinn langsam anheben und den Blick zur Decke richten, der Mund bleibt locker.", "Slowly lift your chin and look at the ceiling, keeping your mouth relaxed."],
+      "Körpergewicht, Kopfdrehungen": ["Den Kopf langsam abwechselnd nach links und rechts drehen – als Aufwärmen, nicht halten.", "Slowly turn your head left and right alternately – as a warm-up, not a hold."]
+    }
+  },
+  "Unterarmdehnung": {
+    "compound": null,
+    "muscles": ["Unterarme", "Forearms"],
+    "primary": ["forearms"],
+    "regions": { "forearms": 0.6 },
+    "how": [
+      ["Einen Arm gestreckt nach vorn heben.", "Raise one straight arm in front of you."],
+      ["Mit der anderen Hand die Finger sanft zum Körper ziehen.", "With your other hand, gently pull the fingers toward you."],
+      ["20–30 Sekunden halten, dann die Seite wechseln.", "Hold for 20–30 seconds, then switch sides."]
+    ],
+    "tips": [
+      ["Gut nach Zugübungen, Griffkraft-Training oder viel Tippen.", "Good after pulling, grip training or lots of typing."],
+      ["Ellbogen gestreckt lassen.", "Keep your elbow straight."]
+    ],
+    "variants": {
+      "Körpergewicht, Beuger": ["Handfläche zeigt nach vorn, die Finger nach unten – dehnt die Innenseite.", "Palm facing forward, fingers pointing down – stretches the inner forearm."],
+      "Körpergewicht, Strecker": ["Handrücken zeigt nach vorn, die Finger nach unten – dehnt die Außenseite. Auch im Vierfüßlerstand mit den Handrücken am Boden möglich.", "Back of the hand facing forward, fingers down – stretches the outer forearm. Also possible on all fours with the backs of your hands on the floor."]
+    }
+  },
+  "Beinbeuger-Dehnung": {
+    "compound": null,
+    "muscles": ["Beinbeuger, unterer Rücken, Gesäß, Adduktoren", "Hamstrings, lower back, glutes, adductors"],
+    "primary": ["hamstrings"],
+    "secondary": ["lowerback", "glutes", "adductors"],
+    "regions": { "glutes.max": 0.6, "calves.outer": 0.3, "calves.inner": 0.3 },
+    "how": [
+      ["Auf den Rücken legen und ein Bein gestreckt nach oben heben.", "Lie on your back and raise one straight leg."],
+      ["Mit den Händen oder einem Handtuch hinter dem Oberschenkel sanft zu dir ziehen.", "Gently pull it toward you with your hands or a towel behind the thigh."],
+      ["20–30 Sekunden halten, dann die Seite wechseln.", "Hold for 20–30 seconds, then switch sides."]
+    ],
+    "tips": [
+      ["Das Knie darf leicht gebeugt sein – lieber so als mit rundem Rücken.", "A slight knee bend is fine – better than a rounded back."],
+      ["Fußspitze zu dir ziehen dehnt zusätzlich die Wade.", "Pulling your toes toward you also stretches the calf."]
+    ],
+    "variants": {
+      "Körpergewicht, Vorbeuge": ["Im Stehen mit leicht gebeugten Knien aus der Hüfte nach vorn beugen und die Hände Richtung Zehen sinken lassen.", "Standing with soft knees, hinge forward from the hips and let your hands sink toward your toes."],
+      "Körpergewicht, sitzend": ["Im Sitzen ein Bein strecken, das andere anwinkeln, mit geradem Rücken zum gestreckten Fuß beugen.", "Sitting, extend one leg and bend the other, then lean toward the straight foot with a flat back."],
+      "Körpergewicht, Bein erhöht": ["Die Ferse auf eine Bank oder Stufe legen und mit geradem Rücken nach vorn beugen.", "Put your heel on a bench or step and lean forward with a flat back."]
+    }
+  },
+  "Grätschdehnung": {
+    "compound": null,
+    "muscles": ["Beinbeuger, Adduktoren, Gesäß", "Hamstrings, adductors, glutes"],
+    "primary": ["hamstrings", "adductors"],
+    "secondary": ["glutes"],
+    "regions": { "lowerback": 0.3, "glutes.max": 0.6, "calves.outer": 0.3, "calves.inner": 0.3 },
+    "how": [
+      ["Mit weit gegrätschten, gestreckten Beinen auf den Boden setzen.", "Sit on the floor with your straight legs spread wide."],
+      ["Aufrecht werden und mit geradem Rücken nach vorn oder zu einem Bein beugen.", "Sit tall and lean forward or toward one leg with a flat back."],
+      ["20–30 Sekunden halten, ruhig weiteratmen.", "Hold for 20–30 seconds, breathing calmly."]
+    ],
+    "tips": [
+      ["Zehen und Knie zeigen nach oben.", "Toes and knees point up."],
+      ["Ein Kissen unter dem Gesäß erleichtert das Aufrichten.", "A cushion under your hips makes it easier to sit tall."]
+    ]
+  },
+  "Adduktorendehnung": {
+    "compound": null,
+    "muscles": ["Adduktoren", "Adductors"],
+    "primary": ["adductors"],
+    "regions": { "glutes.max": 0.3 },
+    "how": [
+      ["Breitbeinig stehen, Füße zeigen leicht nach außen.", "Stand with a wide stance, feet turned slightly out."],
+      ["Ein Knie beugen und das Gewicht zur Seite verlagern, das andere Bein bleibt gestreckt.", "Bend one knee and shift your weight to that side, keeping the other leg straight."],
+      ["20–30 Sekunden halten, dann die Seite wechseln.", "Hold for 20–30 seconds, then switch sides."]
+    ],
+    "tips": [
+      ["Das gebeugte Knie zeigt in Richtung der Zehen.", "The bent knee points toward your toes."],
+      ["Oberkörper aufrecht, Hände auf den Oberschenkeln.", "Upper body upright, hands on your thighs."]
+    ],
+    "variants": {
+      "Körpergewicht, Schmetterling": ["Im Sitzen die Fußsohlen zusammenlegen, Knie nach außen sinken lassen und mit geradem Rücken leicht nach vorn neigen.", "Sit with the soles of your feet together, let your knees drop out and lean slightly forward with a flat back."]
+    }
+  },
+  "Quadrizepsdehnung": {
+    "compound": null,
+    "muscles": ["Oberschenkel vorne", "Quads"],
+    "primary": ["quads"],
+    "regions": { "glutes.med": 0.3, "quads.outer": 0.6, "quads.middle": 1, "quads.inner": 0.6, "adductors": 0.3 },
+    "how": [
+      ["Auf einem Bein stehen, bei Bedarf an einer Wand festhalten.", "Stand on one leg, holding a wall if needed."],
+      ["Den anderen Fuß greifen und die Ferse zum Gesäß ziehen.", "Grab your other foot and pull your heel toward your glutes."],
+      ["Knie zeigen nach unten, 20–30 Sekunden halten, dann die Seite wechseln.", "Knees point down; hold for 20–30 seconds, then switch sides."]
+    ],
+    "tips": [
+      ["Hüfte leicht nach vorn schieben – das verstärkt die Dehnung.", "Push your hips slightly forward – that deepens the stretch."],
+      ["Nicht ins Hohlkreuz fallen.", "Don't arch your lower back."]
+    ],
+    "variants": {
+      "Körpergewicht, liegend": ["In Bauchlage den Fuß greifen und die Ferse zum Gesäß ziehen, Hüfte bleibt am Boden.", "Lying on your stomach, grab your foot and pull the heel toward your glutes, keeping your hips down."]
+    }
+  },
+  "Hüftbeugerdehnung": {
+    "compound": null,
+    "muscles": ["Bauch, Oberschenkel vorne", "Abs, quads"],
+    "primary": ["abs"],
+    "secondary": ["quads"],
+    "regions": { "obliques": 0.3, "glutes.med": 0.3, "quads.middle": 0.6 },
+    "how": [
+      ["In einen tiefen Ausfallschritt gehen, das hintere Knie auf den Boden legen.", "Step into a deep lunge and lower your back knee to the floor."],
+      ["Die Hüfte nach vorn unten schieben, der Oberkörper bleibt aufrecht.", "Push your hips forward and down, keeping your upper body upright."],
+      ["Den Arm der hinteren Seite über den Kopf strecken, 20–30 Sekunden halten, dann die Seite wechseln.", "Reach the arm on the back-leg side overhead, hold for 20–30 seconds, then switch sides."]
+    ],
+    "tips": [
+      ["Das Gesäß der hinteren Seite anspannen – so dehnt es mehr vorn an der Hüfte.", "Squeeze the glute of the back leg – the stretch moves to the front of the hip."],
+      ["Ein Kissen unter dem Knie schont die Kniescheibe.", "A cushion under your knee protects your kneecap."]
+    ]
+  },
+  "Taube": {
+    "compound": null,
+    "muscles": ["Gesäß, Oberschenkel vorne", "Glutes, quads"],
+    "primary": ["glutes", "quads"],
+    "regions": { "glutes.med": 0.3, "glutes.max": 0.6, "quads.middle": 0.6 },
+    "how": [
+      ["Aus dem Vierfüßlerstand ein Knie nach vorn hinter die Hand bringen, der Unterschenkel liegt quer.", "From all fours, bring one knee forward behind your hand with the shin lying across."],
+      ["Das andere Bein gestreckt nach hinten schieben.", "Slide the other leg straight back."],
+      ["Die Hüfte gerade absenken, aufrecht bleiben oder nach vorn ablegen, 30 Sekunden halten, dann wechseln.", "Lower your hips evenly, stay upright or fold forward, hold for 30 seconds, then switch."]
+    ],
+    "tips": [
+      ["Bei Knieschmerzen den vorderen Fuß näher zur Hüfte nehmen.", "With knee pain, bring the front foot closer to your hips."],
+      ["Ein Kissen unter der Hüfte hilft, wenn sie nicht bis zum Boden kommt.", "A cushion under your hip helps if it doesn't reach the floor."]
+    ]
+  },
+  "Gesäßdehnung": {
+    "compound": null,
+    "muscles": ["Gesäß", "Glutes"],
+    "primary": ["glutes"],
+    "regions": { "glutes.med": 0.6, "glutes.max": 1, "hamstrings.outer": 0.3, "adductors": 0.3 },
+    "how": [
+      ["Aufrecht sitzen, ein Bein anwinkeln und den Knöchel auf das andere Knie legen.", "Sit tall, bend one leg and place the ankle on the other knee."],
+      ["Mit geradem Rücken den Oberkörper nach vorn neigen.", "Lean your upper body forward with a flat back."],
+      ["20–30 Sekunden halten, dann die Seite wechseln.", "Hold for 20–30 seconds, then switch sides."]
+    ],
+    "tips": [
+      ["Der Fuß des aufgelegten Beins bleibt aktiv angezogen – das schützt das Knie.", "Keep the foot of the crossed leg flexed – it protects the knee."],
+      ["Gut nach Kniebeugen, Kreuzheben und Laufen.", "Good after squats, deadlifts and running."]
+    ],
+    "variants": {
+      "Körpergewicht, stehend": ["Im Stehen den Knöchel auf das andere Knie legen und wie zum Sitzen in die Hüfte gehen, bei Bedarf festhalten.", "Standing, place your ankle on the other knee and sit back into your hips, holding on if needed."],
+      "Körpergewicht, liegend": ["Auf dem Rücken den Knöchel auf das andere Knie legen und das untere Bein zur Brust ziehen.", "Lying on your back, place your ankle on the other knee and pull the bottom leg toward your chest."]
+    }
+  },
+  "Wadendehnung": {
+    "compound": null,
+    "muscles": ["Waden", "Calves"],
+    "primary": ["calves"],
+    "how": [
+      ["Mit den Händen an einer Wand abstützen, ein Bein weit nach hinten stellen.", "Lean your hands against a wall and step one leg far back."],
+      ["Die hintere Ferse bleibt am Boden, das Bein gestreckt.", "Keep the back heel on the floor and the leg straight."],
+      ["Die Hüfte nach vorn zur Wand schieben, 20–30 Sekunden halten, dann wechseln.", "Push your hips toward the wall, hold for 20–30 seconds, then switch."]
+    ],
+    "tips": [
+      ["Fußspitze zeigt gerade nach vorn.", "Point your toes straight ahead."],
+      ["Mit gebeugtem hinterem Knie dehnt es weiter unten (Schollenmuskel).", "With the back knee bent, the stretch moves lower (soleus)."]
+    ]
+  },
+  "Knie zur Brust": {
+    "compound": null,
+    "muscles": ["Unterer Rücken, Latissimus", "Lower back, lats"],
+    "primary": ["lowerback"],
+    "secondary": ["lats"],
+    "regions": { "traps.upper": 0.3, "traps.middle": 0.3, "traps.lower": 0.3 },
+    "how": [
+      ["Auf den Rücken legen, Beine angewinkelt.", "Lie on your back with your knees bent."],
+      ["Beide Knie zur Brust ziehen und die Hände um die Schienbeine legen.", "Pull both knees to your chest and wrap your hands around your shins."],
+      ["Den unteren Rücken sanft in den Boden sinken lassen, 20–30 Sekunden halten.", "Let your lower back sink gently into the floor and hold for 20–30 seconds."]
+    ],
+    "tips": [
+      ["Leicht hin und her schaukeln massiert den unteren Rücken.", "Gently rocking side to side massages your lower back."],
+      ["Kopf bleibt am Boden.", "Keep your head on the floor."]
+    ]
+  },
+  "Katze-Kuh": {
+    "compound": null,
+    "muscles": ["Unterer Rücken, Bauch", "Lower back, abs"],
+    "primary": ["lowerback", "abs"],
+    "regions": { "traps.middle": 0.3, "traps.lower": 0.3, "lats.upper": 0.3, "lats.lower": 0.3, "obliques": 0.3, "glutes.max": 0.3 },
+    "how": [
+      ["In den Vierfüßlerstand gehen, Hände unter den Schultern, Knie unter der Hüfte.", "Get on all fours, hands under your shoulders, knees under your hips."],
+      ["Ausatmen und den Rücken rund machen, Kinn zur Brust (Katze).", "Exhale and round your back, chin to chest (cat)."],
+      ["Einatmen, den Rücken sanft durchhängen lassen und nach vorn schauen (Kuh) – langsam im Wechsel.", "Inhale, let your back sag gently and look forward (cow) – alternate slowly."]
+    ],
+    "tips": [
+      ["Die Bewegung Wirbel für Wirbel ausführen.", "Move one vertebra at a time."],
+      ["Gutes Aufwärmen für Rücken und Rumpf.", "A good warm-up for your back and core."]
+    ]
+  },
+  "Kindhaltung": {
+    "compound": null,
+    "muscles": ["Latissimus, Gesäß, unterer Rücken", "Lats, glutes, lower back"],
+    "primary": ["lats", "glutes"],
+    "secondary": ["lowerback"],
+    "regions": { "delts.front": 0.3, "delts.rear": 0.3, "triceps.long": 0.3, "glutes.med": 0.3, "glutes.max": 1 },
+    "how": [
+      ["Hinknien und das Gesäß auf die Fersen setzen.", "Kneel and sit your hips back on your heels."],
+      ["Den Oberkörper nach vorn auf die Oberschenkel ablegen, Stirn zum Boden.", "Fold your upper body forward onto your thighs, forehead toward the floor."],
+      ["Die Arme weit nach vorn strecken und 30 Sekunden ruhig atmen.", "Reach your arms far forward and breathe calmly for 30 seconds."]
+    ],
+    "tips": [
+      ["Knie weiter auseinander macht Platz für den Bauch.", "Wider knees make room for your belly."],
+      ["Gut als Pause zwischen anstrengenden Übungen.", "Good as a rest between hard exercises."]
+    ]
+  },
+  "Armkreisen": {
+    "compound": null,
+    "muscles": ["Schultern, Brust", "Shoulders, chest"],
+    "primary": ["delts"],
+    "secondary": ["chest"],
+    "regions": { "chest.upper": 0.6, "chest.mid": 0.3, "chest.lower": 0.3, "delts.front": 1, "delts.side": 0.6, "delts.rear": 0.6, "traps.upper": 0.3, "traps.middle": 0.3, "traps.lower": 0.3, "lats.upper": 0.3, "lats.lower": 0.3 },
+    "how": [
+      ["Aufrecht stehen und die Arme seitlich gestreckt auf Schulterhöhe heben.", "Stand tall and raise your straight arms out to the sides at shoulder height."],
+      ["Mit kleinen Kreisen vorwärts beginnen.", "Start with small forward circles."],
+      ["Die Kreise langsam größer werden lassen, 20–30 Sekunden.", "Gradually make the circles bigger for 20–30 seconds."]
+    ],
+    "tips": [
+      ["Gutes Aufwärmen vor Drück- und Zugübungen.", "A good warm-up before pressing and pulling."],
+      ["Schultern locker, nicht hochziehen.", "Keep your shoulders relaxed, don't shrug."]
+    ],
+    "variants": {
+      "Körpergewicht, rückwärts": ["Die Arme rückwärts kreisen – öffnet Brust und Schultern.", "Circle your arms backward – opens your chest and shoulders."]
+    }
+  },
+  "Schulter-Mobilisation": {
+    "compound": null,
+    "muscles": ["Schultern", "Shoulders"],
+    "primary": ["delts"],
+    "regions": { "chest.upper": 0.3, "chest.mid": 0.3, "delts.front": 0.6, "delts.side": 1, "delts.rear": 1, "traps.upper": 0.3, "traps.middle": 0.3, "traps.lower": 0.3, "lats.upper": 0.3, "lats.lower": 0.3 },
+    "how": [
+      ["Ein Band mit weitem Griff vor dem Körper halten, Arme gestreckt.", "Hold a band in front of you with a wide grip, arms straight."],
+      ["Die gestreckten Arme langsam über den Kopf nach hinten führen.", "Slowly bring your straight arms over your head and behind you."],
+      ["Ebenso zurück nach vorn – 10–15 ruhige Wiederholungen bzw. 30–45 Sekunden.", "Bring them back the same way – 10–15 slow reps or 30–45 seconds."]
+    ],
+    "tips": [
+      ["Je enger der Griff, desto schwerer – mit weitem Griff beginnen.", "The narrower the grip, the harder – start wide."],
+      ["Nicht ins Hohlkreuz ausweichen.", "Don't escape into an arched back."]
+    ],
+    "variants": {
+      "Theraband, Pendel": ["Oberkörper leicht nach vorn neigen und den Arm mit dem Band locker vor und zurück pendeln lassen.", "Lean your upper body slightly forward and let your arm swing loosely back and forth with the band."],
+      "Kurzhantel": ["Mit leichten Kurzhanteln die Schultern langsam in alle Richtungen bewegen: kreisen, heben, rotieren.", "With light dumbbells, slowly move your shoulders in all directions: circle, raise, rotate."]
+    }
+  }
+}

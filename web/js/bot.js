@@ -319,7 +319,7 @@ function targetAnswer(key) {
     const l = levelsOfBase(base);
     return isRegion ? l[key] ?? 0 : Math.max(0, ...Object.entries(l).filter(([r]) => muscleOfRegion(r) === key).map(([, v]) => v));
   };
-  const bases = Object.keys(WIKI).filter(b => CATALOG.some(c => c.base === b && !isCardio(c.group)));
+  const bases = Object.keys(WIKI).filter(b => CATALOG.some(c => c.base === b && !isCardio(c.group) && c.group !== 'DEHNEN'));
   // Bei einer Region zuerst Übungen mit eigenen Regionswerten für diesen Muskel (wie Bot.kt)
   const explicit = b => !isRegion || Object.keys(WIKI[b].regions ?? {}).some(r => muscleOfRegion(r) === muscle);
   const mainAll = bases.filter(b => levelFor(b) >= 0.8);

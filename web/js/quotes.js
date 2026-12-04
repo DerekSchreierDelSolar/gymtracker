@@ -3,7 +3,7 @@
 
 import { store } from './store.js';
 import { tr, startOfWeek } from './core.js';
-import { allSessions, streakFrom } from './stats.js';
+import { allSessions, goalSessions, streakFrom } from './stats.js';
 import { pauseWeeks } from './pause.js';
 import { h } from './ui.js';
 
@@ -70,7 +70,7 @@ export function quoteFor(t, wins, stats) {
         : wins.some(a => a.kind === 'STREAK' || a.kind === 'WEEK_GOAL') ? 'STREAK'
           : hour < 7 ? 'EARLY' : hour >= 21 ? 'LATE'
             : stats.sets <= 6 || minutes < 20 ? 'SHORT' : 'NORMAL';
-  const n = streakFrom(new Set(all.filter(x => x.start <= t.end).map(x => startOfWeek(x.start))), startOfWeek(t.start), pauseWeeks(store)).weeks;
+  const n = streakFrom(new Set(goalSessions(store).filter(x => x.start <= t.end).map(x => startOfWeek(x.start))), startOfWeek(t.start), pauseWeeks(store)).weeks;
   // „{n} Wochen am Stück“ nur, wenn es wirklich eine Serie gibt
   const hasRecord = wins.some(a => a.kind === 'RECORD');
   // „Wochenziel geschafft!“ nur, wenn das Wochenziel mit diesem Training wirklich erreicht wurde (nicht bei bloßer Serie)

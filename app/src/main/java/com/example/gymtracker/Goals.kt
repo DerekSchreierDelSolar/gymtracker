@@ -162,7 +162,7 @@ fun goalProgress(store: GymStore, g: Goal): GoalProgress = when (g.type) {
     GoalType.REGULAR -> {
         // Wochen seit dem Anlegen, in denen das Wochenziel erreicht wurde; Zeitpunkt = Training, das die Woche vollgemacht hat
         val from = startOfWeek(g.created)
-        val byWeek = allSessions(store).filter { it.start >= from }.groupBy { startOfWeek(it.start) }.toSortedMap()
+        val byWeek = goalSessions(store).filter { it.start >= from }.groupBy { startOfWeek(it.start) }.toSortedMap()
         val doneAt = byWeek.values.mapNotNull { l -> l.sortedBy { it.start }.getOrNull(store.weeklyGoal - 1)?.start }
         val n = g.target.toInt()
         val reached = doneAt.getOrNull(n - 1)

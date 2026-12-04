@@ -4,7 +4,7 @@
 import { nowMs } from './core.js';
 import { fmtVol, appLocale, tr, exName, fmtW, fmtVolume, fmtKcal, fmtDate, plural, startOfWeek, addDays, isWork, isTop, isCardio, isTimed, groupLabel, dayKey, fmtDuration } from './core.js';
 import { h, chip, horizontalBars } from './ui.js';
-import { allSessions, sessionStats, recordEvents, weekdayOf, weekdayPlural, avgRest, MIN_RESTS_PERIOD } from './stats.js';
+import { allSessions, goalSessions, sessionStats, recordEvents, weekdayOf, weekdayPlural, avgRest, MIN_RESTS_PERIOD } from './stats.js';
 import { regionScore, muscleScoreOf, relativeLoad, muscleLabel } from './bodymap.js';
 import { MUSCLES } from './body-data.js';
 import { nav, update } from './nav.js';
@@ -261,7 +261,7 @@ export function identityLines(now = nowMs()) {
   const first = startOfWeek(Math.min(...sessions.map(t => t.start)));
   // Pausen-Wochen (pause.js) zählen nur mit, wenn das Ziel trotzdem geschafft wurde
   const perWeek = new Map();
-  for (const t of sessions) perWeek.set(startOfWeek(t.start), (perWeek.get(startOfWeek(t.start)) ?? 0) + 1);
+  for (const t of goalSessions(store)) perWeek.set(startOfWeek(t.start), (perWeek.get(startOfWeek(t.start)) ?? 0) + 1); // ohne reine Dehn-Einheiten
   const paused = pauseWeeks(store, now);
   const weeks = [];
   for (let w = startOfWeek(addDays(startOfWeek(now), -7)); w >= first && weeks.length < 10; w = startOfWeek(addDays(w, -7)))
@@ -288,7 +288,7 @@ export function identityLines(now = nowMs()) {
     out.push(['🕐', tr(`Du trainierst meist ${time}${dayText}`, `You usually train ${time}${dayText}`)]);
   }
   // Stärkste Muskelgruppe (ohne Cardio/Sonstige)
-  const g = top(recent.filter(s => !['CARDIO', 'SONSTIGE'].includes(store.groupOf(s.exercise))), s => store.groupOf(s.exercise))[0];
+  const g = top(recent.filter(s => !['CARDIO', 'SONSTIGE', 'DEHNEN'].includes(store.groupOf(s.exercise))), s => store.groupOf(s.exercise))[0];
   if (g && g[1] >= 5) out.push(['💪', tr(`Deine Stärke: ${groupLabel(g[0])}`, `Your strength: ${groupLabel(g[0])}`)]);
   return out;
 }

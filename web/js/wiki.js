@@ -134,7 +134,7 @@ export function wikiContent(name, { header, muscles }) {
 
 /** Grundübungen (ohne Cardio), bei denen der Muskel Hauptarbeit leistet – alphabetisch */
 export function mainExercisesFor(muscle) {
-  const bases = Object.keys(WIKI).filter(b => CATALOG.some(c => c.base === b && !isCardio(c.group)))
+  const bases = Object.keys(WIKI).filter(b => CATALOG.some(c => c.base === b && !isCardio(c.group) && c.group !== 'DEHNEN'))
     .filter(b => { const m = musclesOf(b); return m && Object.entries(levelsOf(m)).some(([k, v]) => muscleOfRegion(k) === muscle && v >= 0.8); });
   return sortByName(bases, baseName);
 }

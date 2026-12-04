@@ -140,15 +140,20 @@ fun estimateKcal(store: GymStore, t: TrainingSession, results: List<ExerciseResu
     val cardioMinutes = cardio.sumOf { r -> r.sets.sumOf { it.reps } }
     val cardioKcal = cardio.sumOf { r -> r.sets.sumOf { it.reps } * cardioMet(r.name) } * kg / 60.0
 
-    val strengthSets = results.filter { !it.group.isCardio }.sumOf { it.sets.count { s -> s.isWork } }
+    // Dehnen & Mobilität (Roadmap 53): gehaltene Sekunden, mindestens 1 Minute pro Satz (Seitenwechsel, Pause)
+    val stretchSets = results.filter { it.group.isStretch }.flatMap { it.sets.work() }
+    val stretchMinutes = stretchSets.sumOf { maxOf(it.reps / 60.0, 1.0) }
+    val stretchKcal = stretchMinutes * STRETCH_MET * kg / 60.0
+
+    val strengthSets = results.filter { !it.group.isCardio && !it.group.isStretch }.sumOf { it.sets.count { s -> s.isWork } }
     val strengthMinutes = when {
         strengthSets == 0 -> 0.0
-        // echte Dauer abzüglich Cardio – aber mindestens 1 Minute pro Satz
-        t.id >= 0 -> ((t.end - t.start) / 60000.0 - cardioMinutes).coerceAtLeast(strengthSets * 1.0)
+        // echte Dauer abzüglich Cardio und Dehnen – aber mindestens 1 Minute pro Satz
+        t.id >= 0 -> ((t.end - t.start) / 60000.0 - cardioMinutes - stretchMinutes).coerceAtLeast(strengthSets * 1.0)
         else -> strengthSets * MINUTES_PER_SET
     }
     val strengthKcal = strengthMinutes * STRENGTH_MET * kg / 60.0
-    return Math.round(cardioKcal + strengthKcal).toInt()
+    return Math.round(cardioKcal + strengthKcal + stretchKcal).toInt()
 }
 
 /**
@@ -219,6 +224,17 @@ fun avgRest(gaps: List<Long>, min: Int): Long? = if (gaps.size < min) null else 
 /** Alle Trainings inkl. freier Trainings (eines pro Tag mit Sätzen ohne Workout). */
 fun allSessions(store: GymStore): List<TrainingSession> = store.memo("allSessions") {
     store.sessions + store.freeSetsByDay().keys.mapNotNull { store.freeSession(it) }
+}
+
+/** Training nur aus „Dehnen & Mobilität“ (Roadmap 53); ohne Sätze zählt es wie bisher. */
+fun isStretchOnly(store: GymStore, t: TrainingSession): Boolean {
+    val done = sessionStats(store, t).results.filter { it.sets.isNotEmpty() }
+    return done.isNotEmpty() && done.all { it.group.isStretch }
+}
+
+/** Trainings fürs Wochenziel und die Serie: reine Dehn-Einheiten zählen nicht (Web: goalSessions in stats.js). */
+fun goalSessions(store: GymStore): List<TrainingSession> = store.memo("goalSessions") {
+    allSessions(store).filter { !isStretchOnly(store, it) }
 }
 
 

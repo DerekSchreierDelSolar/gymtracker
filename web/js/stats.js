@@ -1,12 +1,12 @@
 // Auswertungen: entspricht Stats.kt, Progression.kt und den Berechnungen aus DashboardTab.kt.
 
 import { nowMs } from './core.js';
-import { STRENGTH_MET, MINUTES_PER_SET } from './data.js';
+import { STRENGTH_MET, STRETCH_MET, MINUTES_PER_SET } from './data.js';
 import { isDeload as cycleIsDeload } from './cycle.js';
 import { pauseWeeks } from './pause.js';
 import { repSchemeFor, repSchemeIn, goalCredit, schemeShort, schemeTop, loadFor, loadPct, recentOneRm } from './repscheme.js';
 import { fmtKg, roundPlate, plateStep, isLb,
-  isCardio, isTimed, profileComplete, dayKey, goalCompletion, cardioMet, tr, fmtW, fmtSeconds, equipmentOf, startOfWeek, addDays, isWork, isTop, setLabels,
+  isCardio, isStretchGroup, isTimed, profileComplete, dayKey, goalCompletion, cardioMet, tr, fmtW, fmtSeconds, equipmentOf, startOfWeek, addDays, isWork, isTop, setLabels,
 } from './core.js';
 
 const sum = (arr, f = x => x) => arr.reduce((a, x) => a + f(x), 0);
@@ -64,14 +64,18 @@ export function estimateKcal(store, t, results) {
   const cardio = results.filter(r => isCardio(r.group));
   const cardioMinutes = sum(cardio, r => sum(r.sets.filter(isWork), s => s.reps));
   const cardioKcal = (sum(cardio, r => sum(r.sets.filter(isWork), s => s.reps) * cardioMet(r.name)) * kg) / 60;
-  const strengthSets = sum(results.filter(r => !isCardio(r.group)), r => r.sets.filter(isWork).length);
+  // Dehnen & Mobilität (Roadmap 53): gehaltene Sekunden, mindestens 1 Minute pro Satz (Seitenwechsel, Pause)
+  const stretchSets = results.filter(r => isStretchGroup(r.group)).flatMap(r => r.sets.filter(isWork));
+  const stretchMinutes = sum(stretchSets, s => Math.max(s.reps / 60, 1));
+  const stretchKcal = (stretchMinutes * STRETCH_MET * kg) / 60;
+  const strengthSets = sum(results.filter(r => !isCardio(r.group) && !isStretchGroup(r.group)), r => r.sets.filter(isWork).length);
   let strengthMinutes = 0;
   if (strengthSets > 0) {
     strengthMinutes = t.id >= 0
-      ? Math.max((t.end - t.start) / 60000 - cardioMinutes, strengthSets * 1.0)
+      ? Math.max((t.end - t.start) / 60000 - cardioMinutes - stretchMinutes, strengthSets * 1.0)
       : strengthSets * MINUTES_PER_SET;
   }
-  return Math.round(cardioKcal + (strengthMinutes * STRENGTH_MET * kg) / 60);
+  return Math.round(cardioKcal + (strengthMinutes * STRENGTH_MET * kg) / 60 + stretchKcal);
 }
 
 /**
@@ -151,6 +155,17 @@ export function allSessions(store) {
   }).slice();
 }
 
+/** Training nur aus „Dehnen & Mobilität“ (Roadmap 53); ohne Sätze zählt es wie bisher (wie isStretchOnly in Stats.kt). */
+export function isStretchOnly(store, t) {
+  const done = sessionStats(store, t).results.filter(r => r.sets.length);
+  return done.length > 0 && done.every(r => isStretchGroup(r.group));
+}
+
+/** Trainings fürs Wochenziel und die Serie: reine Dehn-Einheiten zählen nicht (Kopie wie allSessions). */
+export function goalSessions(store) {
+  return store.memo('goalSessions', () => allSessions(store).filter(t => !isStretchOnly(store, t))).slice();
+}
+
 // ---------- Dashboard ----------
 
 /** Rekorde chronologisch: Trainingstag, dessen Bestwert alles davor übertrifft (erster Tag zählt nicht). */
@@ -166,6 +181,7 @@ function computeRecordEvents(store) {
     byEx.get(s.exercise).push(s);
   }
   for (const [name, list] of byEx) {
+    if (isStretchGroup(store.groupOf(name))) continue; // Dehnen & Mobilität: keine Rekorde (Roadmap 53)
     const metric = isCardio(store.groupOf(name)) || isTimed(name) ? s => s.reps : s => s.weight;
     const days = new Map();
     for (const s of list.slice().sort((a, b) => a.time - b.time)) {
@@ -283,7 +299,7 @@ export function streakFrom(weeks, from, paused = new Set()) {
 
 /** Aktuelle Serie (die laufende Woche zählt, wenn schon trainiert; sonst endet sie nicht sofort). */
 export function weekStreakInfo(store) {
-  const weeks = new Set(allSessions(store).map(t => startOfWeek(t.start)));
+  const weeks = new Set(goalSessions(store).map(t => startOfWeek(t.start)));
   let w = startOfWeek();
   if (!weeks.has(w)) w = startOfWeek(addDays(w, -7));
   return streakFrom(weeks, w, pauseWeeks(store));
@@ -352,7 +368,7 @@ export function loadTarget(store, w, exercise, done, before) {
 }
 
 export function progressionSuggestion(store, name, before, scheme = repSchemeOf(store, name), load = loadOf(store, name)) {
-  if (isCardio(store.groupOf(name))) return null;
+  if (isCardio(store.groupOf(name)) || isStretchGroup(store.groupOf(name))) return null;
   const prev = store.setsFor(name).filter(s => s.time < before && isTop(s)); // ohne Aufwärm-/Drop-Sätze
   if (!prev.length) return null;
   const lastDay = dayKey(prev[0].time);

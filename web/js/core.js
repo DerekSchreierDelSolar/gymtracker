@@ -98,12 +98,15 @@ export const MUSCLE_GROUPS = {
   BAUCH: { de: 'Bauch', en: 'Abs', color: '#4DB6AC' },
   GANZKOERPER: { de: 'Ganzkörper', en: 'Full body', color: '#7986CB' },
   CARDIO: { de: 'Cardio', en: 'Cardio', color: '#F06292' },
+  // Dehnen & Mobilität (Roadmap 53): Zeitübungen, zählen nicht fürs Wochenziel, die Serie, das Volumen, Rekorde und die Heatmap
+  DEHNEN: { de: 'Dehnen & Mobilität', en: 'Stretching & mobility', color: '#AED581' },
   SONSTIGE: { de: 'Sonstige', en: 'Other', color: '#90A4AE' },
 };
 export const GROUP_KEYS = Object.keys(MUSCLE_GROUPS);
 export const groupLabel = g => tr(MUSCLE_GROUPS[g].de, MUSCLE_GROUPS[g].en);
 export const groupColor = g => MUSCLE_GROUPS[g].color;
 export const isCardio = g => g === 'CARDIO';
+export const isStretchGroup = g => g === 'DEHNEN';
 
 // Profil für genauere kcal (wie Profile in Stats.kt)
 export const validYear = y => Number.isInteger(y) && y >= 1900 && y <= new Date(nowMs()).getFullYear() - 10;
@@ -133,7 +136,10 @@ export const catalogGroup = name => catalogEntry(name)?.group ?? null;
 /** Zusatzangaben zu eigenen Übungen (vom Store befüllt): Gerät und Zeitmessung. */
 export const CustomMeta = { equipment: {}, timed: new Set(), muscles: {} }; // muscles: Name → { primary: [...], secondary: [...] }
 
-export const isTimed = name => TIMED_CATALOG.has(name) || CustomMeta.timed.has(name);
+/** Katalog-Übung aus „Dehnen & Mobilität“ (wie isStretch in Model.kt). */
+export const isStretch = name => catalogEntry(name)?.group === 'DEHNEN';
+/** Zeitübung (Sekunden in reps); Dehnübungen sind immer Zeitübungen. */
+export const isTimed = name => TIMED_CATALOG.has(name) || CustomMeta.timed.has(name) || isStretch(name);
 export const equipmentOf = name => catalogEntry(name)?.equipment ?? CustomMeta.equipment[name] ?? null;
 /** Anzeigename: auf Deutsch der gespeicherte Name, sonst der übersetzte Katalog-Name (eigene Übungen bleiben, wie sie sind). */
 export const exName = name => {

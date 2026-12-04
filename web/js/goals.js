@@ -6,7 +6,7 @@ import { store, GOAL_NEEDS_EXERCISE } from './store.js';
 import { fmtKg, fmtWU, wUnit, fromUnit, isLb, tr, exName, fmtW, fmtDate, isTimed, isCardio, isTop, isWork, startOfWeek, addDays, parseNum, sortByName, favoritesFirst } from './core.js';
 import { nameWithStar, isFav } from './favorites.js';
 import { CATALOG } from './data.js';
-import { allSessions } from './stats.js';
+import { goalSessions } from './stats.js';
 import { exerciseIconHtml } from './pictograms.js';
 import { h, dialog, textField, muted, undoToast } from './ui.js';
 import { openDialog, closeDialog, rerender } from './nav.js';
@@ -104,7 +104,7 @@ export function goalProgress(g) {
   // REGULAR: Wochen seit dem Anlegen mit erreichtem Wochenziel; Zeitpunkt = Training, das die Woche vollgemacht hat
   const from = startOfWeek(g.created);
   const byWeek = new Map();
-  for (const t of allSessions(store).filter(t => t.start >= from).sort((a, b) => a.start - b.start)) {
+  for (const t of goalSessions(store).filter(t => t.start >= from).sort((a, b) => a.start - b.start)) {
     const w = startOfWeek(t.start);
     byWeek.set(w, [...(byWeek.get(w) ?? []), t]);
   }

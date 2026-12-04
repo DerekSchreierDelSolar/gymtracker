@@ -601,7 +601,7 @@ class GymStore(context: Context) {
         exercises.add(n)
         groups[n] = group
         if (equipment != null) CustomMeta.equipment[n] = equipment
-        if (timed && !group.isCardio) CustomMeta.timed.add(n)
+        if ((timed || group.isStretch) && !group.isCardio) CustomMeta.timed.add(n)
         if (muscles != null && !muscles.isEmpty) CustomMeta.muscles[n] = muscles
         save()
         return true

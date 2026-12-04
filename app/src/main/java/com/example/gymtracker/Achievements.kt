@@ -59,6 +59,7 @@ fun achievements(store: GymStore, t: TrainingSession, stats: SessionStats = sess
     val out = mutableListOf<Achievement>()
     val results = stats.results.filter { it.sets.isNotEmpty() }
     val all = allSessions(store).sortedBy { it.start }
+    val goalAll = goalSessions(store).sortedBy { it.start } // Wochenziel/Serie ohne reine Dehn-Einheiten
 
     // 1. Ziele, die in diesem Training erreicht wurden
     store.goals.filter { it.created <= t.end }.forEach { g ->
@@ -83,6 +84,7 @@ fun achievements(store: GymStore, t: TrainingSession, stats: SessionStats = sess
 
     // 2./3./8. Je Übung: Rekord > Wiederholungsrekord > besser als letztes Mal (höchstens einer pro Übung)
     for (r in results) {
+        if (r.group.isStretch) continue // Dehnen & Mobilität: keine Rekorde/Vergleiche (Roadmap 53)
         val ex = r.name
         val byTime = r.group.isCardio || isTimed(ex)
         val metric: (GymSet) -> Double = if (byTime) { s -> s.reps.toDouble() } else { s -> s.weight }
@@ -162,7 +164,7 @@ fun achievements(store: GymStore, t: TrainingSession, stats: SessionStats = sess
 
     // 5./11. Training Nr. x in dieser Woche, Wochenziel
     val weekStart = startOfWeek(t.start)
-    val inWeek = all.filter { startOfWeek(it.start) == weekStart }
+    val inWeek = goalAll.filter { startOfWeek(it.start) == weekStart }
     val pos = inWeek.indexOfFirst { it.id == t.id } + 1
     val goal = store.weeklyGoal
     when {
@@ -190,7 +192,7 @@ fun achievements(store: GymStore, t: TrainingSession, stats: SessionStats = sess
     }
 
     // 9. Muskelgruppe nach mindestens 14 Tagen Pause wieder trainiert
-    val skip = setOf(MuscleGroup.CARDIO, MuscleGroup.SONSTIGE, MuscleGroup.GANZKOERPER)
+    val skip = setOf(MuscleGroup.CARDIO, MuscleGroup.SONSTIGE, MuscleGroup.GANZKOERPER, MuscleGroup.DEHNEN)
     results.map { it.group }.distinct().filter { it !in skip }.forEach { g ->
         val last = store.sets.filter { it.time < t.start && it.isWork && store.groupOf(it.exercise) == g }.maxOfOrNull { it.time }
         if (last != null && daysBetween(last, t.start) >= 14) out += Achievement(AchievementKind.MUSCLE_BACK,
@@ -200,7 +202,7 @@ fun achievements(store: GymStore, t: TrainingSession, stats: SessionStats = sess
 
     // 10. Serie: erstes Training der Woche verlängert die Serie (Wochen in Folge mit Training)
     if (pos == 1) {
-        val s = streakFrom(all.filter { it.start <= t.end }.map { startOfWeek(it.start) }.toSet(), weekStart, pauseWeeks(store))
+        val s = streakFrom(goalAll.filter { it.start <= t.end }.map { startOfWeek(it.start) }.toSet(), weekStart, pauseWeeks(store))
         val n = s.weeks
         if (n >= 2) out += Achievement(AchievementKind.STREAK, tr("$n Wochen in Folge", "$n weeks in a row"),
             if (s.jokers > 0) tr("Deine Serie läuft weiter – der Joker hat sie gerettet 🃏", "Your streak continues – saved by a joker 🃏")

@@ -102,7 +102,8 @@ fun nextMilestones(store: GymStore, limit: Int = 3): List<Milestone> {
 
     // Wochenziel: nur wenn genau noch eins fehlt
     val week = startOfWeek()
-    val thisWeek = sessions.count { it.start >= week }
+    val goalAll = goalSessions(store) // ohne reine Dehn-Einheiten
+    val thisWeek = goalAll.count { it.start >= week }
     // im Pause-Modus (Pause.kt) keine Wochenziel-/Serien-Anstöße
     val paused = store.isPaused
     if (!paused && store.weeklyGoal - thisWeek == 1) out += Milestone("✅", tr("Noch 1 Training bis zum Wochenziel", "1 workout to your weekly goal"),
@@ -110,7 +111,7 @@ fun nextMilestones(store: GymStore, limit: Int = 3): List<Milestone> {
 
     // Serie: diese Woche noch nicht trainiert, aber letzte Woche → mit einem Training wächst die Serie
     if (thisWeek == 0 && !paused) {
-        val n = streakFrom(sessions.map { startOfWeek(it.start) }.toSet(), previousWeek(week), pauseWeeks(store)).weeks // mit Joker
+        val n = streakFrom(goalAll.map { startOfWeek(it.start) }.toSet(), previousWeek(week), pauseWeeks(store)).weeks // mit Joker
         if (n >= 1) out += Milestone("🔥", tr("Ein Training diese Woche → ${n + 1} Wochen in Folge", "One workout this week → ${n + 1} weeks in a row"),
             null, 0.9f)
     }

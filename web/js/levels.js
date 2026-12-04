@@ -3,7 +3,7 @@
 
 import { store } from './store.js';
 import { tr, fmtKcal, isWork, startOfWeek } from './core.js';
-import { allSessions, recordEvents } from './stats.js';
+import { allSessions, goalSessions, recordEvents } from './stats.js';
 import { goalProgress } from './goals.js';
 import { h, dialog } from './ui.js';
 import { openDialog, closeDialog } from './nav.js';
@@ -19,7 +19,7 @@ export function xpBreakdown(until = Infinity) {
 function computeXp(until) {
   const sessions = allSessions(store).filter(t => t.start <= until);
   const perWeek = new Map();
-  for (const t of sessions) perWeek.set(startOfWeek(t.start), (perWeek.get(startOfWeek(t.start)) ?? 0) + 1);
+  for (const t of goalSessions(store).filter(t => t.start <= until)) perWeek.set(startOfWeek(t.start), (perWeek.get(startOfWeek(t.start)) ?? 0) + 1);
   const b = {
     sessions: sessions.length,
     sets: store.sets.filter(s => isWork(s) && s.time <= until).length,

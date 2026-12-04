@@ -538,7 +538,7 @@ class GymStore {
     this.exercises.push(n);
     this.groups[n] = group;
     if (equipment) CustomMeta.equipment[n] = equipment;
-    if (timed && !isCardio(group)) CustomMeta.timed.add(n);
+    if ((timed || group === 'DEHNEN') && !isCardio(group)) CustomMeta.timed.add(n);
     if (muscles && (muscles.primary.length || muscles.secondary.length)) CustomMeta.muscles[n] = muscles;
     this.#save();
     return true;

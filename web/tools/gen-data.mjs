@@ -41,6 +41,7 @@ const cardioMet = Object.fromEntries(
 const renamed = pairs(block(catalogKt, 'val RENAMED_EXERCISES: Map<String, String> = mapOf('), /"([^"]*)" to "([^"]*)"/g);
 const strengthMet = Number(catalogKt.match(/STRENGTH_MET = ([\d.]+)/)[1]);
 const minutesPerSet = Number(catalogKt.match(/MINUTES_PER_SET = ([\d.]+)/)[1]);
+const stretchMet = Number(catalogKt.match(/STRETCH_MET = ([\d.]+)/)[1]);
 
 // ----- Model.kt: Zeitübungen, Vorlagen -----
 // Achtung: Übungsnamen enthalten selbst Klammern („Dips (Körpergewicht)“) → nicht mit [^)]* suchen
@@ -90,6 +91,7 @@ export const CATALOG = ${JSON.stringify(catalog, null, 0).replace(/\},\{/g, '},\
 export const CARDIO_MET = ${JSON.stringify(cardioMet)};
 export const STRENGTH_MET = ${strengthMet};
 export const MINUTES_PER_SET = ${minutesPerSet};
+export const STRETCH_MET = ${stretchMet};
 
 export const RENAMED_EXERCISES = ${JSON.stringify(renamed, null, 0).replace(/","/g, '",\n  "')};
 

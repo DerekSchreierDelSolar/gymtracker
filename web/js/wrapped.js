@@ -3,7 +3,7 @@
 import { nowMs } from './core.js';
 import { store } from './store.js';
 import { fmtWU, fmtKg, toBig, bigUnit, tr, exName, fmtW, fmtKcal, plural, isTop, isWork, isTimed, isCardio, dayKey, startOfWeek, groupLabel, appLocale } from './core.js';
-import { allSessions, sessionStats, recordEvents, streakFrom } from './stats.js';
+import { allSessions, goalSessions, sessionStats, recordEvents, streakFrom } from './stats.js';
 import { pauseWeeks } from './pause.js';
 import { goalProgress, goalTitle } from './goals.js';
 import { badges, earnedBadges } from './badges.js';
@@ -44,7 +44,7 @@ export function yearReview(year) {
     if (best - before > (jump ? jump[2] - jump[1] : 0)) jump = [ex, before, best];
   }
 
-  const weeks = new Set(sessions.map(t => startOfWeek(t.start)));
+  const weeks = new Set(goalSessions(store).filter(t => inYear(t.start)).map(t => startOfWeek(t.start)));
   const paused = pauseWeeks(store);
   const longest = Math.max(0, ...[...weeks].map(w => streakFrom(weeks, w, paused).weeks));
   const earned = earnedBadges();

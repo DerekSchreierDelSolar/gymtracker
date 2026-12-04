@@ -382,7 +382,7 @@ fun identityLines(store: GymStore, now: Long = nowMs()): List<Pair<String, Strin
     // Wochenziel in den letzten (bis zu) 10 abgeschlossenen Wochen seit dem ersten Training
     val first = startOfWeek(sessions.minOf { it.start })
     // Pausen-Wochen (Pause.kt) zählen nur mit, wenn das Ziel trotzdem geschafft wurde
-    val perWeek = sessions.groupingBy { startOfWeek(it.start) }.eachCount()
+    val perWeek = goalSessions(store).groupingBy { startOfWeek(it.start) }.eachCount() // ohne reine Dehn-Einheiten
     val paused = pauseWeeks(store, now)
     val weeks = generateSequence(previousWeek(startOfWeek(now))) { previousWeek(it) }.takeWhile { it >= first }
         .filter { it !in paused || (perWeek[it] ?: 0) >= store.weeklyGoal }.take(10).toList()
@@ -415,7 +415,7 @@ fun identityLines(store: GymStore, now: Long = nowMs()): List<Pair<String, Strin
     }
     // Stärkste Muskelgruppe (die meisten Sätze, ohne Cardio/Sonstige)
     recent.groupingBy { store.groupOf(it.exercise) }.eachCount()
-        .filterKeys { it != MuscleGroup.CARDIO && it != MuscleGroup.SONSTIGE }
+        .filterKeys { it != MuscleGroup.CARDIO && it != MuscleGroup.SONSTIGE && it != MuscleGroup.DEHNEN }
         .maxByOrNull { it.value }?.takeIf { it.value >= 5 }?.let { (g, _) ->
             out += "💪" to tr("Deine Stärke: ${g.label}", "Your strength: ${g.label}")
         }

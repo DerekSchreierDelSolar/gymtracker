@@ -692,7 +692,48 @@ val CATALOG = listOf(
     CatalogExercise("Anfersen", "Anfersen", MuscleGroup.CARDIO, Equipment.KOERPER, "Butt Kicks"),
     CatalogExercise("HIIT", "HIIT", MuscleGroup.CARDIO, Equipment.KOERPER, "HIIT"),
     CatalogExercise("Boxen (Sandsack)", "Boxen (Sandsack)", MuscleGroup.CARDIO, Equipment.KOERPER, "Boxing (heavy bag)"),
-    CatalogExercise("Battle Ropes", "Battle Ropes", MuscleGroup.CARDIO, Equipment.KOERPER, "Battle Ropes")
+    CatalogExercise("Battle Ropes", "Battle Ropes", MuscleGroup.CARDIO, Equipment.KOERPER, "Battle Ropes"),
+    CatalogExercise("Brustdehnung (Körpergewicht)", "Brustdehnung", MuscleGroup.DEHNEN, Equipment.KOERPER, "Chest Stretch"),
+    CatalogExercise("Brustdehnung (Körpergewicht, an der Wand)", "Brustdehnung", MuscleGroup.DEHNEN, Equipment.KOERPER, "Wall Chest Stretch"),
+    CatalogExercise("Brustdehnung (Körpergewicht, sitzend)", "Brustdehnung", MuscleGroup.DEHNEN, Equipment.KOERPER, "Seated Chest Stretch"),
+    CatalogExercise("Schulterdehnung (Körpergewicht)", "Schulterdehnung", MuscleGroup.DEHNEN, Equipment.KOERPER, "Cross-Body Shoulder Stretch"),
+    CatalogExercise("Schulterdehnung über Kopf (Körpergewicht)", "Schulterdehnung über Kopf", MuscleGroup.DEHNEN, Equipment.KOERPER, "Overhead Shoulder Stretch"),
+    CatalogExercise("Trizepsdehnung (Körpergewicht)", "Trizepsdehnung", MuscleGroup.DEHNEN, Equipment.KOERPER, "Overhead Triceps Stretch"),
+    CatalogExercise("Latdehnung (Körpergewicht)", "Latdehnung", MuscleGroup.DEHNEN, Equipment.KOERPER, "Lat Stretch"),
+    CatalogExercise("Obere Rückendehnung (Körpergewicht)", "Obere Rückendehnung", MuscleGroup.DEHNEN, Equipment.KOERPER, "Upper Back Stretch"),
+    CatalogExercise("Seitdehnung (Körpergewicht)", "Seitdehnung", MuscleGroup.DEHNEN, Equipment.KOERPER, "Standing Side Stretch"),
+    CatalogExercise("Seitdehnung (Körpergewicht, sitzend)", "Seitdehnung", MuscleGroup.DEHNEN, Equipment.KOERPER, "Seated Side Stretch"),
+    CatalogExercise("Drehsitz (Körpergewicht)", "Drehsitz", MuscleGroup.DEHNEN, Equipment.KOERPER, "Seated Spinal Twist"),
+    CatalogExercise("Bauchdehnung (Körpergewicht, Kobra)", "Bauchdehnung", MuscleGroup.DEHNEN, Equipment.KOERPER, "Cobra Stretch"),
+    CatalogExercise("Bauchdehnung (Körpergewicht, stehend)", "Bauchdehnung", MuscleGroup.DEHNEN, Equipment.KOERPER, "Standing Backbend"),
+    CatalogExercise("Nackendehnung (Körpergewicht)", "Nackendehnung", MuscleGroup.DEHNEN, Equipment.KOERPER, "Side Neck Stretch"),
+    CatalogExercise("Nackendehnung (Körpergewicht, nach hinten)", "Nackendehnung", MuscleGroup.DEHNEN, Equipment.KOERPER, "Front Neck Stretch"),
+    CatalogExercise("Nackendehnung (Körpergewicht, Kopfdrehungen)", "Nackendehnung", MuscleGroup.DEHNEN, Equipment.KOERPER, "Head Turns"),
+    CatalogExercise("Unterarmdehnung (Körpergewicht, Beuger)", "Unterarmdehnung", MuscleGroup.DEHNEN, Equipment.KOERPER, "Wrist Flexor Stretch"),
+    CatalogExercise("Unterarmdehnung (Körpergewicht, Strecker)", "Unterarmdehnung", MuscleGroup.DEHNEN, Equipment.KOERPER, "Wrist Extensor Stretch"),
+    CatalogExercise("Beinbeuger-Dehnung (Körpergewicht)", "Beinbeuger-Dehnung", MuscleGroup.DEHNEN, Equipment.KOERPER, "Lying Hamstring Stretch"),
+    CatalogExercise("Beinbeuger-Dehnung (Körpergewicht, Vorbeuge)", "Beinbeuger-Dehnung", MuscleGroup.DEHNEN, Equipment.KOERPER, "Standing Toe Touch"),
+    CatalogExercise("Beinbeuger-Dehnung (Körpergewicht, sitzend)", "Beinbeuger-Dehnung", MuscleGroup.DEHNEN, Equipment.KOERPER, "Seated Single-Leg Hamstring Stretch"),
+    CatalogExercise("Beinbeuger-Dehnung (Körpergewicht, Bein erhöht)", "Beinbeuger-Dehnung", MuscleGroup.DEHNEN, Equipment.KOERPER, "Elevated Hamstring Stretch"),
+    CatalogExercise("Grätschdehnung (Körpergewicht)", "Grätschdehnung", MuscleGroup.DEHNEN, Equipment.KOERPER, "Straddle Stretch"),
+    CatalogExercise("Adduktorendehnung (Körpergewicht)", "Adduktorendehnung", MuscleGroup.DEHNEN, Equipment.KOERPER, "Adductor Stretch"),
+    CatalogExercise("Adduktorendehnung (Körpergewicht, Schmetterling)", "Adduktorendehnung", MuscleGroup.DEHNEN, Equipment.KOERPER, "Butterfly Stretch"),
+    CatalogExercise("Quadrizepsdehnung (Körpergewicht)", "Quadrizepsdehnung", MuscleGroup.DEHNEN, Equipment.KOERPER, "Standing Quad Stretch"),
+    CatalogExercise("Quadrizepsdehnung (Körpergewicht, liegend)", "Quadrizepsdehnung", MuscleGroup.DEHNEN, Equipment.KOERPER, "Prone Quad Stretch"),
+    CatalogExercise("Hüftbeugerdehnung (Körpergewicht)", "Hüftbeugerdehnung", MuscleGroup.DEHNEN, Equipment.KOERPER, "Low Lunge Hip Flexor Stretch"),
+    CatalogExercise("Taube (Körpergewicht)", "Taube", MuscleGroup.DEHNEN, Equipment.KOERPER, "Pigeon Pose"),
+    CatalogExercise("Gesäßdehnung (Körpergewicht)", "Gesäßdehnung", MuscleGroup.DEHNEN, Equipment.KOERPER, "Seated Glute Stretch"),
+    CatalogExercise("Gesäßdehnung (Körpergewicht, stehend)", "Gesäßdehnung", MuscleGroup.DEHNEN, Equipment.KOERPER, "Standing Glute Stretch"),
+    CatalogExercise("Gesäßdehnung (Körpergewicht, liegend)", "Gesäßdehnung", MuscleGroup.DEHNEN, Equipment.KOERPER, "Lying Glute Stretch"),
+    CatalogExercise("Wadendehnung (Körpergewicht)", "Wadendehnung", MuscleGroup.DEHNEN, Equipment.KOERPER, "Wall Calf Stretch"),
+    CatalogExercise("Knie zur Brust (Körpergewicht)", "Knie zur Brust", MuscleGroup.DEHNEN, Equipment.KOERPER, "Knees to Chest"),
+    CatalogExercise("Katze-Kuh (Körpergewicht)", "Katze-Kuh", MuscleGroup.DEHNEN, Equipment.KOERPER, "Cat-Cow"),
+    CatalogExercise("Kindhaltung (Körpergewicht)", "Kindhaltung", MuscleGroup.DEHNEN, Equipment.KOERPER, "Child's Pose"),
+    CatalogExercise("Armkreisen (Körpergewicht)", "Armkreisen", MuscleGroup.DEHNEN, Equipment.KOERPER, "Arm Circles"),
+    CatalogExercise("Armkreisen (Körpergewicht, rückwärts)", "Armkreisen", MuscleGroup.DEHNEN, Equipment.KOERPER, "Backward Arm Circles"),
+    CatalogExercise("Schulter-Mobilisation (Theraband)", "Schulter-Mobilisation", MuscleGroup.DEHNEN, Equipment.BAND, "Band Shoulder Dislocates"),
+    CatalogExercise("Schulter-Mobilisation (Theraband, Pendel)", "Schulter-Mobilisation", MuscleGroup.DEHNEN, Equipment.BAND, "Band Shoulder Pendulum"),
+    CatalogExercise("Schulter-Mobilisation (Kurzhantel)", "Schulter-Mobilisation", MuscleGroup.DEHNEN, Equipment.KURZHANTEL, "Dumbbell Shoulder Warm-up")
 )
 
 fun catalogGroup(name: String): MuscleGroup? =
@@ -928,6 +969,9 @@ fun cardioMet(name: String): Double = CARDIO_MET[name] ?: 7.0
 
 /** Krafttraining mit Pausen: „Gewichtheben, kräftig“ ≈ 5 MET. */
 const val STRENGTH_MET = 5.0
+
+/** Dehnen & Mobilität: „Stretching, Hatha-Yoga“ ≈ 2,3 MET (Roadmap 53). */
+const val STRETCH_MET = 2.3
 
 /** Geschätzte Zeit pro Kraft-Satz inkl. Pause, wenn es keine echte Trainingsdauer gibt (freies Training). */
 const val MINUTES_PER_SET = 2.5

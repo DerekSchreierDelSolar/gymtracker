@@ -41,6 +41,8 @@ enum class Motion {
     KETTLEBELL_SWING, JUMP, CARRY, OLYMPIC,
     // Cardio
     RUN, WALK, BIKE, ROWER, SWIM, JUMP_ROPE, STAIRS, BOXING, BATTLE_ROPES,
+    // Dehnen & Mobilität
+    STRETCH, SIT_REACH,
     // Sonstige
     DUMBBELL
 }
@@ -58,6 +60,7 @@ fun MuscleGroup.defaultMotion(): Motion = when (this) {
     MuscleGroup.BAUCH -> Motion.CRUNCH
     MuscleGroup.GANZKOERPER -> Motion.JUMP
     MuscleGroup.CARDIO -> Motion.RUN
+    MuscleGroup.DEHNEN -> Motion.STRETCH
     MuscleGroup.SONSTIGE -> Motion.DUMBBELL
 }
 
@@ -739,7 +742,48 @@ val MOTION_OF: Map<String, Motion> = mapOf(
     "Anfersen" to Motion.RUN,
     "HIIT" to Motion.JUMP,
     "Boxen (Sandsack)" to Motion.BOXING,
-    "Battle Ropes" to Motion.BATTLE_ROPES
+    "Battle Ropes" to Motion.BATTLE_ROPES,
+    "Brustdehnung (Körpergewicht)" to Motion.STRETCH,
+    "Brustdehnung (Körpergewicht, an der Wand)" to Motion.STRETCH,
+    "Brustdehnung (Körpergewicht, sitzend)" to Motion.SIT_REACH,
+    "Schulterdehnung (Körpergewicht)" to Motion.STRETCH,
+    "Schulterdehnung über Kopf (Körpergewicht)" to Motion.STRETCH,
+    "Trizepsdehnung (Körpergewicht)" to Motion.STRETCH,
+    "Latdehnung (Körpergewicht)" to Motion.STRETCH,
+    "Obere Rückendehnung (Körpergewicht)" to Motion.STRETCH,
+    "Seitdehnung (Körpergewicht)" to Motion.STRETCH,
+    "Seitdehnung (Körpergewicht, sitzend)" to Motion.SIT_REACH,
+    "Drehsitz (Körpergewicht)" to Motion.TWIST,
+    "Bauchdehnung (Körpergewicht, Kobra)" to Motion.PLANK,
+    "Bauchdehnung (Körpergewicht, stehend)" to Motion.STRETCH,
+    "Nackendehnung (Körpergewicht)" to Motion.STRETCH,
+    "Nackendehnung (Körpergewicht, nach hinten)" to Motion.STRETCH,
+    "Nackendehnung (Körpergewicht, Kopfdrehungen)" to Motion.STRETCH,
+    "Unterarmdehnung (Körpergewicht, Beuger)" to Motion.STRETCH,
+    "Unterarmdehnung (Körpergewicht, Strecker)" to Motion.STRETCH,
+    "Beinbeuger-Dehnung (Körpergewicht)" to Motion.SIT_REACH,
+    "Beinbeuger-Dehnung (Körpergewicht, Vorbeuge)" to Motion.STRETCH,
+    "Beinbeuger-Dehnung (Körpergewicht, sitzend)" to Motion.SIT_REACH,
+    "Beinbeuger-Dehnung (Körpergewicht, Bein erhöht)" to Motion.STRETCH,
+    "Grätschdehnung (Körpergewicht)" to Motion.SIT_REACH,
+    "Adduktorendehnung (Körpergewicht)" to Motion.LUNGE,
+    "Adduktorendehnung (Körpergewicht, Schmetterling)" to Motion.SIT_REACH,
+    "Quadrizepsdehnung (Körpergewicht)" to Motion.STRETCH,
+    "Quadrizepsdehnung (Körpergewicht, liegend)" to Motion.PLANK,
+    "Hüftbeugerdehnung (Körpergewicht)" to Motion.LUNGE,
+    "Taube (Körpergewicht)" to Motion.SIT_REACH,
+    "Gesäßdehnung (Körpergewicht)" to Motion.SIT_REACH,
+    "Gesäßdehnung (Körpergewicht, stehend)" to Motion.STRETCH,
+    "Gesäßdehnung (Körpergewicht, liegend)" to Motion.SIT_REACH,
+    "Wadendehnung (Körpergewicht)" to Motion.LUNGE,
+    "Knie zur Brust (Körpergewicht)" to Motion.SIT_REACH,
+    "Katze-Kuh (Körpergewicht)" to Motion.PLANK,
+    "Kindhaltung (Körpergewicht)" to Motion.SIT_REACH,
+    "Armkreisen (Körpergewicht)" to Motion.LATERAL_RAISE,
+    "Armkreisen (Körpergewicht, rückwärts)" to Motion.LATERAL_RAISE,
+    "Schulter-Mobilisation (Theraband)" to Motion.LATERAL_RAISE,
+    "Schulter-Mobilisation (Theraband, Pendel)" to Motion.LATERAL_RAISE,
+    "Schulter-Mobilisation (Kurzhantel)" to Motion.LATERAL_RAISE
 )
 
 /** Bewegung für einen Übungsnamen (Katalog) oder die Standard-Bewegung der Gruppe. */
@@ -1238,6 +1282,21 @@ fun DrawScope.drawMotion(m: Motion, c: Color) {
         }
 
         // ---------- Sonstige ----------
+        Motion.STRETCH -> { // von vorne, Seitdehnung: ein Arm über dem Kopf, die andere Hand an der Hüfte
+            head(0.37f, 0.27f)
+            torso(0.53f, 0.60f, 0.45f, 0.36f)
+            limb(0.50f, 0.60f, 0.45f, 0.86f)
+            limb(0.56f, 0.60f, 0.61f, 0.86f)
+            limb(0.51f, 0.35f, 0.52f, 0.15f, 0.30f, 0.12f)
+            limb(0.40f, 0.39f, 0.33f, 0.58f)
+        }
+        Motion.SIT_REACH -> { // seitlich, sitzend vorgebeugt, Hände zu den Füßen
+            floor(0.80f)
+            limb(0.64f, 0.74f, 0.20f, 0.74f)
+            torso(0.64f, 0.72f, 0.42f, 0.54f)
+            head(0.34f, 0.48f)
+            limb(0.44f, 0.56f, 0.30f, 0.66f, 0.22f, 0.70f)
+        }
         Motion.DUMBBELL -> {
             line(0.06f, 0.30f, 0.50f, 0.70f, 0.50f)
             drawRoundRect(c, p(0.20f, 0.34f), Size(0.12f * u, 0.32f * u), CornerRadius(0.04f * u))

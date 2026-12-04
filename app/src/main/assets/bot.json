@@ -36,6 +36,11 @@
             "For cardio you log the duration in minutes. Cardio doesn't count towards volume, but towards calories (via a MET value per machine)."]
     },
     {
+      "keys": ["dehnuebungen", "mobilitaet", "aufwaermuebungen", "dehneinheit", "stretching", "mobility", "warm-up exercises", "etirements", "mobilite", "esercizi di allungamento", "mobilita", "estiramientos", "movilidad", "esneme hareketleri", "mobilite"],
+      "a": ["Dehn- und Aufwärmübungen findest du in der Kategorie „Dehnen & Mobilität“. Du trägst die Dauer in Sekunden ein. Reine Dehn-Einheiten zählen nicht fürs Wochenziel und die Serie, Dehnübungen auch nicht ins Volumen, in Rekorde oder die Muskel-Heatmap – die Kalorien werden aber mitgerechnet.",
+            "Stretching and warm-up exercises are in the category \"Stretching & mobility\". You log the duration in seconds. Stretching-only sessions don't count towards your weekly goal or streak, and stretches don't count towards volume, records or the muscle heatmap – but their calories are included."]
+    },
+    {
       "keys": ["training starten", "workout starten", "trainingsmodus", "starten", "start workout", "workout mode", "commencer la seance", "demarrer", "iniziare allenamento", "avviare", "empezar entrenamiento", "iniciar", "antrenmani baslat", "baslat"],
       "a": ["Auf der Startseite bei „Weiter mit“ auf ▶ tippen oder ein Workout öffnen und starten. Im Trainingsmodus wischst du von Übung zu Übung; oben siehst du die Dauer und einen Balken mit dem Fortschritt (erledigte von allen Ziel-Sätzen, grün bei 100 %), mit „Beenden“ kommt die Übersicht.",
             "Tap ▶ next to \"Continue with\" on the home screen, or open a workout and start it. In workout mode you swipe from exercise to exercise; the duration and a progress bar are at the top (completed of all target sets, green at 100%), \"Finish\" shows the summary."]

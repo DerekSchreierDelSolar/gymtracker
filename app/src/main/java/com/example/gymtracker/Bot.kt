@@ -639,7 +639,7 @@ object Bot {
             val l = levelsOf(base)
             return if (isRegion) l[key] ?: 0f else l.filterKeys { muscleOfRegion(it) == key }.values.maxOrNull() ?: 0f
         }
-        val bases = Wiki.entries.keys.filter { b -> CATALOG.any { it.base == b && !it.group.isCardio } }
+        val bases = Wiki.entries.keys.filter { b -> CATALOG.any { it.base == b && !it.group.isCardio && !it.group.isStretch } }
         // Bei einer Region zählen zuerst Übungen mit eigenen Regionswerten für diesen Muskel; Übungen, die nur
         // „ganzer Muskel“ kennen (z. B. Burpees → Brust), kommen dann unter „arbeitet mit“
         val muscle = muscleOfRegion(key)

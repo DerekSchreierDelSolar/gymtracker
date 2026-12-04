@@ -76,6 +76,8 @@ enum class MuscleGroup(private val de: String, private val en: String, val color
     BAUCH("Bauch", "Abs", Color(0xFF4DB6AC)),
     GANZKOERPER("Ganzkörper", "Full body", Color(0xFF7986CB)),
     CARDIO("Cardio", "Cardio", Color(0xFFF06292)),
+    // Dehnen & Mobilität (Roadmap 53): Zeitübungen, zählen nicht fürs Wochenziel, die Serie, das Volumen, Rekorde und die Heatmap
+    DEHNEN("Dehnen & Mobilität", "Stretching & mobility", Color(0xFFAED581)),
     SONSTIGE("Sonstige", "Other", Color(0xFF90A4AE));
 
     val label: String get() = tr(de, en)
@@ -87,6 +89,14 @@ enum class MuscleGroup(private val de: String, private val en: String, val color
  * So bleibt die JSON-Datei kompatibel und GymSet unverändert.
  */
 val MuscleGroup.isCardio: Boolean get() = this == MuscleGroup.CARDIO
+
+/** Dehnen & Mobilität (Roadmap 53). */
+val MuscleGroup.isStretch: Boolean get() = this == MuscleGroup.DEHNEN
+
+/** Katalog-Übung aus „Dehnen & Mobilität“ (eigene Übungen: store.groupOf(name).isStretch). */
+fun isStretch(name: String): Boolean = name in STRETCH_NAMES
+
+private val STRETCH_NAMES: Set<String> by lazy { CATALOG.filter { it.group == MuscleGroup.DEHNEN }.mapTo(HashSet()) { it.name } }
 
 /*
  * Zeitübungen (Plank, Wandsitzen …): Die Sekunden stehen ebenfalls im Feld `reps`,
@@ -107,7 +117,8 @@ object CustomMeta {
 }
 
 /** Wird die Übung nach Zeit (Sekunden) statt nach Wiederholungen gemessen? */
-fun isTimed(name: String): Boolean = name in TIMED_CATALOG || name in CustomMeta.timed
+/** Zeitübung (Sekunden im Feld reps); Dehnübungen sind immer Zeitübungen. */
+fun isTimed(name: String): Boolean = name in TIMED_CATALOG || name in CustomMeta.timed || isStretch(name)
 
 /** Sekunden als „45 s“ bzw. „1:30 min“. */
 fun fmtSeconds(sec: Int): String =

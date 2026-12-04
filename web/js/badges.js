@@ -3,7 +3,7 @@
 
 import { store } from './store.js';
 import { tr, fmtDate, isTimed, isCardio, isWork, dayKey, startOfWeek, addDays } from './core.js';
-import { allSessions, recordEvents, weekdayOf, streakFrom } from './stats.js';
+import { allSessions, goalSessions, recordEvents, weekdayOf, streakFrom } from './stats.js';
 import { pauseWeeks } from './pause.js';
 import { goalProgress } from './goals.js';
 import { h, dialog } from './ui.js';
@@ -53,7 +53,7 @@ function computeEarnedBadges() {
 
   // Wochen in Folge / Wochenziel
   const byWeek = new Map();
-  for (const t of sessions) { const w = startOfWeek(t.start); if (!byWeek.has(w)) byWeek.set(w, []); byWeek.get(w).push(t); }
+  for (const t of goalSessions(store).sort((a, b) => a.start - b.start)) { const w = startOfWeek(t.start); if (!byWeek.has(w)) byWeek.set(w, []); byWeek.get(w).push(t); }
   const weeks = [...byWeek.keys()].sort((a, b) => a - b);
   const weekSet = new Set(weeks);
   const paused = pauseWeeks(store); // Pause-Modus (pause.js)
@@ -97,7 +97,7 @@ function computeEarnedBadges() {
   }
 
   earn('cardio30', work.find(s => isCardio(store.groupOf(s.exercise)) && s.reps >= 30)?.time);
-  earn('hold2', work.find(s => isTimed(s.exercise) && !isCardio(store.groupOf(s.exercise)) && s.reps >= 120)?.time);
+  earn('hold2', work.find(s => isTimed(s.exercise) && !isCardio(store.groupOf(s.exercise)) && store.groupOf(s.exercise) !== 'DEHNEN' && s.reps >= 120)?.time);
 
   // 25 verschiedene Übungen
   const distinct = new Set();

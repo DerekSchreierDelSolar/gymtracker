@@ -1,6 +1,6 @@
 # Übungsbilder per KI – Prompt-Liste
 
-Ein Bild pro **Grundübung** (181 Stück) – es gilt automatisch für alle Varianten (Langhantel, Kurzhantel, einarmig …).
+Ein Bild pro **Grundübung** (238 Stück) – es gilt automatisch für alle Varianten (Langhantel, Kurzhantel, einarmig …).
 Stil = das vorhandene Bild `app/src/main/assets/exercises/bankdruecken.jpg` (Meerschweinchen-Bodybuilder, wie das App-Icon).
 Erzeugt aus `CATALOG` (Catalog.kt); kommen neue Grundübungen dazu, hier ergänzen.
 
@@ -1136,4 +1136,124 @@ Next exercise, same character and style. The guinea pig, in a shallow squat catc
 **214 · Rotationswurf** (Medicine Ball Rotational Throw) → `rotationswurf.png`
 ```
 Next exercise, same character and style. The guinea pig, standing side-on to a wall, rotating its torso to throw a medicine ball against the wall (front view).
+```
+
+**215 · Brustdehnung** (Chest Stretch) → `brustdehnung.png`
+```
+Next exercise, same character and style. The guinea pig, standing upright, hands clasped behind its back, arms lifted slightly back, chest open (side view).
+```
+
+**216 · Schulterdehnung** (Cross-Body Shoulder Stretch) → `schulterdehnung.png`
+```
+Next exercise, same character and style. The guinea pig, standing, pulling one straight arm across its chest with the other paw above the elbow (front view).
+```
+
+**217 · Schulterdehnung über Kopf** (Overhead Shoulder Stretch) → `schulterdehnung-ueber-kopf.png`
+```
+Next exercise, same character and style. The guinea pig, standing tall, both arms straight overhead with fingers interlaced and palms facing up (front view).
+```
+
+**218 · Trizepsdehnung** (Triceps Stretch) → `trizepsdehnung.png`
+```
+Next exercise, same character and style. The guinea pig, standing, one arm bent behind its head, the other paw gently pushing that elbow down (front view).
+```
+
+**219 · Latdehnung** (Lat Stretch) → `latdehnung.png`
+```
+Next exercise, same character and style. The guinea pig, holding a bar at hip height with both paws, hips pushed back, arms and back in one straight line (side view).
+```
+
+**220 · Obere Rückendehnung** (Upper Back Stretch) → `obere-rueckendehnung.png`
+```
+Next exercise, same character and style. The guinea pig, standing, arms reaching forward with paws interlaced, upper back rounded as if hugging a ball (side view).
+```
+
+**221 · Seitdehnung** (Side Stretch) → `seitdehnung.png`
+```
+Next exercise, same character and style. The guinea pig, standing, one arm reaching over its head, upper body leaning to the side, other paw on its hip (front view).
+```
+
+**222 · Drehsitz** (Seated Spinal Twist) → `drehsitz.png`
+```
+Next exercise, same character and style. The guinea pig, sitting on a mat, one knee bent across the other leg, upper body twisted toward it, elbow against the knee (front view).
+```
+
+**223 · Bauchdehnung** (Cobra Stretch) → `bauchdehnung.png`
+```
+Next exercise, same character and style. The guinea pig, lying on its belly on a mat, upper body pushed up on straight arms, hips on the floor (side view).
+```
+
+**224 · Nackendehnung** (Neck Stretch) → `nackendehnung.png`
+```
+Next exercise, same character and style. The guinea pig, sitting upright, head tilted to one side, one paw resting gently on the head (front view).
+```
+
+**225 · Unterarmdehnung** (Forearm Stretch) → `unterarmdehnung.png`
+```
+Next exercise, same character and style. The guinea pig, standing, one arm straight forward, the other paw gently pulling the fingers back (side view).
+```
+
+**226 · Beinbeuger-Dehnung** (Hamstring Stretch) → `beinbeuger-dehnung.png`
+```
+Next exercise, same character and style. The guinea pig, lying on its back on a mat, one straight leg raised, paws holding behind the thigh (side view).
+```
+
+**227 · Grätschdehnung** (Straddle Stretch) → `graetschdehnung.png`
+```
+Next exercise, same character and style. The guinea pig, sitting on a mat with straight legs spread wide, leaning forward with a flat back (front view).
+```
+
+**228 · Adduktorendehnung** (Adductor Stretch) → `adduktorendehnung.png`
+```
+Next exercise, same character and style. The guinea pig, standing in a wide stance, one knee bent and weight shifted to that side, other leg straight (front view).
+```
+
+**229 · Quadrizepsdehnung** (Quad Stretch) → `quadrizepsdehnung.png`
+```
+Next exercise, same character and style. The guinea pig, standing on one leg, holding the other foot and pulling the heel toward its bottom (side view).
+```
+
+**230 · Hüftbeugerdehnung** (Hip Flexor Stretch) → `hueftbeugerdehnung.png`
+```
+Next exercise, same character and style. The guinea pig, in a low lunge with the back knee on a mat, hips pushed forward, one arm reaching overhead (side view).
+```
+
+**231 · Taube** (Pigeon Pose) → `taube.png`
+```
+Next exercise, same character and style. The guinea pig, in pigeon pose on a mat, front shin across, back leg extended straight behind, upper body upright (side view).
+```
+
+**232 · Gesäßdehnung** (Glute Stretch) → `gesaessdehnung.png`
+```
+Next exercise, same character and style. The guinea pig, sitting on a bench, one ankle resting on the other knee, leaning forward with a flat back (side view).
+```
+
+**233 · Wadendehnung** (Calf Stretch) → `wadendehnung.png`
+```
+Next exercise, same character and style. The guinea pig, leaning with both paws against a wall, one leg stepped far back with the heel on the floor (side view).
+```
+
+**234 · Knie zur Brust** (Knees to Chest) → `knie-zur-brust.png`
+```
+Next exercise, same character and style. The guinea pig, lying on its back on a mat, hugging both knees to its chest (side view).
+```
+
+**235 · Katze-Kuh** (Cat-Cow) → `katze-kuh.png`
+```
+Next exercise, same character and style. The guinea pig, on all fours on a mat with the back rounded upward like a cat, chin tucked (side view).
+```
+
+**236 · Kindhaltung** (Child's Pose) → `kindhaltung.png`
+```
+Next exercise, same character and style. The guinea pig, kneeling on a mat, sitting back on its heels, upper body folded forward, arms stretched far ahead (side view).
+```
+
+**237 · Armkreisen** (Arm Circles) → `armkreisen.png`
+```
+Next exercise, same character and style. The guinea pig, standing, both arms straight out to the sides at shoulder height, small motion lines showing circles (front view).
+```
+
+**238 · Schulter-Mobilisation** (Shoulder Mobility) → `schulter-mobilisation.png`
+```
+Next exercise, same character and style. The guinea pig, standing, holding a resistance band with a wide grip, straight arms raised overhead (front view).
 ```

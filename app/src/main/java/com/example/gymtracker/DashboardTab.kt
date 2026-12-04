@@ -27,6 +27,7 @@ data class RecordEvent(val exercise: String, val set: GymSet)
 fun recordEvents(store: GymStore): List<RecordEvent> = store.memo("recordEvents") {
     val events = mutableListOf<RecordEvent>()
     store.sets.top().groupBy { it.exercise }.forEach { (name, list) -> // ohne Aufwärm-/Drop-Sätze
+        if (store.groupOf(name).isStretch) return@forEach // Dehnen & Mobilität: keine Rekorde (Roadmap 53)
         val byTime = store.groupOf(name).isCardio || isTimed(name)
         val metric: (GymSet) -> Double = if (byTime) { s -> s.reps.toDouble() } else { s -> s.weight }
         var best: Double? = null
@@ -80,7 +81,7 @@ fun streakFrom(weeks: Set<Long>, from: Long, paused: Set<Long> = emptySet()): St
 
 /** Aktuelle Serie (die laufende Woche zählt, wenn schon trainiert; sonst endet sie nicht sofort). */
 fun weekStreakInfo(store: GymStore): Streak {
-    val weeks = allSessions(store).map { startOfWeek(it.start) }.toSet()
+    val weeks = goalSessions(store).map { startOfWeek(it.start) }.toSet()
     var w = startOfWeek()
     if (w !in weeks) w = previousWeek(w)
     return streakFrom(weeks, w, pauseWeeks(store))
@@ -134,6 +135,8 @@ fun DashboardTab(
     val weekStart = startOfWeek()
     val weekSessions = sessions.filter { it.start >= weekStart }
     val weekStats = weekSessions.map { sessionStats(store, it) }
+    // fürs Wochenziel zählen reine Dehn-Einheiten nicht (Roadmap 53)
+    val goalWeek = goalSessions(store).count { it.start >= weekStart }
     val streakInfo = weekStreakInfo(store)
     val streak = streakInfo.weeks
     // Joker in den letzten 2 Wochen eingesetzt → in der Karte erwähnen
@@ -166,7 +169,7 @@ fun DashboardTab(
                 .clickable { editGoal = true; Hints.used(Hints.WEEK_GOAL) }
         ) {
             Row(Modifier.padding(start = 20.dp, top = 20.dp, end = 20.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                PercentRing((weekSessions.size.toFloat() / goal).coerceAtMost(1f), Modifier.size(84.dp))
+                PercentRing((goalWeek.toFloat() / goal).coerceAtMost(1f), Modifier.size(84.dp))
                 Spacer(Modifier.width(16.dp))
                 Column(Modifier.weight(1f)) {
                     Text(tr("Wochenziel", "Weekly goal"), style = MaterialTheme.typography.labelLarge,
@@ -186,8 +189,8 @@ fun DashboardTab(
                     } else {
                     Text(
                         // Ziel erreicht/übertroffen → nicht „5 von 3“, sondern „5 Trainings ✓“ (Ziel steht darunter)
-                        if (weekSessions.size >= goal) plural(weekSessions.size, tr("Training", "workout"), tr("Trainings", "workouts")) + " ✓"
-                        else tr("${weekSessions.size} von $goal Trainings", "${weekSessions.size} of $goal workouts"),
+                        if (goalWeek >= goal) plural(goalWeek, tr("Training", "workout"), tr("Trainings", "workouts")) + " ✓"
+                        else tr("$goalWeek von $goal Trainings", "$goalWeek of $goal workouts"),
                         style = MaterialTheme.typography.titleLarge
                     )
                     Text(
@@ -198,8 +201,8 @@ fun DashboardTab(
                     cycleLine(store)?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary) }
                     // „tippen zum Ändern“ nur, bis das Ziel einmal geöffnet wurde (Hints)
                     val hint = Hints.show(Hints.WEEK_GOAL)
-                    if (hint || weekSessions.size >= goal) Text(
-                        if (weekSessions.size >= goal) tr("Ziel $goal/Woche", "Goal $goal/week") + (if (hint) tr(" · tippen zum Ändern", " · tap to change") else "")
+                    if (hint || goalWeek >= goal) Text(
+                        if (goalWeek >= goal) tr("Ziel $goal/Woche", "Goal $goal/week") + (if (hint) tr(" · tippen zum Ändern", " · tap to change") else "")
                         else tr("Tippen, um das Ziel zu ändern", "Tap to change goal"),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
