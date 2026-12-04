@@ -3,7 +3,7 @@
 import { nowMs } from '../core.js';
 import { explain, explainable } from '../explain.js';
 import { rirLabel, rirChips, rirPrompt, oneRmTable } from '../effort.js';
-import { wikiFor, wikiContent } from '../wiki.js';
+import { wikiFor, wikiContent, knowledgeLink } from '../wiki.js';
 import { musclesOf, muscleEditDialog, muscleSideCard, levelsOf } from '../bodymap.js';
 import { store } from '../store.js';
 import { fmtKg, fmtVol, fmtWU, wUnit, toUnit, parseW, isLb,
@@ -180,6 +180,8 @@ export function setInput(name, onAdded = () => {}, warmupKey = null) {
   return h('div', { class: 'set-input' }, watch,
     // Welches Gewicht eintragen? (Roadmap 75, nur bis 3 Arbeitssätze)
     inputHintLine(name),
+    // Drop-Satz / Versagen gewählt → Artikel dazu (Roadmap 43)
+    st.type === 'DROP' ? knowledgeLink('dropset') : st.type === 'FAILURE' ? knowledgeLink('rir') : null,
     h('div', { class: 'row', id: idBase + '-row', onanimationend: e => e.currentTarget.classList.remove('shake') },
       // Satz-Typ: antippen = nächster Typ (N → A → D → V); bei Cardio nicht sinnvoll
       cardio ? null : setTypeButton(st.type ?? 'NORMAL', () => {

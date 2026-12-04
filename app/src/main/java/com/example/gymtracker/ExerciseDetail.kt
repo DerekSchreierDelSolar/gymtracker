@@ -135,6 +135,12 @@ fun SetInput(
 
     // Welches Gewicht eintragen? (Roadmap 75, nur bis 3 Arbeitssätze)
     InputHintLine(store, exercise)
+    // Drop-Satz / Versagen gewählt → Artikel dazu (Roadmap 43)
+    when (type) {
+        SetType.DROP -> KnowledgeLink("dropset")
+        SetType.FAILURE -> KnowledgeLink("rir")
+        else -> {}
+    }
     Row(verticalAlignment = Alignment.CenterVertically) {
         // Satz-Typ: antippen = nächster Typ (N → A → D → V); bei Cardio nicht sinnvoll
         if (!cardio) {

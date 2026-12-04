@@ -34,6 +34,7 @@ fun RirPrompt(onPick: (Int) -> Unit, onSkip: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(tr("Wie viele Wdh. wären noch gegangen?", "How many more reps could you have done?"),
                     style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+                KnowledgeLink("rir") // Was ist RIR? (Roadmap 43)
                 TextButton(onClick = onSkip) { Text("✕") }
             }
             Row(Modifier.padding(end = 8.dp)) { RirChips(null) { it?.let(onPick) } }

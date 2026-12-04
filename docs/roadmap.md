@@ -176,7 +176,7 @@ Offene Fragen vor Paket 2: 28 – Übungs-Pause nur im Workout oder auch im frei
     (Rumpf / Arme / Beine) oder nur benutzte + „Weitere…“.
 
 #### Wissen / Ernährung
-43. **Wissensartikel.** Neuer 4. Wiki-Reiter „Wissen“ (`WikiScreen` in Wiki.kt hat `tab` 0 Übungen / 1 Muskeln / 2 Supplements; Web `nav.wikiTab`)
+43. ✅ (04.12.2026, Knowledge.kt; 18 Artikel in 4 Gruppen, Reiter „Wissen“, „📚 Mehr dazu“ an RIR/Supersatz/Trainingsblock/Drop-Satz/Grundübung, Bot mit „Artikel öffnen“; **Texte vor Veröffentlichung fachlich gegenlesen lassen**) **Wissensartikel.** Neuer 4. Wiki-Reiter „Wissen“ (`WikiScreen` in Wiki.kt hat `tab` 0 Übungen / 1 Muskeln / 2 Supplements; Web `nav.wikiTab`)
     mit Artikeln aus neuer Datei `assets/knowledge.json` (Aufbau wie supplements.json: id, title/summary/text als [de, en], keys für Suche + Bot;
     gen-data erzeugt `web/js/knowledge-data.js`, Datei in `sw.js` eintragen). Themen: Stagnation, Muskelkater, Pausen zwischen Sätzen, Split-Training,
     Drop-Satz, negative Wdh., Training bei Krankheit, Atmung, Grund- vs. Isolationsübung, Warum Dehnen, Körpermaße richtig messen.

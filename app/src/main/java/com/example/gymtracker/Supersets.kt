@@ -107,11 +107,14 @@ fun SupersetHeader(size: Int, onUnlink: () -> Unit) {
 fun SupersetHint(group: List<String>, name: String) {
     val others = group.filter { it != name }.joinToString(" + ") { exName(it) }
     Surface(shape = RoundedCornerShape(12.dp), color = SUPERSET_COLOR.copy(alpha = 0.15f), modifier = Modifier.fillMaxWidth()) {
-        Text(
-            tr("🔗 Supersatz mit $others – nach dem Satz geht's direkt weiter, Pause erst nach ",
-                "🔗 Superset with $others – after the set you go straight on, rest only after ") + exName(group.last()),
-            style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                tr("🔗 Supersatz mit $others – nach dem Satz geht's direkt weiter, Pause erst nach ",
+                    "🔗 Superset with $others – after the set you go straight on, rest only after ") + exName(group.last()),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.weight(1f).padding(start = 12.dp, top = 8.dp, bottom = 8.dp)
+            )
+            KnowledgeLink("superset", Modifier.padding(end = 4.dp)) // Roadmap 43
+        }
     }
 }

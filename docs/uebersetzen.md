@@ -86,4 +86,4 @@ ein JSON-Objekt `{ "<de exakt wie in der Eingabe>": "<Übersetzung>", … }` mit
 | Meerschweinchen | cochon d'Inde | porcellino d'India | cobaya | kobay |
 
 ## Fachlich gegenlesen
-- Sicherheitshinweise (`warning` in `assets/wiki/*.json`, Roadmap 44) und Supplement-Texte sind nicht fachlich geprüft – vor einer Veröffentlichung von Fachleuten (Trainer/Physio/Arzt) gegenlesen lassen, in allen Sprachen.
+- Sicherheitshinweise (`warning` in `assets/wiki/*.json`, Roadmap 44), Wissensartikel (`assets/knowledge.json`, Roadmap 43) und Supplement-Texte sind nicht fachlich geprüft – vor einer Veröffentlichung von Fachleuten (Trainer/Physio/Arzt) gegenlesen lassen, in allen Sprachen.

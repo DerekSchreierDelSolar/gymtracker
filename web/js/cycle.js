@@ -5,6 +5,7 @@ import { nowMs } from './core.js';
 import { store } from './store.js';
 import { roundPlate, tr, startOfWeek } from './core.js';
 import { h, chip } from './ui.js';
+import { knowledgeLink } from './wiki.js';
 
 /** Woche im Block 1..weeks+1 (letzte = Deload); null = kein Block / Start in der Zukunft. */
 export function cycleWeek(c = store.cycle, now = nowMs()) {
@@ -45,5 +46,6 @@ export function cycleSettings() {
       h('button', { class: 'step', disabled: c.weeks <= 2, onclick: () => store.changeCycle({ ...c, weeks: c.weeks - 1 }) }, '−'),
       h('span', { class: 'step-value wide' }, tr(`${c.weeks} Wochen Aufbau + 1 Deload`, `${c.weeks} weeks build + 1 deload`)),
       h('button', { class: 'step', disabled: c.weeks >= 8, onclick: () => store.changeCycle({ ...c, weeks: c.weeks + 1 }) }, '+')),
-      h('small', { class: 'accent' }, cycleLine())] : null);
+      h('small', { class: 'accent' }, cycleLine())] : null,
+    knowledgeLink('deload')); // Was bringt ein Deload? (Roadmap 43)
 }

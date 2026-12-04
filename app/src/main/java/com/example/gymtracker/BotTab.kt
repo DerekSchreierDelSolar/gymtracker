@@ -99,6 +99,11 @@ fun BotTab(modifier: Modifier, recent: String? = null, store: GymStore? = null, 
                             }
                         }
                     }
+                    m.article?.let { id ->
+                        var open by remember { mutableStateOf(false) }
+                        Button(onClick = { open = true }) { Text(tr("📚 Artikel öffnen", "📚 Open article")) }
+                        if (open) KnowledgeSheet(id) { open = false }
+                    }
                     m.workoutId?.let { id ->
                         Button(onClick = { onOpenWorkout(id) }) {
                             AppIcon(Ico.LIST, Modifier.size(18.dp))

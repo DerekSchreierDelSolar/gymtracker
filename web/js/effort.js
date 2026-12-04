@@ -2,6 +2,7 @@
 
 import { fmtKg, roundPlate, tr, fmtW } from './core.js';
 import { h, chip } from './ui.js';
+import { knowledgeLink } from './wiki.js';
 
 /** „RIR 2“ bzw. „RIR 4+“ */
 export const rirLabel = rir => 'RIR ' + (rir >= 4 ? '4+' : String(rir));
@@ -16,6 +17,7 @@ export function rirChips(selected, onPick) {
 export function rirPrompt(onPick, onSkip) {
   return h('div', { class: 'card rir-prompt' },
     h('div', { class: 'row' }, h('b', { class: 'grow' }, tr('Wie viele Wdh. wären noch gegangen?', 'How many more reps could you have done?')),
+      knowledgeLink('rir'), // Was ist RIR? (Roadmap 43)
       h('button', { class: 'btn text', onclick: onSkip, 'aria-label': tr('Überspringen', 'Skip') }, '✕')),
     rirChips(null, n => { if (n != null) onPick(n); }));
 }

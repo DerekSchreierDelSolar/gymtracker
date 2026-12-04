@@ -4,6 +4,7 @@
 import { store } from './store.js';
 import { tr, exName, isWork } from './core.js';
 import { h } from './ui.js';
+import { knowledgeLink } from './wiki.js';
 
 /** Gruppen (mind. 2 Übungen) in Listenreihenfolge. */
 export function supersetGroups(w) {
@@ -71,7 +72,8 @@ export function supersetHead(size) {
 /** Hinweis auf der Trainingsseite (wie SupersetHint). */
 export function supersetHint(group, name) {
   const others = group.filter(e => e !== name).map(exName).join(' + ');
-  return h('div', { class: 'superset-hint' },
-    tr(`🔗 Supersatz mit ${others} – nach dem Satz geht's direkt weiter, Pause erst nach `,
-      `🔗 Superset with ${others} – after the set you go straight on, rest only after `) + exName(group.at(-1)));
+  return h('div', { class: 'superset-hint row' },
+    h('span', { class: 'grow' }, tr(`🔗 Supersatz mit ${others} – nach dem Satz geht's direkt weiter, Pause erst nach `,
+      `🔗 Superset with ${others} – after the set you go straight on, rest only after `) + exName(group.at(-1))),
+    knowledgeLink('superset')); // Roadmap 43
 }

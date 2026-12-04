@@ -213,6 +213,20 @@ writeFileSync(join(root, 'web/js/supplement-data.js'),
   `export const SUPPLEMENTS = ${JSON.stringify(supplements)};\n`);
 console.log(`supplement-data.js: ${Object.keys(supplements).length} Supplements`);
 
+// ----- Wissensartikel (Roadmap 43): app/src/main/assets/knowledge.json → web/js/knowledge-data.js -----
+const knowledge = JSON.parse(readFileSync(join(root, 'app/src/main/assets/knowledge.json'), 'utf8'));
+for (const [id, a] of Object.entries(knowledge)) {
+  if (!['progress', 'technique', 'planning', 'body'].includes(a.group)) throw new Error('knowledge.json: unbekannte group bei ' + id);
+  for (const k of ['title', 'summary']) if (!isPair(a[k])) throw new Error(`knowledge.json: ${k} = [de, en] fehlt bei ${id}`);
+  for (const k of ['text', 'steps']) if (!(Array.isArray(a[k]) && a[k].length && a[k].every(isPair))) throw new Error(`knowledge.json: ${k} bei ${id}`);
+  if (a.app && !isPair(a.app)) throw new Error('knowledge.json: app bei ' + id);
+  if (!Array.isArray(a.keys) || !a.keys.length) throw new Error('knowledge.json: keys fehlen bei ' + id);
+}
+writeFileSync(join(root, 'web/js/knowledge-data.js'),
+  `// AUTOMATISCH ERZEUGT von web/tools/gen-data.mjs aus app/src/main/assets/knowledge.json – nicht von Hand ändern!\n` +
+  `export const KNOWLEDGE = ${JSON.stringify(knowledge)};\n`);
+console.log(`knowledge-data.js: ${Object.keys(knowledge).length} Artikel`);
+
 // ----- Fragen-Bot: app/src/main/assets/bot.json → web/js/bot-data.js -----
 const bot = JSON.parse(readFileSync(join(root, 'app/src/main/assets/bot.json'), 'utf8'));
 for (const k of Object.keys(bot.targets)) if (!regionKeys.has(k) && !muscles[k]) throw new Error('bot.json: unbekannte Region/Muskel ' + k);

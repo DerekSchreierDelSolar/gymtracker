@@ -20,7 +20,9 @@ data class BotMessage(
     /** Schritt des Workout-Assistenten unter der Blase (null = keiner) */
     val widget: BotWidget? = null,
     /** Angelegtes Workout → Knopf „Workout öffnen“ */
-    val workoutId: Long? = null
+    val workoutId: Long? = null,
+    /** Wissensartikel → Knopf „Artikel öffnen“ (Roadmap 43) */
+    val article: String? = null
 )
 
 enum class BotWidget { MUSCLES, EQUIPMENT }
@@ -142,6 +144,15 @@ object Bot {
     private val supplementPhrases: Map<String, List<List<String>>> by lazy {
         SupplementWiki.entries.associate { s -> s.id to s.keys.map(::tokens).filter { it.isNotEmpty() } }
     }
+
+    /** Artikel-ID → Wortfolgen (Suchbegriffe aus knowledge.json) */
+    private val knowledgePhrases: Map<String, List<List<String>>> by lazy {
+        Knowledge.entries.associate { a -> a.id to a.keys.map(::tokens).filter { it.isNotEmpty() } }
+    }
+
+    private fun findArticle(words: List<String>): Pair<String, List<String>>? =
+        knowledgePhrases.flatMap { (id, ps) -> ps.filter { has(words, it, strict = true) }.map { id to it } }
+            .maxWithOrNull(compareBy({ it.second.size }, { it.second.sumOf { w -> w.length } }))
 
     private fun findSupplement(words: List<String>): Pair<String, List<String>>? =
         supplementPhrases.flatMap { (id, ps) -> ps.filter { has(words, it, strict = true) }.map { id to it } }
@@ -345,8 +356,9 @@ object Bot {
         val words = tokens(question)
         val ex = findExercise(words)
         val target = findTarget(words)
-        val faqHit = faq.map { f -> f to f.keys.filter { has(words, it) }.sumOf { it.size } }.maxByOrNull { it.second }
-            ?.takeIf { it.second > 0 }?.first
+        val faqBest = faq.map { f -> f to f.keys.filter { has(words, it) }.sumOf { it.size } }.maxByOrNull { it.second }
+        val faqHit = faqBest?.takeIf { it.second > 0 }?.first
+        val faqScore = faqBest?.second ?: 0
         val asksHow = hasAny(words, howWords) || hasAny(words, tipWords) || hasAny(words, muscleWords)
         // Frage zum Muskel selbst („Was macht der Latissimus?“, „Wie dehne ich die Waden?“) → Muskel-Wiki
         val anatomy = anatomyWords.filterValues { hasAny(words, it) }.keys
@@ -354,8 +366,11 @@ object Bot {
         // Persönliche Fragen zu den eigenen Daten (Puls, Health-Connect-Status) vor allem anderen
         personalAnswer(words)?.let { return it }
         val supp = findSupplement(words)
+        // Wissensartikel („Was ist ein Deload?“, „Muskelkater“) – vor App-FAQ und Übungen, wenn die Wortfolge mindestens so lang ist
+        val art = findArticle(words)
         return when {
             supp != null && (ex == null || supp.second.size >= ex.second.size) -> supplementAnswer(supp.first)
+            art != null && (ex == null || art.second.size >= ex.second.size) && (art.second.size >= faqScore || words.none { it in APP_VERBS }) -> knowledgeAnswer(art.first)
             target != null && anatomy.isNotEmpty() && !hasAny(words, exerciseWords) && muscleOfRegion(target.first) in MuscleWiki.entries &&
                 (ex == null || ex.second.all { w -> target.second.any { close(it, w) } }) ->
                 muscleAnswer(muscleOfRegion(target.first), anatomy)
@@ -504,6 +519,16 @@ object Bot {
                 "\nYou can allow missing ones in Settings via \"Allow missing\"."))
         }
         return BotMessage(false, text)
+    }
+
+    /** Bedien-Wörter: „Wie trage ich einen Drop-Satz ein?“ → App-Anleitung (FAQ) statt Wissensartikel */
+    private val APP_VERBS = setOf("eintragen", "trage", "einstellen", "stelle", "bilde", "bilden", "anlegen", "lege", "erstellen", "erstelle", "aendern", "aendere", "loeschen", "finde", "app", "log", "enter", "create", "setup", "change")
+
+    /** Kurzfassung eines Wissensartikels + Knopf „Artikel öffnen“ (Roadmap 43) */
+    private fun knowledgeAnswer(id: String): BotMessage {
+        val a = Knowledge.byId(id) ?: return BotMessage(false, "")
+        val text = "${a.emoji} ${a.title.text}\n\n${a.summary.text}\n" + a.steps.joinToString("") { "\n✓ " + it.text }
+        return BotMessage(false, text, article = id)
     }
 
     /** Wortanfänge für „Grund-/Isolationsübung“ in allen Sprachen (ohne Umlaute/Akzente) */

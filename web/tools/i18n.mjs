@@ -212,7 +212,7 @@ for (const m of quotesKt.matchAll(/^\s*("(?:[^"\\]|\\.)*")\s+to\s+("(?:[^"\\]|\\
   for (let i = 0; i + 1 < lists.length; i += 2) lists[i].forEach((d, k) => add(d, lists[i + 1][k], 'Plan.kt'));
 }
 for (const f of readdirSync(ktDir)) if (f.endsWith('.kt')) scanCode(f, readFileSync(join(ktDir, f), 'utf8'), 'kt');
-const GENERATED = new Set(['data.js', 'wiki-data.js', 'body-data.js', 'muscle-data.js', 'supplement-data.js', 'bot-data.js', 'image-data.js']);
+const GENERATED = new Set(['data.js', 'wiki-data.js', 'body-data.js', 'muscle-data.js', 'supplement-data.js', 'knowledge-data.js', 'bot-data.js', 'image-data.js']);
 for (const dir of ['web/js', 'web/js/screens']) {
   for (const f of readdirSync(join(root, dir))) {
     if (!f.endsWith('.js') || GENERATED.has(f)) continue;
@@ -242,6 +242,7 @@ function pairsIn(v, src, key = '') {
 for (const f of readdirSync(join(assets, 'wiki'))) pairsIn(JSON.parse(readFileSync(join(assets, 'wiki', f), 'utf8')), `wiki/${f}`);
 pairsIn(JSON.parse(readFileSync(join(assets, 'muscles.json'), 'utf8')), 'muscles.json');
 pairsIn(JSON.parse(readFileSync(join(assets, 'supplements.json'), 'utf8')), 'supplements.json');
+pairsIn(JSON.parse(readFileSync(join(assets, 'knowledge.json'), 'utf8')), 'knowledge.json');
 const bot = JSON.parse(readFileSync(join(assets, 'bot.json'), 'utf8'));
 for (const q of bot.faq) add(q.a[0], q.a[1], 'bot.json');
 

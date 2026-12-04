@@ -426,6 +426,11 @@
       "keys": ["grunduebung", "grunduebungen", "isolationsuebung", "isolationsuebungen", "mehrgelenkig", "compound", "isolation exercise", "compound exercise", "polyarticulaire", "exercice d isolation", "multiarticolare", "esercizio di isolamento", "ejercicio compuesto", "ejercicio de aislamiento", "bilesik egzersiz", "izolasyon egzersizi"],
       "a": ["🏗 Grundübungen bewegen mehrere Gelenke und trainieren mehrere große Muskeln zugleich (z. B. Kniebeuge, Bankdrücken, Kreuzheben, Klimmzüge, Rudern). 🎯 Isolationsübungen bewegen ein Gelenk und zielen auf einen Muskel (z. B. Bizepscurls, Seitheben, Beinstrecken, Butterfly).\nFaustregel: Grundübungen zuerst, Isolationsübungen danach. Das Etikett steht bei jeder Übung unter „Info“ (antippen = Erklärung), im Workout unter „Überblick“ siehst du die Mischung. Frag mich auch direkt, z. B. „Ist Hip Thrust eine Grundübung?“.",
             "🏗 Compound exercises move several joints and train several large muscles at once (e.g. squat, bench press, deadlift, pull-ups, rows). 🎯 Isolation exercises move one joint and target one muscle (e.g. biceps curls, lateral raises, leg extensions, pec deck).\nRule of thumb: compound first, isolation afterwards. The label is shown under \"Info\" for each exercise (tap = explanation), and a workout's \"Overview\" tab shows the mix. You can also ask me directly, e.g. \"Is the hip thrust a compound exercise?\"."]
+    },
+    {
+      "keys": ["wissen", "wissensartikel", "artikel", "lexikon", "trainingswissen", "learn tab", "articles", "article", "articoli", "articulos", "makale"],
+      "a": ["📚 Im Wiki (Buch-Symbol oben auf der Startseite) gibt es den Reiter „Wissen“: kurze Artikel zu Fortschritt, Techniken, Planung und Körper – z. B. Deload, Drop-Satz, Muskelkater oder Pausen zwischen Sätzen. Du kannst mich auch direkt fragen, etwa „Was ist ein Deload?“. An einigen Stellen der App führt „📚 Mehr dazu“ zum passenden Artikel.",
+            "📚 The wiki (book icon at the top of the home screen) has a \"Learn\" tab: short articles on progress, techniques, planning and your body – e.g. deload, drop sets, muscle soreness or rest between sets. You can also ask me directly, e.g. \"What is a deload?\". In some places in the app, \"📚 Learn more\" takes you to the matching article."]
     }
   ],
   "targets": {

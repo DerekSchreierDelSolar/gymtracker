@@ -250,9 +250,10 @@ private fun WikiLine(bullet: String, text: String, bulletColor: androidx.compose
 fun WikiScreen(onBack: () -> Unit, onAsk: () -> Unit) {
     var query by remember { mutableStateOf("") }
     var open by remember { mutableStateOf<String?>(null) }
-    var tab by rememberSaveable { mutableIntStateOf(0) } // 0 Übungen, 1 Muskeln, 2 Supplements
+    var tab by rememberSaveable { mutableIntStateOf(0) } // 0 Übungen, 1 Muskeln, 2 Supplements, 3 Wissen
     var openMuscle by remember { mutableStateOf<String?>(null) }
     var openSupplement by remember { mutableStateOf<String?>(null) }
+    var openArticle by remember { mutableStateOf<String?>(null) }
     // Grundübungen in Katalog-Reihenfolge, gruppiert
     val bases = CATALOG.distinctBy { it.base }.filter { Wiki.entries.containsKey(it.base) }
     val q = query.trim()
@@ -276,7 +277,7 @@ fun WikiScreen(onBack: () -> Unit, onAsk: () -> Unit) {
         ) {
             item {
                 Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(tr("Übungen", "Exercises"), tr("Muskeln", "Muscles"), "Supplements").forEachIndexed { i, label ->
+                    listOf(tr("Übungen", "Exercises"), tr("Muskeln", "Muscles"), "Supplements", tr("Wissen", "Learn")).forEachIndexed { i, label ->
                         SegmentChip(label, tab == i, { tab = i; query = "" }, Modifier.weight(1f))
                     }
                 }
@@ -285,7 +286,7 @@ fun WikiScreen(onBack: () -> Unit, onAsk: () -> Unit) {
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
-                    placeholder = { Text(when (tab) { 1 -> tr("Muskel suchen", "Search muscle"); 2 -> tr("Supplement suchen", "Search supplement"); else -> tr("Übung suchen", "Search exercise") }) },
+                    placeholder = { Text(when (tab) { 1 -> tr("Muskel suchen", "Search muscle"); 2 -> tr("Supplement suchen", "Search supplement"); 3 -> tr("Artikel suchen", "Search articles"); else -> tr("Übung suchen", "Search exercise") }) },
                     leadingIcon = { AppIcon(Ico.SEARCH) },
                     trailingIcon = { if (query.isNotEmpty()) IconAction(Ico.CLOSE, onClick = { query = "" }) },
                     singleLine = true,
@@ -298,6 +299,10 @@ fun WikiScreen(onBack: () -> Unit, onAsk: () -> Unit) {
             }
             if (tab == 2) {
                 supplementWikiItems(query) { openSupplement = it }
+                return@LazyColumn
+            }
+            if (tab == 3) {
+                knowledgeWikiItems(query) { openArticle = it }
                 return@LazyColumn
             }
             if (visible.isEmpty()) item {
@@ -337,4 +342,5 @@ fun WikiScreen(onBack: () -> Unit, onAsk: () -> Unit) {
     open?.let { WikiSheet(it, onDismiss = { open = null }) }
     openMuscle?.let { MuscleSheet(it, onDismiss = { openMuscle = null }) }
     openSupplement?.let { SupplementSheet(it, onDismiss = { openSupplement = null }) }
+    openArticle?.let { KnowledgeSheet(it, onDismiss = { openArticle = null }) }
 }

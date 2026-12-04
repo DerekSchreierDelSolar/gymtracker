@@ -3,6 +3,7 @@
 import { WIKI } from './wiki-data.js';
 import { MUSCLE_INFO } from './muscle-data.js';
 import { SUPPLEMENTS } from './supplement-data.js';
+import { KNOWLEDGE } from './knowledge-data.js';
 import { MUSCLES } from './body-data.js';
 import { CATALOG } from './data.js';
 import { tr, exName, sortByName, isGerman, isCardio, GROUP_KEYS, equipmentLabel } from './core.js';
@@ -248,6 +249,53 @@ function supplementList(query) {
   ];
 }
 
+// ---------- Wissensartikel (Roadmap 43, wie Knowledge.kt), Inhalte: knowledge-data.js aus assets/knowledge.json ----------
+export const KNOWLEDGE_GROUPS = ['progress', 'technique', 'planning', 'body'];
+export const knowledgeGroupLabel = g => ({ progress: tr('📈 Fortschritt', '📈 Progress'), technique: tr('🏋 Techniken', '🏋 Techniques'),
+  planning: tr('🗓 Planung', '🗓 Planning') })[g] ?? tr('❤️ Körper', '❤️ Body');
+
+export const openKnowledge = id => { if (KNOWLEDGE[id]) openDialog(() => knowledgeSheet(id)); };
+
+function knowledgeSheet(id) {
+  const a = KNOWLEDGE[id];
+  return h('div', { class: 'dialog-backdrop sheet-backdrop', onclick: e => { if (e.target === e.currentTarget) closeDialog(); } },
+    h('div', { class: 'sheet', role: 'dialog' },
+      h('div', { class: 'sheet-handle', onclick: closeDialog }),
+      h('div', { class: 'sheet-body' },
+        h('div', null, h('h2', null, `${a.emoji} ${t(a.title)}`), h('p', { class: 'accent' }, knowledgeGroupLabel(a.group))),
+        h('div', { class: 'card knowledge-short' }, h('small', null, tr('Kurz gesagt', 'In short')), h('p', null, t(a.summary))),
+        a.text.map(p => h('p', null, t(p))),
+        h('h3', null, tr('So setzt du es um', 'How to apply it')),
+        h('ul', { class: 'wiki-list checks' }, a.steps.map(p => h('li', null, t(p)))),
+        a.app ? [h('h3', null, tr('In der App', 'In the app')), h('p', null, '📱 ' + t(a.app))] : null,
+        muted(tr('Allgemeine Informationen, keine Beratung. Bei Schmerzen oder gesundheitlichen Problemen ärztlich abklären.',
+          'General information, not advice. With pain or health problems, see a doctor.'), 'small wiki-disclaimer'))));
+}
+
+/** Kleiner Knopf „📚 Mehr dazu“ an Stellen in der App (wie KnowledgeLink) */
+export const knowledgeLink = id => KNOWLEDGE[id] ? h('button', { type: 'button', class: 'knowledge-link',
+  onclick: e => { e.stopPropagation(); openKnowledge(id); } }, tr('📚 Mehr dazu', '📚 Learn more')) : null;
+
+/** Reiter „Wissen“: nach Gruppen, in Datei-Reihenfolge */
+function knowledgeList(query) {
+  const q = norm(query);
+  const all = Object.entries(KNOWLEDGE).filter(([, a]) => !q ||
+    [...a.title, t(a.title), t(a.summary)].some(x => norm(x).includes(q)) || a.keys.some(k => norm(k).includes(q)));
+  return [
+    all.length ? null : muted(tr('Kein Artikel gefunden.', 'No article found.')),
+    KNOWLEDGE_GROUPS.map(g => {
+      const list = all.filter(([, a]) => a.group === g);
+      return list.length ? [
+        h('div', { class: 'evidence-header' }, knowledgeGroupLabel(g)),
+        list.map(([id, a]) => h('button', { class: 'cat-row', onclick: () => openKnowledge(id) },
+          h('span', { class: 'knowledge-emoji' }, a.emoji),
+          h('div', { class: 'grow' }, h('span', null, t(a.title)), h('small', { class: 'muted' }, t(a.summary))),
+          h('span', { class: 'muted' }, icon('chevron')))),
+      ] : null;
+    }),
+  ];
+}
+
 /** Wiki-Übersicht: Reiter Übungen (alle Grundübungen nach Muskelgruppe) / Muskeln / Supplements, mit Suche. */
 export function wikiScreen() {
   const tab = nav.wikiTab;
@@ -267,17 +315,17 @@ export function wikiScreen() {
     actions: [iconBtn('chat', () => update({ bot: true }), { label: tr('Fragen', 'Ask') })], // Frage an den Bot
     content: h('div', { class: 'pad' },
       h('div', { class: 'segments wiki-tabs' },
-        [tr('Übungen', 'Exercises'), tr('Muskeln', 'Muscles'), 'Supplements'].map((label, i) =>
+        [tr('Übungen', 'Exercises'), tr('Muskeln', 'Muscles'), 'Supplements', tr('Wissen', 'Learn')].map((label, i) =>
           chip(label, tab === i, () => update({ wikiTab: i, wikiQuery: '' })))),
       h('label', { class: 'search wiki-search' }, icon('search', 20),
         h('input', {
           id: 'wiki-search', type: 'search', value: nav.wikiQuery,
-          placeholder: [tr('Übung suchen', 'Search exercise'), tr('Muskel suchen', 'Search muscle'), tr('Supplement suchen', 'Search supplement')][tab],
+          placeholder: [tr('Übung suchen', 'Search exercise'), tr('Muskel suchen', 'Search muscle'), tr('Supplement suchen', 'Search supplement'), tr('Artikel suchen', 'Search articles')][tab],
           autocomplete: 'off', enterkeyhint: 'search',
           oninput: e => update({ wikiQuery: e.target.value }),
           onkeydown: e => { if (e.key === 'Enter') e.target.blur(); },
         })),
-      tab === 2 ? supplementList(nav.wikiQuery) : muscles ? muscleList(nav.wikiQuery) : [
+      tab === 3 ? knowledgeList(nav.wikiQuery) : tab === 2 ? supplementList(nav.wikiQuery) : muscles ? muscleList(nav.wikiQuery) : [
         byGroup.length ? null : muted(tr('Keine Übung gefunden.', 'No exercise found.')),
         byGroup.map(([g, list]) => [groupHeader(g), list.map(c =>
           h('button', { class: 'cat-row', onclick: () => openWiki(c.base) },

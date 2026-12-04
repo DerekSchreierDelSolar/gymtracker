@@ -70,5 +70,6 @@ fun CycleSettings(store: GymStore) {
             }
             cycleLine(store)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
         }
+        KnowledgeLink("deload") // Was bringt ein Deload? (Roadmap 43)
     }
 }

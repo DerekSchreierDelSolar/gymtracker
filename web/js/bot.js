@@ -9,10 +9,11 @@ import { store } from './store.js';
 import { sessionStats, maxHeartRate, heartZoneMinutes, heartZoneNames } from './stats.js';
 import { h, icon, chip } from './ui.js';
 import { rerender, go, update } from './nav.js';
-import { baseName, openWiki, mainExercisesFor, evidenceLabel } from './wiki.js';
+import { baseName, openWiki, mainExercisesFor, evidenceLabel, openKnowledge } from './wiki.js';
 import { MUSCLE_INFO } from './muscle-data.js';
 import { explain } from './explain.js';
 import { SUPPLEMENTS } from './supplement-data.js';
+import { KNOWLEDGE } from './knowledge-data.js';
 import { screen, bottomNav } from './layout.js';
 import { levelsOf, levelLabels, levelTitle, regionLabel, muscleLabel, muscleOfRegion, levelColor, tappableFigure } from './bodymap.js';
 import { MUSCLES } from './body-data.js';
@@ -59,6 +60,7 @@ const W = Object.fromEntries(['exerciseWords', 'muscleWords', 'howWords', 'tipWo
 /** Fragen zum Muskel selbst (Muskel-Wiki): Abschnitt → Wortfolgen (anatomy, function, problems, stretch, general) */
 /** Supplement-ID → Wortfolgen (Suchbegriffe aus supplements.json) – wie Bot.supplementPhrases */
 const SUPP_PHRASES = Object.entries(SUPPLEMENTS).map(([id, s]) => [id, s.keys.map(tokens).filter(p => p.length)]);
+const KNOWLEDGE_PHRASES = Object.entries(KNOWLEDGE).map(([id, a]) => [id, a.keys.map(tokens).filter(p => p.length)]);
 const ANATOMY = Object.entries(BOT.anatomyWords ?? {}).map(([k, list]) => [k, list.map(tokens)]);
 
 // ---------- Übungen und Muskeln erkennen ----------
@@ -206,6 +208,9 @@ export function answer(question) {
   // Supplement genannt („Wie viel Kreatin?“) – außer eine Übung passt mit einer längeren Wortfolge (wie Bot.kt)
   const supp = best(SUPP_PHRASES, words, true);
   if (supp && (!ex || supp.phrase.length >= ex.phrase.length)) return supplementAnswer(supp.key);
+  // Wissensartikel („Was ist ein Deload?“, „Muskelkater“) – vor App-FAQ und Übungen, wenn die Wortfolge mindestens so lang ist (wie Bot.kt)
+  const art = best(KNOWLEDGE_PHRASES, words, true);
+  if (art && (!ex || art.phrase.length >= ex.phrase.length) && (art.phrase.length >= faqScore || !words.some(w => APP_VERBS.has(w)))) return knowledgeAnswer(art.key);
   if (target && anatomy.size && !hasAny(words, W.exerciseWords) && MUSCLE_INFO[muscleOfRegion(target.key)] &&
     (!ex || ex.phrase.every(w => target.phrase.some(p => close(p, w))))) return muscleAnswer(muscleOfRegion(target.key), anatomy);
   // „Übungen für Beinbeuger“: Muskel gemeint, obwohl es auch eine Übung „Beinbeuger“ gibt
@@ -225,6 +230,16 @@ export function answer(question) {
       "Sorry, I don't know about that. I know the exercises from the wiki and the app's features – try for example:"),
     suggestions: suggestions(),
   };
+}
+
+/** Bedien-Wörter: „Wie trage ich einen Drop-Satz ein?“ → App-Anleitung (FAQ) statt Wissensartikel (wie Bot.kt) */
+const APP_VERBS = new Set(['eintragen', 'trage', 'einstellen', 'stelle', 'bilde', 'bilden', 'anlegen', 'lege', 'erstellen', 'erstelle', 'aendern', 'aendere', 'loeschen', 'finde', 'app', 'log', 'enter', 'create', 'setup', 'change']);
+
+/** Kurzfassung eines Wissensartikels + Knopf „Artikel öffnen“ (Roadmap 43, wie knowledgeAnswer in Bot.kt) */
+function knowledgeAnswer(id) {
+  const a = KNOWLEDGE[id];
+  const text = `${a.emoji} ${t(a.title)}\n\n${t(a.summary)}\n` + a.steps.map(s => `\n✓ ${t(s)}`).join('');
+  return { bot: true, text, article: id };
 }
 
 /** Wortanfänge für „Grund-/Isolationsübung“ in allen Sprachen (ohne Umlaute/Akzente) */
@@ -495,6 +510,7 @@ export function botTab(recent = null) {
         h('div', { class: 'chips wrap' }, bases.map(b => h('button', { class: 'chip', onclick: () => openWiki(b) }, baseName(b)))),
       ])),
     m.widget ? wizardStep(m, i === history.length - 1, wizardStore) : null,
+    m.article ? h('div', null, h('button', { class: 'btn', onclick: () => openKnowledge(m.article) }, tr('📚 Artikel öffnen', '📚 Open article'))) : null,
     m.workoutId != null ? h('div', null, h('button', { class: 'btn', onclick: () => go({ bot: false, workoutId: m.workoutId }) }, icon('list', 18), tr('Workout öffnen', 'Open workout'))) : null,
   ]));
 }

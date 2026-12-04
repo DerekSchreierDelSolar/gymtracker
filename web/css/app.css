@@ -936,3 +936,8 @@ button.card:active, .card[onclick]:active { filter: brightness(.97); }
 .safety-box { background: color-mix(in srgb, var(--error) 14%, transparent); border: 1px solid color-mix(in srgb, var(--error) 40%, transparent); padding: 12px; margin-top: 8px; }
 .safety-box p { margin: 4px 0 0; }
 .safety-line { background: none; border: 0; padding: 4px 0; color: var(--error); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.knowledge-short { padding: 10px 12px; background: color-mix(in srgb, var(--primary) 12%, transparent); }
+.knowledge-short p { margin: 2px 0 0; }
+.knowledge-emoji { font-size: 24px; width: 36px; text-align: center; }
+.wiki-list.checks li::marker { content: '✓  '; color: var(--primary); }
+.knowledge-link { background: none; border: 0; padding: 4px; color: var(--primary); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }

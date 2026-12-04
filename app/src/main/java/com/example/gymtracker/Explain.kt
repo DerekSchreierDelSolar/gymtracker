@@ -5,6 +5,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 
 // ---------- Jede Kennzahl erklärbar (Roadmap 84) ----------
 // Kennzahl antippen = kleiner Dialog mit 1–2 Sätzen: was die Zahl bedeutet und wie sie berechnet wird.
@@ -12,7 +16,7 @@ import androidx.compose.runtime.LaunchedEffect
 // Die Kreise im Training sind ausgenommen (Antippen ändert dort die Pause). Web: explain.js (gleiche Texte).
 
 /** Titel + Erklärung einer Kennzahl */
-data class Explanation(val title: String, val text: String)
+data class Explanation(val title: String, val text: String, /** Wissensartikel (Roadmap 43) → Knopf „Mehr dazu“ */ val more: String? = null)
 
 /** Zeitraum, auf den sich eine Kennzahl bezieht – hängt einen passenden Satz an */
 enum class ExplainScope { SESSION, WEEK, REVIEW_WEEK, REVIEW_MONTH }
@@ -93,10 +97,10 @@ object Explain {
 
     fun compound(compound: Boolean) = if (compound) Explanation(tr("Grundübung", "Compound exercise"),
         tr("Bewegt mehrere Gelenke und trainiert mehrere große Muskeln zugleich – bringt am meisten für die Zeit und steht meist am Anfang des Trainings.",
-            "Moves several joints and trains several large muscles at once – gives the most for your time and usually comes first in a workout."))
+            "Moves several joints and trains several large muscles at once – gives the most for your time and usually comes first in a workout."), "compound")
     else Explanation(tr("Isolationsübung", "Isolation exercise"),
         tr("Bewegt ein Gelenk und zielt auf einen Muskel – ergänzt die Grundübungen gezielt, meist gegen Ende des Trainings.",
-            "Moves one joint and targets one muscle – adds focused work on top of compound exercises, usually towards the end of a workout."))
+            "Moves one joint and targets one muscle – adds focused work on top of compound exercises, usually towards the end of a workout."), "compound")
 
     fun oneRm() = Explanation(tr("Geschätztes 1RM", "Estimated 1RM"),
         tr("Gewicht, das du rechnerisch genau einmal schaffen würdest – geschätzt aus deinem besten Satz (Epley-Formel: Gewicht × (1 + Wdh. ÷ 30)).",
@@ -107,10 +111,15 @@ object Explain {
 @Composable
 fun ExplainDialog(e: Explanation, onDismiss: () -> Unit) {
     LaunchedEffect(Unit) { Hints.used(Hints.STATS) }
+    var more by remember { mutableStateOf(false) }
+    if (more && e.more != null) { KnowledgeSheet(e.more, onDismiss = onDismiss); return }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(e.title) },
         text = { Text(e.text) },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("OK") } }
+        confirmButton = { TextButton(onClick = onDismiss) { Text("OK") } },
+        dismissButton = if (e.more != null && Knowledge.byId(e.more) != null) {
+            { TextButton(onClick = { more = true }) { Text(tr("📚 Mehr dazu", "📚 Learn more")) } }
+        } else null
     )
 }
