@@ -954,3 +954,6 @@ button.card:active, .card[onclick]:active { filter: brightness(.97); }
 /* Δ zur vorherigen Messung + BMI/FFMI (Roadmap 93/94) */
 .measure-deltas { display: flex; flex-direction: column; }
 .body-index { align-items: center; margin-top: 4px; }
+
+/* Weitere Maße (Roadmap 42) */
+.measure-group { margin: 12px 0 6px; font-size: .9rem; color: var(--primary); }

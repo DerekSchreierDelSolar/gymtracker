@@ -461,6 +461,11 @@
       "keys": ["erinnerung koerpermasse", "masse erinnern", "messen erinnern", "erinnerung messen", "measurement reminder", "remind measure", "rappel mesures", "promemoria misure", "recordatorio medidas", "olcu hatirlatma"],
       "a": ["📏 Unter Einstellungen → Training → Erinnerungen kannst du „Körpermaße messen“ einschalten: Ist deine letzte Messung (Taille, Arm, Körperfett …) so viele Wochen her wie eingestellt (Standard 4, 1–12), kommt eine Benachrichtigung – zur selben Uhrzeit wie die Trainings-Erinnerung, höchstens einmal pro Zeitraum und nicht im Pause-Modus. Sie startet erst nach deiner ersten Messung (Tab „Körper“). Nur in der Android-App.",
             "📏 Under Settings → Training → Reminders you can turn on \"Body measurements\": once your last measurement (waist, arm, body fat …) is as many weeks old as set (default 4, 1–12), you get a notification – at the same time as the workout reminder, at most once per period and not in pause mode. It only starts after your first measurement (\"Body\" tab). Android app only."]
+    },
+    {
+      "keys": ["weitere masse", "nacken messen", "wade messen", "unterarm messen", "handgelenk messen", "links rechts messen", "beide arme", "more measurements", "calf measurement", "neck measurement", "tour de cou", "mollet", "polpaccio", "pantorrilla", "baldir olcusu"],
+      "a": ["📏 Im Tab „Körper“ stehen bei den Körpermaßen immer Taille, Brust, Arm, Hüfte, Oberschenkel und Körperfett. Über „＋ Weitere“ kommst du an Nacken, Schultern, Unterarm, Handgelenk und Wade sowie links/rechts getrennt für Arm, Unterarm, Oberschenkel und Wade. Was du einmal gemessen hast, bleibt danach als Chip sichtbar. „Arm“ und „Oberschenkel“ ohne Seite bleiben, wie sie sind – für alle, die immer dieselbe Seite messen.",
+            "📏 In the \"Body\" tab, body measurements always show waist, chest, arm, hips, thigh and body fat. \"＋ More\" gives you neck, shoulders, forearm, wrist and calf, plus left/right separately for arm, forearm, thigh and calf. Anything you have measured once stays visible as a chip. \"Arm\" and \"Thigh\" without a side stay as they are – for anyone who always measures the same side."]
     }
   ],
   "targets": {

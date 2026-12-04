@@ -16,13 +16,27 @@ const KEY = 'gym_data';
 /** Pausenlänge: höchstens 10 min, Schritte 15 s (wie MAX_REST_SECONDS/REST_STEP in Model.kt) */
 export const MAX_REST_SECONDS = 600;
 export const REST_STEP = 15;
+// [Einheit, min, max, de, en, Gruppe (0 Rumpf / 1 Arme / 2 Beine), immer sichtbar] – wie MeasureType in Measures.kt (Roadmap 15 + 42)
 export const MEASURE_TYPES = {
-  WAIST: ['cm', 40, 250, 'Taille', 'Waist'],
-  CHEST: ['cm', 40, 250, 'Brust', 'Chest'],
-  ARM: ['cm', 10, 80, 'Arm', 'Arm'],
-  HIP: ['cm', 40, 250, 'Hüfte', 'Hips'],
-  THIGH: ['cm', 20, 120, 'Oberschenkel', 'Thigh'],
-  BODYFAT: ['%', 2, 70, 'Körperfett', 'Body fat'],
+  WAIST: ['cm', 40, 250, 'Taille', 'Waist', 0, true],
+  CHEST: ['cm', 40, 250, 'Brust', 'Chest', 0, true],
+  ARM: ['cm', 10, 80, 'Arm', 'Arm', 1, true],
+  HIP: ['cm', 40, 250, 'Hüfte', 'Hips', 0, true],
+  THIGH: ['cm', 20, 120, 'Oberschenkel', 'Thigh', 2, true],
+  BODYFAT: ['%', 2, 70, 'Körperfett', 'Body fat', 0, true],
+  NECK: ['cm', 20, 70, 'Nacken', 'Neck', 0, false],
+  SHOULDERS: ['cm', 60, 200, 'Schultern', 'Shoulders', 0, false],
+  ARM_L: ['cm', 10, 80, 'Arm links', 'Arm (left)', 1, false],
+  ARM_R: ['cm', 10, 80, 'Arm rechts', 'Arm (right)', 1, false],
+  FOREARM: ['cm', 10, 60, 'Unterarm', 'Forearm', 1, false],
+  FOREARM_L: ['cm', 10, 60, 'Unterarm links', 'Forearm (left)', 1, false],
+  FOREARM_R: ['cm', 10, 60, 'Unterarm rechts', 'Forearm (right)', 1, false],
+  WRIST: ['cm', 10, 30, 'Handgelenk', 'Wrist', 1, false],
+  THIGH_L: ['cm', 20, 120, 'Oberschenkel links', 'Thigh (left)', 2, false],
+  THIGH_R: ['cm', 20, 120, 'Oberschenkel rechts', 'Thigh (right)', 2, false],
+  CALF: ['cm', 15, 80, 'Wade', 'Calf', 2, false],
+  CALF_L: ['cm', 15, 80, 'Wade links', 'Calf (left)', 2, false],
+  CALF_R: ['cm', 15, 80, 'Wade rechts', 'Calf (right)', 2, false],
 };
 /** Zieltypen wie GoalType in Goals.kt; STRENGTH/ENDURANCE gehören zu einer Übung. */
 export const GOAL_TYPES = ['STRENGTH', 'ENDURANCE', 'BODYWEIGHT', 'CARDIO_WEEK', 'REGULAR'];

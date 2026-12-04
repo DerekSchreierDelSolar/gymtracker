@@ -15,14 +15,42 @@ const hint = t => ({
     "At navel height, in the morning before eating, relaxed after breathing out – don't pull your belly in"),
   CHEST: () => tr('Über die Brustwarzen, Arme hängen locker, entspannt ausgeatmet', 'Across the nipples, arms hanging loosely, relaxed after breathing out'),
   ARM: () => tr('Dickste Stelle des Oberarms, angespannt (Arm gebeugt) – immer derselbe Arm', 'Thickest part of the upper arm, flexed (arm bent) – always the same arm'),
+  ARM_L: () => tr('Dickste Stelle des Oberarms, angespannt (Arm gebeugt)', 'Thickest part of the upper arm, flexed (arm bent)'),
+  NECK: () => tr('Knapp unter dem Kehlkopf, Kopf gerade, Schultern locker', 'Just below the larynx, head straight, shoulders relaxed'),
+  SHOULDERS: () => tr('Um die breiteste Stelle der Schultern, Arme hängen locker, entspannt ausgeatmet',
+    'Around the widest part of the shoulders, arms hanging loosely, relaxed after breathing out'),
+  FOREARM: () => tr('Dickste Stelle unterhalb des Ellbogens, Arm gestreckt, Hand locker – immer derselbe Arm',
+    'Thickest part below the elbow, arm straight, hand relaxed – always the same arm'),
+  FOREARM_L: () => tr('Dickste Stelle unterhalb des Ellbogens, Arm gestreckt, Hand locker', 'Thickest part below the elbow, arm straight, hand relaxed'),
+  WRIST: () => tr('Direkt oberhalb des Handgelenkknochens (zum Ellbogen hin)', 'Just above the wrist bone (towards the elbow)'),
+  THIGH_L: () => tr('Dickste Stelle, im Stehen, Bein entspannt', 'Thickest part, standing, leg relaxed'),
+  CALF: () => tr('Dickste Stelle, im Stehen, Gewicht auf beiden Beinen – immer dasselbe Bein', 'Thickest part, standing, weight on both legs – always the same leg'),
+  CALF_L: () => tr('Dickste Stelle, im Stehen, Gewicht auf beiden Beinen', 'Thickest part, standing, weight on both legs'),
   HIP: () => tr('Breiteste Stelle des Gesäßes, Füße zusammen', 'Widest part of the buttocks, feet together'),
   THIGH: () => tr('Dickste Stelle, im Stehen, Bein entspannt – immer dasselbe Bein', 'Thickest part, standing, leg relaxed – always the same leg'),
   BODYFAT: () => tr('Immer gleiche Methode (Waage, Zange) und Tageszeit – Waagen schwanken mit dem Wasserhaushalt',
     'Always the same method (scale, calipers) and time of day – scales vary with your hydration'),
-})[t]() + (unit(t) === 'cm' ? tr('. Maßband waagerecht, anliegend, nicht einschnüren.', '. Tape level and snug, not tight.') : '.');
+})[t.endsWith('_R') ? t.slice(0, -1) + 'L' : t]() + (unit(t) === 'cm' ? tr('. Maßband waagerecht, anliegend, nicht einschnüren.', '. Tape level and snug, not tight.') : '.');
 const valid = (t, v) => v != null && v >= MEASURE_TYPES[t][1] && v <= MEASURE_TYPES[t][2];
 
 const ui = { type: 'WAIST', input: '' };
+
+/** Sichtbare Chips: Standard-Maße + alle schon gemessenen + das gewählte (Roadmap 42, wie visibleMeasureTypes) */
+export function visibleMeasureTypes(selected) {
+  const used = new Set(store.measures.map(m => m.type));
+  return Object.keys(MEASURE_TYPES).filter(k => MEASURE_TYPES[k][6] || used.has(k) || k === selected);
+}
+
+/** „＋ Weitere“: übrige Maße nach Rumpf/Arme/Beine */
+function moreDialog(visible) {
+  const rest = Object.keys(MEASURE_TYPES).filter(k => !visible.includes(k));
+  const groups = [tr('Rumpf', 'Torso'), tr('Arme', 'Arms'), tr('Beine', 'Legs')];
+  openDialog(() => dialog(tr('Weitere Maße', 'More measurements'),
+    groups.map((g, i) => (keys => (keys.length ? [h('h4', { class: 'measure-group' }, g),
+      h('div', { class: 'chips wrap' }, keys.map(k => chip(label(k), false, () => { closeDialog(); ui.type = k; ui.input = ''; rerender(); })))] : null))(
+      rest.filter(k => MEASURE_TYPES[k][5] === i))),
+    [{ label: tr('Abbrechen', 'Cancel'), onClick: closeDialog }], closeDialog));
+}
 
 function editDialog(m) {
   const st = { text: fmtW(m.value), day: isoDay(m.time) };
@@ -75,7 +103,9 @@ export function measuresCard() {
   }
   return h('div', { class: 'card pad-m measures-card' },
     h('h3', null, tr('📏 Körpermaße', '📏 Body measurements')),
-    h('div', { class: 'chips scroll-chips' }, Object.keys(MEASURE_TYPES).map(k => chip(label(k), k === t, () => { ui.type = k; ui.input = ''; rerender(); }))),
+    // umbrechend statt scrollend, damit „＋ Weitere“ sichtbar bleibt
+    (visible => h('div', { class: 'chips wrap' }, visible.map(k => chip(label(k), k === t, () => { ui.type = k; ui.input = ''; rerender(); })),
+      visible.length < Object.keys(MEASURE_TYPES).length ? chip(tr('＋ Weitere', '＋ More'), false, () => moreDialog(visible)) : null))(visibleMeasureTypes(t)),
     h('div', { class: 'row' },
       textField({ id: 'measure-in', label: `${label(t)} (${unit(t)})` + (last ? tr(' · zuletzt ', ' · last ') + fmtW(last.value) : ''), value: ui.input, inputmode: 'decimal',
         oninput: v => { ui.input = v; }, onenter: add }),

@@ -169,7 +169,7 @@ Offene Fragen vor Paket 2: 28 – Übungs-Pause nur im Workout oder auch im frei
     Technische Grundlage: 70. Wochenziel-Karte nicht ausblendbar? → Offen.
 
 #### Körper
-42. **Weitere Maße** in `MeasureType` (Measures.kt, je mit Plausibilitätsbereich; Web `MEASURE_TYPES` in store.js): Nacken, Schultern, Unterarm,
+42. ✅ (04.12.2026; 1a: Arm/Oberschenkel ohne Seite bleiben, links/rechts zusätzlich; 2a: Standard-6 + schon gemessene als Chips (umbrechend), Rest über „＋ Weitere“ nach Rumpf/Arme/Beine; zusätzlich Unterarm/Wade ohne Seite) **Weitere Maße** in `MeasureType` (Measures.kt, je mit Plausibilitätsbereich; Web `MEASURE_TYPES` in store.js): Nacken, Schultern, Unterarm,
     Wade, Handgelenk. **Links/rechts:** eigene Typen (`ARM_L`/`ARM_R` …) statt Feld – einfacher, alte `ARM`-Werte bleiben gültig.
     Offen: bisheriges `ARM`/`THIGH` behalten oder per Migration als „rechts“ deuten. Chips in `MeasuresCard` werden dann viele → gruppieren
     (Rumpf / Arme / Beine) oder nur benutzte + „Weitere…“.
