@@ -846,5 +846,126 @@
       ["Nicht über die Waagerechte hinaus ins Hohlkreuz schwingen.", "Don't swing past horizontal into an arch."],
       ["Entlastet die Wirbelsäule – gut bei Rückenproblemen (vorher ärztlich abklären).", "Easy on the spine – good for back issues (check with a doctor first)."]
     ]
+  },
+  "Jefferson Squat": {
+    "compound": true,
+    "muscles": ["Gesäß, Oberschenkel vorne, Adduktoren", "Glutes, quads, adductors"],
+    "primary": ["glutes"],
+    "secondary": ["quads", "adductors"],
+    "regions": { "glutes.max": 1, "quads.outer": 0.6, "quads.middle": 0.3, "quads.inner": 0.6, "hamstrings.outer": 0.3, "hamstrings.inner": 0.3 },
+    "how": [
+      ["Über der Langhantel breit stehen, die Stange liegt längs zwischen den Beinen.", "Straddle the barbell with a wide stance, the bar running lengthwise between your legs."],
+      ["In die Hocke gehen und die Stange mit einer Hand vor und einer hinter dem Körper greifen.", "Squat down and grab the bar with one hand in front of and one behind your body."],
+      ["Mit geradem Rücken aufrichten, bis du aufrecht stehst.", "Stand up with a straight back until you're upright."],
+      ["Kontrolliert wieder absenken, nach der Hälfte der Sätze Stand und Griff wechseln.", "Lower under control; switch stance and grip halfway through your sets."]
+    ],
+    "tips": [
+      ["Hüfte und Schultern bleiben gerade nach vorn ausgerichtet – nicht verdrehen.", "Keep hips and shoulders square – don't twist."],
+      ["Mit leichtem Gewicht beginnen, die Bewegung ist ungewohnt.", "Start light – the movement feels unusual."]
+    ]
+  },
+  "Overhead Squat": {
+    "compound": true,
+    "warning": ["Die Stange ist über dem Kopf – nur mit Gewicht üben, das du sicher halten kannst. Geht es nicht mehr, die Stange nach hinten fallen lassen und nach vorn wegtreten.", "The bar is overhead – only use a weight you can control safely. If you lose it, let the bar fall behind you and step forward."],
+    "muscles": ["Gesäß, Oberschenkel vorne, Beinbeuger", "Glutes, quads, hamstrings"],
+    "primary": ["glutes"],
+    "secondary": ["quads", "hamstrings"],
+    "regions": { "glutes.max": 1, "hamstrings.outer": 0.6, "hamstrings.inner": 0.3, "adductors": 0.3 },
+    "how": [
+      ["Langhantel mit sehr breitem Griff über dem Kopf halten, Arme gestreckt.", "Hold the barbell overhead with a very wide grip, arms straight."],
+      ["Schulterbreit stehen, Bauch fest.", "Stand shoulder-width apart, abs braced."],
+      ["In die Kniebeuge gehen, die Stange bleibt über der Fußmitte.", "Squat down, keeping the bar over the middle of your feet."],
+      ["Wieder aufrichten, die Arme bleiben gestreckt.", "Stand back up, arms staying straight."]
+    ],
+    "tips": [
+      ["Braucht viel Beweglichkeit in Schultern und Hüfte – erst mit einem Besenstiel üben.", "Needs a lot of shoulder and hip mobility – practise with a broomstick first."],
+      ["Die Stange aktiv nach oben und leicht auseinanderdrücken.", "Actively push the bar up and slightly apart."],
+      ["Nur so tief, wie der Rücken gerade bleibt.", "Only go as deep as your back stays straight."]
+    ]
+  },
+  "Sissy Squat": {
+    "compound": false,
+    "warning": ["Belastet die Knie stark – mit wenig Tiefe beginnen und bei Knieschmerzen weglassen.", "Puts a lot of stress on the knees – start with a shallow range and skip it if your knees hurt."],
+    "muscles": ["Oberschenkel vorne, Gesäß", "Quads, glutes"],
+    "primary": ["quads"],
+    "secondary": ["glutes"],
+    "regions": { "glutes.max": 0.6, "hamstrings.outer": 0.3, "hamstrings.inner": 0.3, "adductors": 0.3 },
+    "how": [
+      ["Aufrecht stehen, Füße hüftbreit, Fersen leicht angehoben (an der Maschine die Unterschenkel einhaken).", "Stand tall, feet hip-width, heels slightly raised (on the machine, hook your lower legs in)."],
+      ["Die Knie nach vorn schieben und den Oberkörper dabei nach hinten lehnen – Hüfte bleibt gestreckt.", "Push your knees forward while leaning your upper body back – your hips stay extended."],
+      ["So weit absenken, wie es kontrolliert geht.", "Lower as far as you can with control."],
+      ["Mit Kraft aus den Oberschenkeln zurück nach oben.", "Drive back up using your thighs."]
+    ],
+    "tips": [
+      ["Knie, Hüfte und Schultern bilden eine Linie.", "Knees, hips and shoulders form a straight line."],
+      ["Zum Lernen mit einer Hand festhalten.", "Hold on with one hand while learning."]
+    ],
+    "variants": {
+      "Langhantel": ["Die Hantelscheibe oder Stange vor der Brust halten – erst ohne Gewicht üben.", "Hold the plate or bar against your chest – practise without weight first."]
+    }
+  },
+  "Belt Squat": {
+    "compound": true,
+    "muscles": ["Gesäß, Oberschenkel vorne, Adduktoren", "Glutes, quads, adductors"],
+    "primary": ["glutes", "quads"],
+    "secondary": ["adductors"],
+    "regions": { "abs.upper": 0.3, "abs.lower": 0.3, "glutes.med": 0.3, "glutes.max": 1, "quads.outer": 1, "quads.middle": 0.6, "quads.inner": 1, "hamstrings.outer": 0.3, "hamstrings.inner": 0.3, "calves.outer": 0.3, "calves.inner": 0.3 },
+    "how": [
+      ["Den Gürtel um die Hüfte legen und an der Maschine einhaken.", "Put the belt around your hips and hook it to the machine."],
+      ["Schulterbreit auf der Plattform stehen, Hände an den Griffen.", "Stand shoulder-width on the platform, hands on the handles."],
+      ["In die Hocke gehen, bis die Oberschenkel etwa waagerecht sind.", "Squat down until your thighs are about parallel."],
+      ["Aus den Beinen wieder aufrichten.", "Stand back up using your legs."]
+    ],
+    "tips": [
+      ["Das Gewicht hängt an der Hüfte – die Wirbelsäule wird kaum belastet.", "The load hangs from your hips – your spine is barely loaded."],
+      ["Gut bei Rückenproblemen oder als Ergänzung zur Kniebeuge.", "Good for back problems or as an addition to squats."]
+    ]
+  },
+  "Pendulum Squat": {
+    "compound": true,
+    "muscles": ["Gesäß, Oberschenkel vorne, Adduktoren", "Glutes, quads, adductors"],
+    "primary": ["glutes", "quads"],
+    "secondary": ["adductors"],
+    "regions": { "abs.upper": 0.3, "abs.lower": 0.3, "glutes.max": 1, "quads.outer": 1, "quads.middle": 0.6, "quads.inner": 1, "hamstrings.outer": 0.3, "hamstrings.inner": 0.3, "calves.outer": 0.3, "calves.inner": 0.3 },
+    "how": [
+      ["Mit Rücken und Schultern an die Polster lehnen, Füße auf die Plattform.", "Lean your back and shoulders against the pads, feet on the platform."],
+      ["Sicherung lösen und in einem Bogen tief in die Hocke gehen.", "Release the safety and squat down deep along the arc."],
+      ["Aus den Beinen zurück nach oben drücken.", "Push back up through your legs."]
+    ],
+    "tips": [
+      ["Die Bogenbewegung erlaubt sehr tiefe Kniebeugen mit wenig Druck auf den Rücken.", "The arc lets you squat very deep with little pressure on your back."],
+      ["Fersen bleiben auf der Plattform.", "Keep your heels on the platform."]
+    ]
+  },
+  "Froschsprünge": {
+    "compound": true,
+    "muscles": ["Gesäß, Oberschenkel vorne, Adduktoren", "Glutes, quads, adductors"],
+    "primary": ["glutes"],
+    "secondary": ["quads", "adductors"],
+    "regions": { "glutes.max": 1, "hamstrings.outer": 0.3, "hamstrings.inner": 0.3, "calves.outer": 0.3, "calves.inner": 0.3 },
+    "how": [
+      ["Breit in die tiefe Hocke gehen, die Hände berühren den Boden.", "Squat down deep with a wide stance, hands touching the floor."],
+      ["Kräftig nach vorn oben abspringen, Arme schwingen mit.", "Jump powerfully up and forward, swinging your arms."],
+      ["Weich landen und direkt wieder in die Hocke gehen.", "Land softly and go straight back into the squat."]
+    ],
+    "tips": [
+      ["Leise landen – über die Fußballen abrollen.", "Land quietly – roll through the balls of your feet."],
+      ["Lieber weniger Sprünge in guter Haltung als viele schlampige.", "Fewer jumps with good form beat many sloppy ones."]
+    ]
+  },
+  "Kniende Kniebeuge": {
+    "compound": false,
+    "muscles": ["Gesäß", "Glutes"],
+    "primary": ["glutes"],
+    "regions": { "glutes.max": 1, "adductors": 0.3 },
+    "how": [
+      ["Auf eine weiche Unterlage knien, Knie hüftbreit, Oberkörper aufrecht.", "Kneel on a soft mat, knees hip-width, upper body upright."],
+      ["Das Gesäß nach hinten Richtung Fersen absenken.", "Lower your hips back toward your heels."],
+      ["Die Hüfte kräftig nach vorn schieben, bis du wieder aufrecht kniest, Gesäß fest anspannen.", "Drive your hips forward until you're kneeling upright again, squeezing your glutes."]
+    ],
+    "tips": [
+      ["Der Rücken bleibt gerade – die Bewegung kommt aus der Hüfte.", "Keep your back straight – the movement comes from your hips."],
+      ["Mehr Widerstand: Langhantel auf den Schultern oder Band um die Hüfte.", "More resistance: a barbell on your shoulders or a band around your hips."]
+    ]
   }
 }

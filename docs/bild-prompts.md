@@ -1017,3 +1017,38 @@ Next exercise, same character and style. The guinea pig, standing upright, dumbb
 ```
 Next exercise, same character and style. The guinea pig, standing upright, one paw held in front of its chest squeezing a spring hand gripper closed, determined face (front view).
 ```
+
+**191 · Jefferson Squat** (Jefferson Squat) → `jefferson-squat.png`
+```
+Next exercise, same character and style. The guinea pig, standing with a wide stance straddling a barbell that runs between its legs, one paw gripping the bar in front of its body and one behind, back straight (front view).
+```
+
+**192 · Overhead Squat** (Overhead Squat) → `overhead-squat.png`
+```
+Next exercise, same character and style. The guinea pig, in a deep squat, holding a barbell overhead with a very wide grip and straight arms, chest up (front view).
+```
+
+**193 · Sissy Squat** (Sissy Squat) → `sissy-squat.png`
+```
+Next exercise, same character and style. The guinea pig, on its toes with knees pushed far forward and upper body leaning back in a straight line from knees to shoulders, one paw lightly holding a post (side view).
+```
+
+**194 · Belt Squat** (Belt Squat) → `belt-squat.png`
+```
+Next exercise, same character and style. The guinea pig, standing on a raised platform in a squat, a belt around its hips attached by a chain to weight plates hanging below, paws on handles (side view).
+```
+
+**195 · Pendulum Squat** (Pendulum Squat) → `pendulum-squat.png`
+```
+Next exercise, same character and style. The guinea pig, in a deep squat on a pendulum squat machine, back and shoulders against padded rests that swing in an arc, feet on an angled platform (side view).
+```
+
+**196 · Froschsprünge** (Frog Jumps) → `froschspruenge.png`
+```
+Next exercise, same character and style. The guinea pig, mid-air leaping forward out of a deep wide squat, arms swinging forward, knees bent like a frog (side view).
+```
+
+**197 · Kniende Kniebeuge** (Kneeling Squat) → `kniende-kniebeuge.png`
+```
+Next exercise, same character and style. The guinea pig, kneeling upright on a mat, hips pushed forward and glutes squeezed, paws on hips (side view).
+```
