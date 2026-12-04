@@ -181,7 +181,7 @@ Offene Fragen vor Paket 2: 28 – Übungs-Pause nur im Workout oder auch im frei
     gen-data erzeugt `web/js/knowledge-data.js`, Datei in `sw.js` eintragen). Themen: Stagnation, Muskelkater, Pausen zwischen Sätzen, Split-Training,
     Drop-Satz, negative Wdh., Training bei Krankheit, Atmung, Grund- vs. Isolationsübung, Warum Dehnen, Körpermaße richtig messen.
     Texte **selbst schreiben**; Bot findet sie über `keys` (wie `findSupplement` → `supplementAnswer`).
-44. **Sicherheitshinweise pro Übung**: optionales Feld `warning` [de, en] je Grundübung in `assets/wiki/*.json` (gen-data prüft Feld), Anzeige als
+44. ✅ (04.12.2026, Safety.kt; 34 Übungen, Kasten im Wiki/Info, Zeile im Training bis 3 Arbeitssätze, Bot; **Texte vor Veröffentlichung fachlich gegenlesen lassen**) **Sicherheitshinweise pro Übung**: optionales Feld `warning` [de, en] je Grundübung in `assets/wiki/*.json` (gen-data prüft Feld), Anzeige als
     eigener Block „⚠ Achtung“ im Wiki-Blatt (`WikiSheet`) und Übungs-Info, getrennt von `tips`. Zuerst für Übungen mit Wirbelsäulenbelastung
     (Kniebeuge, Kreuzheben, Good Morning, Rudern vorgebeugt …). Inhalte fachlich gegenlesen lassen.
 45. **Katalog-Filter „Zuhause / Studio / Draußen“ und „ohne Geräte“** in `FilterBar` (Filter.kt, Web filter.js). Ableitung aus `Equipment`

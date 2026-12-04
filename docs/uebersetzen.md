@@ -84,3 +84,6 @@ ein JSON-Objekt `{ "<de exakt wie in der Eingabe>": "<Übersetzung>", … }` mit
 | einarmig / einbeinig | unilatéral (un bras) / (une jambe) | a un braccio / a una gamba | a una mano / a una pierna | tek kol / tek bacak |
 | Brust, Rücken, Beine, Gluteus, Schultern, Bizeps, Trizeps, Unterarm, Bauch, Ganzkörper, Cardio, Sonstige | Pectoraux, Dos, Jambes, Fessiers, Épaules, Biceps, Triceps, Avant-bras, Abdos, Corps entier, Cardio, Autres | Petto, Schiena, Gambe, Glutei, Spalle, Bicipiti, Tricipiti, Avambracci, Addome, Total body, Cardio, Altro | Pecho, Espalda, Piernas, Glúteos, Hombros, Bíceps, Tríceps, Antebrazo, Abdomen, Cuerpo completo, Cardio, Otros | Göğüs, Sırt, Bacak, Kalça, Omuz, Biseps, Triseps, Ön kol, Karın, Tüm vücut, Kardiyo, Diğer |
 | Meerschweinchen | cochon d'Inde | porcellino d'India | cobaya | kobay |
+
+## Fachlich gegenlesen
+- Sicherheitshinweise (`warning` in `assets/wiki/*.json`, Roadmap 44) und Supplement-Texte sind nicht fachlich geprüft – vor einer Veröffentlichung von Fachleuten (Trainer/Physio/Arzt) gegenlesen lassen, in allen Sprachen.

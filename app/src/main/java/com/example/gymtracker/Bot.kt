@@ -534,6 +534,8 @@ object Bot {
         // Grund- oder Isolationsübung (Roadmap 95) – beantwortet auch „Ist Kreuzheben eine Grundübung?“
         e.compound?.let { sb.append("\n").append(if (it) tr("🏗 Grundübung", "🏗 Compound exercise") else tr("🎯 Isolationsübung", "🎯 Isolation exercise")) }
         if (muscles.isNotEmpty()) sb.append("\n\n").append(muscles)
+        // Sicherheitshinweis (Roadmap 44) – auch bei reinen Muskel-/Tipp-Fragen
+        e.warning?.let { sb.append("\n\n").append(tr("⚠ Sicherheit: ", "⚠ Safety: ")).append(it.text) }
         if (!onlyMuscles && !onlyTips && e.how.isNotEmpty()) {
             sb.append("\n\n").append(tr("Ausführung:", "How to:"))
             e.how.forEachIndexed { i, t -> sb.append("\n${i + 1}. ").append(t.text) }

@@ -1,6 +1,7 @@
 {
   "Kniebeugen": {
     "compound": true,
+    "warning": ["Schwer nur im Rack mit Sicherungsablagen knapp unter der tiefsten Position – so kannst du die Stange bei einem Fehlversuch sicher ablegen.", "Go heavy only in a rack with safety bars just below your lowest position – so you can set the bar down safely if you fail a rep."],
     "muscles": ["Oberschenkel vorne, Gesäß, Adduktoren, Rumpf", "Quads, glutes, adductors, core"],
     "primary": ["quads", "glutes"],
     "secondary": ["adductors", "hamstrings", "lowerback", "abs"],
@@ -41,6 +42,7 @@
   },
   "Frontkniebeugen": {
     "compound": true,
+    "warning": ["Im Rack mit Sicherungsablagen trainieren. Kippt die Stange nach vorn, nicht festhalten, sondern nach vorn wegfallen lassen und zurücktreten.", "Train in a rack with safety bars. If the bar tips forward, don't fight it – let it drop forward and step back."],
     "muscles": ["Oberschenkel vorne, Gesäß, oberer Rücken, Rumpf", "Quads, glutes, upper back, core"],
     "primary": ["quads"],
     "secondary": ["glutes", "abs", "traps"],
@@ -57,6 +59,7 @@
   },
   "Hackenschmidt-Kniebeugen": {
     "compound": true,
+    "warning": ["Sicherungshebel kennen, bevor es schwer wird, und Knie oben nicht ganz durchstrecken. Rücken bleibt flach am Polster.", "Know how the safety catches work before going heavy, and don't fully lock your knees at the top. Keep your back flat on the pad."],
     "muscles": ["Oberschenkel vorne, Gesäß", "Quads, glutes"],
     "primary": ["quads"],
     "secondary": ["glutes"],
@@ -73,6 +76,7 @@
   },
   "Beinpresse": {
     "compound": true,
+    "warning": ["Knie oben nicht ganz durchstrecken, Becken bleibt am Polster – hebt es unten ab, ist die Bewegung zu tief. Vor dem Lösen der Sperre prüfen, dass du das Gewicht halten kannst.", "Don't fully lock your knees at the top and keep your pelvis on the pad – if it lifts at the bottom, you're going too deep. Before releasing the catch, make sure you can hold the weight."],
     "muscles": ["Oberschenkel vorne, Gesäß, Adduktoren", "Quads, glutes, adductors"],
     "primary": ["quads"],
     "secondary": ["glutes", "adductors"],
@@ -90,6 +94,7 @@
   },
   "Rumänisches Kreuzheben": {
     "compound": true,
+    "warning": ["Nur so tief absenken, wie der Rücken gerade bleibt – meist bis kurz unters Knie. Bei Rückenproblemen vorher ärztlich abklären.", "Only lower as far as your back stays straight – usually just below the knee. With back problems, check with a doctor first."],
     "muscles": ["Beinbeuger, Gesäß, unterer Rücken", "Hamstrings, glutes, lower back"],
     "primary": ["hamstrings", "glutes"],
     "secondary": ["lowerback"],
@@ -111,6 +116,7 @@
   },
   "Sumo-Kreuzheben": {
     "compound": true,
+    "warning": ["Knie zeigen in Richtung der Zehen – fallen sie nach innen, wird es für Knie und Hüfte riskant. Bei Rückenproblemen vorher ärztlich abklären.", "Knees point the same way as your toes – if they cave in, knees and hips are at risk. With back problems, check with a doctor first."],
     "muscles": ["Gesäß, Adduktoren, Oberschenkel, Rücken", "Glutes, adductors, quads, back"],
     "primary": ["glutes", "adductors", "quads"],
     "secondary": ["hamstrings", "lowerback", "traps"],
@@ -382,6 +388,7 @@
   },
   "Nordic Hamstring Curls": {
     "compound": false,
+    "warning": ["Sehr intensiv für die Beinbeuger – mit wenigen Wiederholungen beginnen und mit den Händen abfangen. Starker Muskelkater in den ersten Wochen ist normal, Zerrungen nicht.", "Very intense for the hamstrings – start with few reps and catch yourself with your hands. Heavy soreness in the first weeks is normal, strains are not."],
     "muscles": ["Beinbeuger (sehr intensiv)", "Hamstrings (very intense)"],
     "primary": ["hamstrings"],
     "secondary": ["glutes", "calves"],
@@ -449,6 +456,7 @@
   },
   "Box Squat": {
     "compound": true,
+    "warning": ["Auf der Box kontrolliert absetzen, nicht fallen lassen – ein harter Aufprall staucht die Wirbelsäule. Schwer nur im Rack mit Sicherungsablagen.", "Sit down on the box under control, don't drop onto it – a hard landing compresses your spine. Go heavy only in a rack with safety bars."],
     "muscles": ["Oberschenkel vorne, Gesäß, Beinbeuger", "Quads, glutes, hamstrings"],
     "primary": ["quads", "glutes"],
     "secondary": ["hamstrings", "lowerback", "adductors"],
@@ -469,6 +477,7 @@
   },
   "Zercher Squat": {
     "compound": true,
+    "warning": ["Die Stange liegt in den Armbeugen und drückt – ein Polster oder Handtuch schützt die Ellbogen. Mit leichtem Gewicht beginnen, der Rücken wird stark gefordert.", "The bar sits in the crook of your elbows and presses – a pad or towel protects them. Start light; your back works hard here."],
     "muscles": ["Oberschenkel vorne, Gesäß, oberer Rücken, Bauch", "Quads, glutes, upper back, core"],
     "primary": ["quads", "glutes"],
     "secondary": ["abs", "traps", "biceps", "lowerback"],
@@ -540,6 +549,7 @@
   },
   "Gestrecktes Kreuzheben": {
     "compound": true,
+    "warning": ["Mit gestreckten Beinen lastet viel auf dem unteren Rücken – leichtes Gewicht, langsam absenken und nur so tief, wie der Rücken gerade bleibt.", "With straight legs a lot of load goes to the lower back – use light weight, lower slowly and only as far as your back stays straight."],
     "muscles": ["Beinbeuger, Gesäß, unterer Rücken", "Hamstrings, glutes, lower back"],
     "primary": ["hamstrings", "glutes"],
     "secondary": ["lowerback", "forearms"],

@@ -1,6 +1,7 @@
 {
   "Bankdrücken": {
     "compound": true,
+    "warning": ["Schwere Sätze nur mit Sicherungsablagen oder Partner – und nie mit dem Daumen über der Stange („Selbstmordgriff“), sie kann abrutschen.", "Heavy sets only with safety bars or a spotter – and never with your thumb over the bar (\"suicide grip\"), it can slip."],
     "muscles": ["Brust, vordere Schulter, Trizeps", "Chest, front delts, triceps"],
     "primary": ["chest"],
     "secondary": ["triceps", "delts"],
@@ -31,6 +32,7 @@
   },
   "Schrägbankdrücken": {
     "compound": true,
+    "warning": ["Schwere Sätze nur mit Sicherungsablagen oder Partner, Daumen immer um die Stange. Bei Schulterschmerzen die Bank flacher stellen.", "Heavy sets only with safety bars or a spotter, thumbs always around the bar. With shoulder pain, lower the bench angle."],
     "muscles": ["Obere Brust, vordere Schulter, Trizeps", "Upper chest, front delts, triceps"],
     "primary": ["chest"],
     "secondary": ["delts", "triceps"],
@@ -54,6 +56,7 @@
   },
   "Negativbankdrücken": {
     "compound": true,
+    "warning": ["Kopf liegt tiefer als die Hüfte – nur mit Partner oder Sicherungsablagen und Füße sicher eingehakt. Bei Bluthochdruck oder Augenproblemen vorher ärztlich abklären.", "Your head is below your hips – only with a spotter or safety bars and feet securely hooked. With high blood pressure or eye problems, check with a doctor first."],
     "muscles": ["Untere Brust, Trizeps", "Lower chest, triceps"],
     "primary": ["chest"],
     "secondary": ["triceps", "delts"],
@@ -127,6 +130,7 @@
   },
   "Pullover": {
     "compound": false,
+    "warning": ["Die Schulter wird weit gedehnt – nur so weit hinter den Kopf, wie es schmerzfrei geht, und mit leichtem Gewicht. Die Hantel sicher greifen, sie hängt über dem Gesicht.", "This stretches the shoulder a lot – only go as far behind your head as is pain-free, with light weight. Hold the dumbbell securely, it's above your face."],
     "muscles": ["Brust, Latissimus, Trizeps (langer Kopf)", "Chest, lats, triceps (long head)"],
     "primary": ["chest", "lats"],
     "secondary": ["triceps"],
@@ -144,6 +148,7 @@
   },
   "Dips": {
     "compound": true,
+    "warning": ["Nur so tief, bis die Oberarme etwa waagerecht sind – tiefer belastet die vordere Schulter stark. Bei Schulterbeschwerden lieber weglassen.", "Only go down until your upper arms are about level – deeper puts a lot of stress on the front of the shoulder. With shoulder problems, better skip them."],
     "muscles": ["Untere Brust, Trizeps, vordere Schulter", "Lower chest, triceps, front delts"],
     "primary": ["chest", "triceps"],
     "secondary": ["delts"],

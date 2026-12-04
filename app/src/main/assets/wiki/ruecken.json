@@ -1,6 +1,7 @@
 {
   "Kreuzheben": {
     "compound": true,
+    "warning": ["Bei Bandscheibenproblemen oder Rückenschmerzen vorher ärztlich abklären. Rundet sich der Rücken unter Last, Satz beenden statt durchziehen.", "With disc problems or back pain, check with a doctor first. If your back rounds under load, end the set instead of grinding through."],
     "muscles": ["Unterer Rücken, Gesäß, Beinbeuger, Oberschenkel, Griffkraft", "Lower back, glutes, hamstrings, quads, grip"],
     "primary": ["lowerback", "glutes", "hamstrings"],
     "secondary": ["quads", "traps", "lats", "forearms"],
@@ -23,6 +24,7 @@
   },
   "Rudern vorgebeugt": {
     "compound": true,
+    "warning": ["Der untere Rücken hält die ganze Zeit statisch – wird er rund oder richtest du dich immer weiter auf, ist das Gewicht zu schwer.", "Your lower back holds the position the whole time – if it rounds or you keep standing up more, the weight is too heavy."],
     "muscles": ["Oberer Rücken, Latissimus, hintere Schulter, Bizeps", "Upper back, lats, rear delts, biceps"],
     "primary": ["lats", "traps"],
     "secondary": ["delts", "biceps", "lowerback"],
@@ -171,6 +173,7 @@
   },
   "Rack Pulls": {
     "compound": true,
+    "warning": ["Durch den kurzen Weg ist oft mehr Gewicht möglich als beim Kreuzheben – steigere langsam, der Rücken muss die Last trotzdem tragen.", "The short range often allows more weight than a deadlift – increase slowly, your back still has to carry the load."],
     "muscles": ["Oberer und unterer Rücken, Gesäß, Trapez, Griff", "Upper and lower back, glutes, traps, grip"],
     "primary": ["lowerback", "traps", "glutes"],
     "secondary": ["hamstrings", "lats", "forearms"],
@@ -187,6 +190,7 @@
   },
   "Good Mornings": {
     "compound": true,
+    "warning": ["Die Last wirkt mit langem Hebel auf den unteren Rücken – nur leichtes Gewicht, im Rack mit Sicherungsablagen und ohne runden Rücken.", "The load acts on your lower back with a long lever – use only light weight, in a rack with safety bars and without rounding your back."],
     "muscles": ["Beinbeuger, Gesäß, unterer Rücken", "Hamstrings, glutes, lower back"],
     "primary": ["hamstrings", "lowerback"],
     "secondary": ["glutes"],
@@ -248,6 +252,7 @@
   },
   "Überzüge": {
     "compound": false,
+    "warning": ["Die Schulter wird weit gedehnt – nur so weit über Kopf, wie es schmerzfrei geht. Arme leicht gebeugt lassen, nicht ruckartig ziehen.", "This stretches the shoulder a lot – only go as far overhead as is pain-free. Keep your arms slightly bent and don't jerk."],
     "muscles": ["Latissimus", "Lats"],
     "primary": ["lats"],
     "secondary": ["triceps", "chest"],

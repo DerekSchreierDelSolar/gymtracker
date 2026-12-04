@@ -1,6 +1,7 @@
 {
   "Schulterdrücken": {
     "compound": true,
+    "warning": ["Kein Hohlkreuz beim Drücken – Bauch und Gesäß fest. Bei Schulterschmerzen über Kopf die Last senken oder die Übung weglassen.", "Don't arch your lower back when pressing – brace abs and glutes. With pain overhead, reduce the load or skip the exercise."],
     "muscles": ["Vordere und seitliche Schulter, Trizeps, oberer Rücken", "Front and side delts, triceps, upper back"],
     "primary": ["delts"],
     "secondary": ["triceps", "traps"],
@@ -136,6 +137,7 @@
   },
   "Aufrechtes Rudern": {
     "compound": true,
+    "warning": ["Ellbogen nur bis etwa Schulterhöhe heben – höher kann Sehnen in der Schulter einklemmen. Ein breiterer Griff schont die Schultern.", "Raise your elbows only to about shoulder height – higher can pinch tendons in the shoulder. A wider grip is easier on the shoulders."],
     "muscles": ["Seitliche Schulter, Trapez", "Side delts, traps"],
     "primary": ["delts", "traps"],
     "secondary": ["biceps"],
@@ -198,6 +200,7 @@
   },
   "Military Press": {
     "compound": true,
+    "warning": ["Im Stand trägt der untere Rücken mit – kein Hohlkreuz, Gesäß und Bauch fest. Stange vor dem Gesicht vorbei, nicht hinter den Kopf.", "Standing, your lower back helps carry the load – no arching, brace glutes and abs. Move the bar past your face, never behind your head."],
     "muscles": ["Vordere und seitliche Schulter, Trizeps, oberer Trapez", "Front and side delts, triceps, upper traps"],
     "primary": ["delts"],
     "secondary": ["triceps", "traps", "abs"],
@@ -220,6 +223,7 @@
   },
   "Handstand Push-Up": {
     "compound": true,
+    "warning": ["Der Kopf trägt beim Absenken nie das Gewicht – ein Kissen unter dem Kopf und eine Wand im Rücken sichern ab. Erst mit Pike Push-Ups Kraft aufbauen.", "Your head never takes the weight at the bottom – a cushion under your head and a wall behind you add safety. Build strength with pike push-ups first."],
     "muscles": ["Schultern, Trizeps, oberer Trapez", "Shoulders, triceps, upper traps"],
     "primary": ["delts", "triceps"],
     "secondary": ["traps", "abs"],
@@ -236,6 +240,7 @@
   },
   "Handstand": {
     "compound": null,
+    "warning": ["An der Wand üben, bis du sicher abrollen oder seitlich aussteigen kannst. Bei Bluthochdruck, Glaukom oder Nackenproblemen vorher ärztlich abklären.", "Practice against a wall until you can safely roll out or step out to the side. With high blood pressure, glaucoma or neck problems, check with a doctor first."],
     "muscles": ["Schultern, Trizeps, Rumpf, Gleichgewicht", "Shoulders, triceps, core, balance"],
     "primary": ["delts"],
     "secondary": ["triceps", "traps", "abs", "forearms"],

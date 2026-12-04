@@ -251,6 +251,8 @@ function exerciseAnswer(base, words) {
   // Grund- oder Isolationsübung (Roadmap 95) – beantwortet auch „Ist Kreuzheben eine Grundübung?“
   if (e.compound != null) text += '\n' + (e.compound ? tr('🏗 Grundübung', '🏗 Compound exercise') : tr('🎯 Isolationsübung', '🎯 Isolation exercise'));
   if (muscles) text += '\n\n' + muscles;
+  // Sicherheitshinweis (Roadmap 44) – auch bei reinen Muskel-/Tipp-Fragen
+  if (e.warning) text += '\n\n' + tr('⚠ Sicherheit: ', '⚠ Safety: ') + t(e.warning);
   if (!onlyMuscles && !onlyTips && e.how?.length) text += '\n\n' + tr('Ausführung:', 'How to:') + e.how.map((x, i) => `\n${i + 1}. ${t(x)}`).join('');
   if (!onlyMuscles && e.tips?.length) text += '\n\n' + tr('Darauf achten:', 'Watch out:') + e.tips.map(x => `\n• ${t(x)}`).join('');
   // Gerät genannt (z. B. „Kurzhantel“)? Dann den Hinweis zu dieser Variante dazu

@@ -128,6 +128,9 @@ for (const [b, e] of Object.entries(wiki)) {
   // Grund- vs. Isolationsübung (Roadmap 95): true | false | null (= kein Etikett), muss gesetzt sein
   if (!('compound' in e)) console.warn('Wiki: compound fehlt bei ' + b);
   else if (e.compound !== null && typeof e.compound !== 'boolean') throw new Error('Wiki: compound muss true/false/null sein bei ' + b);
+  // Sicherheitshinweis (Roadmap 44): optional [de, en]
+  if ('warning' in e && !(Array.isArray(e.warning) && e.warning.length === 2 && e.warning.every(x => typeof x === 'string' && x)))
+    throw new Error('Wiki: warning muss [de, en] sein bei ' + b);
   for (const [v, m] of Object.entries(e.variantMuscles ?? {})) {
     for (const k of Object.keys(m)) if (!['muscles', 'primary', 'secondary', 'regions'].includes(k))
       throw new Error(`Wiki: unbekanntes Feld ${k} in variantMuscles ${b} (${v})`);

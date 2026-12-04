@@ -246,6 +246,7 @@
   },
   "Bankdips": {
     "compound": true,
+    "warning": ["Die Hände hinter dem Körper drehen die Schultern ungünstig nach innen – nur kleine Tiefe, kein Zusatzgewicht auf dem Schoß bei Schulterbeschwerden.", "Hands behind your body put the shoulders in an awkward position – keep the depth small and no extra weight on your lap if your shoulders complain."],
     "muscles": ["Trizeps, vordere Schulter", "Triceps, front delts"],
     "primary": ["triceps"],
     "secondary": ["delts", "chest"],
@@ -331,6 +332,7 @@
   },
   "Trizeps-Dips": {
     "compound": true,
+    "warning": ["Nur so tief, bis die Oberarme etwa waagerecht sind – tiefer belastet die vordere Schulter stark. Bei Schulterbeschwerden lieber Trizepsdrücken am Kabel.", "Only go down until your upper arms are about level – deeper puts a lot of stress on the front of the shoulder. With shoulder problems, do cable pushdowns instead."],
     "muscles": ["Trizeps, untere Brust, vordere Schulter", "Triceps, lower chest, front delts"],
     "primary": ["triceps"],
     "secondary": ["chest", "delts"],

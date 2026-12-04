@@ -45,7 +45,9 @@ data class WikiEntry(
     /** Eigene Muskeln einzelner Varianten (Schlüssel = Klammertext), siehe variantMuscles oben. */
     val variantMuscles: Map<String, VariantMuscles> = emptyMap(),
     /** Grund- (true) bzw. Isolationsübung (false), null = kein Etikett (Roadmap 95, Compound.kt) */
-    val compound: Boolean? = null
+    val compound: Boolean? = null,
+    /** Sicherheitshinweis (Roadmap 44, Safety.kt), null = keiner */
+    val warning: WikiText? = null
 )
 
 /** Abweichende Muskeln einer Variante; null = wie die Grundübung. */
@@ -87,6 +89,7 @@ object Wiki {
             primary = strings(o.optJSONArray("primary")),
             secondary = strings(o.optJSONArray("secondary")),
             regions = regionsOf(o.optJSONObject("regions")).orEmpty(),
+            warning = o.optJSONArray("warning")?.let(::pair),
             compound = if (o.has("compound") && !o.isNull("compound")) o.getBoolean("compound") else null,
             variantMuscles = o.optJSONObject("variantMuscles")?.let { vm ->
                 vm.keys().asSequence().associateWith { k ->
@@ -194,6 +197,8 @@ fun ColumnScope.WikiContent(name: String, showHeader: Boolean, showMuscles: Bool
     if (showMuscles) musclesOf(name)?.let { MuscleMap(it.levels(), Modifier.padding(top = 8.dp)) }
     // Grund- oder Isolationsübung (Roadmap 95)
     entry.compound?.let { CompoundLabel(it) }
+    // Sicherheitshinweis (Roadmap 44)
+    entry.warning?.let { SafetyBox(it.text) }
 
     if (entry.how.isNotEmpty()) {
         WikiHeading(tr("Ausführung", "How to"))

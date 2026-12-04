@@ -933,3 +933,6 @@ button.card:active, .card[onclick]:active { filter: brightness(.97); }
 .explainable:active { opacity: .6; }
 .input-hint { display: block; margin: 0 0 4px 4px; }
 .compound-chip { margin: 4px 0; }
+.safety-box { background: color-mix(in srgb, var(--error) 14%, transparent); border: 1px solid color-mix(in srgb, var(--error) 40%, transparent); padding: 12px; margin-top: 8px; }
+.safety-box p { margin: 4px 0 0; }
+.safety-line { background: none; border: 0; padding: 4px 0; color: var(--error); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }

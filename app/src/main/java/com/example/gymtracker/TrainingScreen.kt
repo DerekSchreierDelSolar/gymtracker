@@ -437,6 +437,8 @@ fun TrainingExercisePage(
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary
             )
+            // Sicherheitshinweis bei riskanten Übungen, nur in den ersten Sätzen (Roadmap 44)
+            SafetyLine(store, name)
         }
 
         // Motivierende Zeile mit dem Rekord (wie in den Übungsdetails)

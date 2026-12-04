@@ -113,6 +113,7 @@
   },
   "Beinheben hängend": {
     "compound": false,
+    "warning": ["Langsam ablassen, nicht schwingen – Schwung belastet Schultern und unteren Rücken. Bei Schulterproblemen lieber Beinheben liegend.", "Lower slowly, don't swing – momentum stresses your shoulders and lower back. With shoulder problems, do lying leg raises instead."],
     "muscles": ["Unterer Bauch, Hüftbeuger, Griffkraft", "Lower abs, hip flexors, grip"],
     "primary": ["abs"],
     "secondary": ["obliques", "forearms"],

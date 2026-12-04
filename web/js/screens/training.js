@@ -1,7 +1,7 @@
 // Trainingsmodus und Trainingsübersicht – entspricht TrainingScreen.kt und SummaryScreen.kt.
 
 import { nowMs } from '../core.js';
-import { wikiButton } from '../wiki.js';
+import { wikiButton, safetyLine } from '../wiki.js';
 import { similarExercises } from '../wizard.js';
 import { heatCard, regionScore } from '../bodymap.js';
 import { store } from '../store.js';
@@ -25,7 +25,7 @@ import { explain, explainable } from '../explain.js';
 import { supersetOf, supersetNext, supersetHint } from '../supersets.js';
 import { repSchemeFor, schemeShort, schemeRepsFor, estimatedRepGoal, goalCredit } from '../repscheme.js';
 import { loadTarget } from '../stats.js';
-import { applyWeight } from './exercise.js';
+import { applyWeight, HINT_UNTIL_SETS } from './exercise.js';
 
 // ---------- Ton, Vibration, Bildschirm an ----------
 
@@ -402,6 +402,8 @@ function exercisePage(w, start, name, index, onFinish) {
     h('div', { class: 'training-title' }, h('h2', { class: 'grow training-name' }, exName(name)), wikiButton(name),
       iconBtn('swap', () => alternativesSheet(w, start, name), { label: tr('Alternative', 'Alternative'), cls: 'accent' })),
     originalOf(name) ? h('div', { class: 'accent swap-note' }, tr(`Heute statt „${exName(originalOf(name))}“`, `Today instead of "${exName(originalOf(name))}"`)) : null,
+    // Sicherheitshinweis bei riskanten Übungen, nur in den ersten Sätzen (Roadmap 44)
+    store.setsOf(name).filter(s => s.type !== 'WARMUP').length < HINT_UNTIL_SETS ? safetyLine(name) : null,
     recordLine(store.setsFor(name), cardio, timed),
     h('div', { class: 'circle-row' }, reps, restCircle(w, name), sets),
     // Übung in diesem Training noch nicht gemacht → erster Satz „Aufwärmen“

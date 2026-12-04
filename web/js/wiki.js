@@ -7,7 +7,7 @@ import { MUSCLES } from './body-data.js';
 import { CATALOG } from './data.js';
 import { tr, exName, sortByName, isGerman, isCardio, GROUP_KEYS, equipmentLabel } from './core.js';
 import { exerciseIconHtml } from './pictograms.js';
-import { h, icon, iconBtn, groupHeader, muted, chip } from './ui.js';
+import { h, icon, iconBtn, groupHeader, muted, chip, dialog } from './ui.js';
 import { nav, update, openDialog, closeDialog } from './nav.js';
 import { screen } from './layout.js';
 import { explain, explainDialog } from './explain.js';
@@ -44,6 +44,20 @@ export function compoundMix(exercises) {
 /** Etikett „🏗 Grundübung“ / „🎯 Isolationsübung“; antippen = Erklärung */
 export const compoundLabel = c => h('button', { class: 'chip compound-chip', onclick: () => explainDialog(explain.compound(c)) },
   c ? tr('🏗 Grundübung', '🏗 Compound exercise') : tr('🎯 Isolationsübung', '🎯 Isolation exercise'));
+
+// ---------- Sicherheitshinweise pro Übung (Roadmap 44, wie Safety.kt) ----------
+/** Kasten „⚠ Sicherheit“ (Wiki-Blatt, Info-Reiter, Übungsseite im Workout); null, wenn die Übung keinen Hinweis hat */
+export const safetyBox = text => text ? h('div', { class: 'card safety-box' },
+  h('b', null, tr('⚠ Sicherheit', '⚠ Safety')), h('p', null, text)) : null;
+
+/** Zeile „⚠ Sicherheitshinweis – antippen“ im Training (Aufrufer prüft, ob die Übung noch neu ist) */
+export function safetyLine(name) {
+  const w = wikiFor(name)?.warning;
+  if (!w) return null;
+  return h('button', { class: 'safety-line', onclick: () => openDialog(() => dialog(tr('⚠ Sicherheit', '⚠ Safety'),
+    h('p', null, t(w)), [{ label: 'OK', onClick: closeDialog }], closeDialog)) },
+    tr('⚠ Sicherheitshinweis – antippen', '⚠ Safety note – tap to read'));
+}
 
 /** Anzeigename einer Grundübung. Englisch: kürzester EN-Name der Varianten (z. B. „Bench Press“). */
 export function baseName(base) {
@@ -95,6 +109,8 @@ export function wikiContent(name, { header, muscles }) {
     m ? muscleMap(levelsOf(m), { tap: true }) : null,
     // Grund- oder Isolationsübung (Roadmap 95)
     entry.compound != null ? h('div', null, compoundLabel(entry.compound)) : null,
+    // Sicherheitshinweis (Roadmap 44)
+    safetyBox(entry.warning ? t(entry.warning) : null),
     entry.how?.length ? [
       h('h3', null, tr('Ausführung', 'How to')),
       h('ol', { class: 'wiki-list' }, entry.how.map(p => h('li', null, t(p)))),

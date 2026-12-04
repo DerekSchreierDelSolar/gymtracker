@@ -1,6 +1,7 @@
 {
   "Swing": {
     "compound": true,
+    "warning": ["Die Kraft kommt aus der Hüfte, nicht aus dem Rücken oder den Armen. Genug Platz nach vorn lassen und die Kettlebell nie über Kopf schwingen, wenn du sie nicht sicher kontrollierst.", "The power comes from your hips, not your back or arms. Leave enough room in front and never swing the kettlebell overhead unless you control it safely."],
     "muscles": ["Gesäß, Beinbeuger, Rücken, Ausdauer", "Glutes, hamstrings, back, conditioning"],
     "primary": ["glutes", "hamstrings"],
     "secondary": ["lowerback", "delts", "abs", "forearms"],
@@ -19,6 +20,7 @@
   },
   "Turkish Get-up": {
     "compound": true,
+    "warning": ["Erst ohne Gewicht (z. B. mit einem Schuh auf der Faust) lernen – der Blick bleibt die ganze Zeit beim Gewicht, der Arm bleibt gestreckt.", "Learn it without weight first (e.g. a shoe balanced on your fist) – keep your eyes on the weight and your arm locked the whole time."],
     "muscles": ["Ganzer Körper, Schulterstabilität, Rumpf", "Full body, shoulder stability, core"],
     "primary": ["delts", "abs"],
     "secondary": ["obliques", "glutes", "quads", "triceps"],
@@ -37,6 +39,7 @@
   },
   "Clean & Press": {
     "compound": true,
+    "warning": ["Zwei schnelle Bewegungen hintereinander – erst Umsetzen sauber lernen, dann Gewicht steigern. Kein Hohlkreuz beim Drücken.", "Two explosive movements in a row – learn the clean properly first, then add weight. Don't arch your back when pressing."],
     "muscles": ["Ganzer Körper, Schultern, Beine", "Full body, shoulders, legs"],
     "primary": ["delts", "glutes"],
     "secondary": ["quads", "triceps", "traps", "hamstrings"],
@@ -70,6 +73,7 @@
   },
   "Umsetzen / Power Clean": {
     "compound": true,
+    "warning": ["Schnelle Technikübung – am besten mit Trainer lernen und mit leerer Stange beginnen. Verfehlte Versuche nach vorn fallen lassen, nicht abfangen.", "A fast technical lift – best learned with a coach, starting with an empty bar. Let missed attempts drop forward, don't try to save them."],
     "muscles": ["Ganzer Körper, Explosivkraft", "Full body, explosive power"],
     "primary": ["glutes", "hamstrings", "traps"],
     "secondary": ["quads", "lowerback", "delts", "forearms"],
@@ -88,6 +92,7 @@
   },
   "Reißen / Snatch": {
     "compound": true,
+    "warning": ["Die technisch schwierigste Hantelübung – mit Trainer und leerer Stange lernen. Bei verfehlten Versuchen die Stange loslassen und wegtreten, Stoßstangen und Plattform nutzen.", "The most technical barbell lift – learn it with a coach and an empty bar. On a miss let go of the bar and step away; use bumper plates and a platform."],
     "muscles": ["Ganzer Körper, Explosivkraft, Beweglichkeit", "Full body, explosive power, mobility"],
     "primary": ["glutes", "hamstrings", "delts", "traps"],
     "secondary": ["quads", "lowerback", "triceps"],
@@ -148,6 +153,7 @@
   },
   "Box Jumps": {
     "compound": null,
+    "warning": ["Herunter steigen statt springen – das schont Achillessehne und Knie. Mit niedriger Box beginnen, eine stabile Box nutzen und nicht im ermüdeten Zustand springen.", "Step down instead of jumping down – easier on Achilles and knees. Start with a low, stable box and don't jump when you're exhausted."],
     "muscles": ["Beine, Gesäß, Explosivkraft", "Legs, glutes, explosive power"],
     "primary": ["quads", "glutes"],
     "secondary": ["calves", "hamstrings"],
