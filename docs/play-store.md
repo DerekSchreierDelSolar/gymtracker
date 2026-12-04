@@ -13,7 +13,7 @@ keine Nutzer- oder Gesundheitsdaten) – in Datenschutzerklärung und Datensiche
 | Format | APK | App Bundle: `./gradlew bundleRelease` → `app/build/outputs/bundle/release/app-release.aab` |
 | Signierung | `signing/gymtracker-release.jks` | Weiter als „Upload-Schlüssel“ nutzen. Google signiert die App selbst (Play App Signing). |
 | targetSdk | 37 | ✅ Play verlangt ein aktuelles targetSdk (höchstens etwa 1 Jahr alt), das ist erfüllt. |
-| Berechtigungen | VIBRATE, POST_NOTIFICATIONS, RECEIVE_BOOT_COMPLETED | ✅ Unkritisch. Die Erinnerung plant inexakt, daher ist keine Berechtigung für exakte Alarme nötig. |
+| Berechtigungen | VIBRATE, POST_NOTIFICATIONS, RECEIVE_BOOT_COMPLETED, USE_EXACT_ALARM (+ SCHEDULE_EXACT_ALARM bis Android 12L) | ⚠️ VIBRATE/POST_NOTIFICATIONS/BOOT unkritisch (die Trainings-Erinnerung plant inexakt). **USE_EXACT_ALARM** (seit 04.12.2026, Pausen-Ende in RestTimer.kt) erlaubt Google Play nur für Wecker-/Timer-/Kalender-Apps → vor einer Veröffentlichung prüfen, ob „Pausen-Timer“ als Kernfunktion durchgeht, sonst auf SCHEDULE_EXACT_ALARM (Nutzer muss erlauben, `canScheduleExactAlarms()` – inexakter Ersatz ist schon eingebaut) umstellen. |
 
 Ein neuer Package-Name bedeutet eine **andere App**. Die per USB installierte Version wird nicht aktualisiert.
 Die Daten kommen per Export/Import in die neue App.

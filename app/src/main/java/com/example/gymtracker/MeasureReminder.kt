@@ -79,7 +79,7 @@ object MeasureReminder {
             .setContentIntent(open)
             .setAutoCancel(true)
             .build()
-        nm.notify(2, n)
+        nm.notify(3, n) // 1 = Trainings-Erinnerung, 2 = Pause / laufendes Training (RestTimer)
     }
 }
 

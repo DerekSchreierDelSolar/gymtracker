@@ -252,7 +252,7 @@ nichts davon übernehmbar oder verlinkbar.)
 61. **Ergebnis-Foto zum Teilen („Selfie-Bericht“)**: Erweiterung von 47 – Hintergrund = eigenes Foto (Android `PickVisualMedia` = System-Picker
     ohne Berechtigung, oder Kamera per `ACTION_IMAGE_CAPTURE` in eine FileProvider-URI), Kennzahlen als Overlay, Verschieben/Zoomen, Format 3:4 / 9:16.
     Setzt 47 + 71 voraus.
-62. **Dauerhafte Benachrichtigung während des Trainings** (nur Android): solange ein Training läuft (`GymApp.trainingWorkoutId` != null), laufende
+62. ✅ (04.12.2026, RestTimer.kt; nur wenn die App im Hintergrund ist, „Training läuft · Workout“ + Dauer + „Übung 3/6 · Name“, in der Pause Countdown in derselben Benachrichtigung, antippen öffnet das Training auch minimiert; dabei gefunden: Android friert Apps im Hintergrund ein, „Pause vorbei“ kam deshalb nie → Pausen-Ende jetzt per exaktem Wecker `RestDoneReceiver`; Maß-Erinnerung hatte dieselbe Benachrichtigungs-ID wie die Pause → ID 3) **Dauerhafte Benachrichtigung während des Trainings** (nur Android): solange ein Training läuft (`GymApp.trainingWorkoutId` != null), laufende
     Benachrichtigung „Training läuft · 34:12 · Übung 3/6“ (Chronometer wie in `RestTimer.kt`, `setOngoing(true)`, Kanal „Training“), antippen →
     MainActivity öffnet das Training (`trainingOpen = true`); während der Pause zeigt die bestehende Pausen-Benachrichtigung den Countdown
     (zusammenlegen statt zwei Benachrichtigungen). Foreground-Service nicht nötig, solange nur angezeigt wird.

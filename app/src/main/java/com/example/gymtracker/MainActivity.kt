@@ -39,6 +39,8 @@ class MainActivity : ComponentActivity() {
         Reminder.schedule(applicationContext) // Erinnerung (falls an) nach Update/Neuinstallation sicher planen
         ExerciseImages.load(applicationContext)
         Hints.load(applicationContext)
+        RestTimer.appVisible = true // Activity kommt gleich in den Vordergrund (sonst kurz eine Trainings-Benachrichtigung)
+        openTrainingIfRequested(intent)
         setContent {
             // Gewähltes Design; "system" folgt der Einstellung des Handys
             val dark = when (store.themeMode) {
@@ -72,15 +74,28 @@ class MainActivity : ComponentActivity() {
     /** App sichtbar? (für den Pausen-Timer, siehe RestTimer) */
     override fun onStart() {
         super.onStart()
-        RestTimer.appVisible = true
+        RestTimer.onAppVisible(applicationContext) // Trainings-Benachrichtigung weg (Pausen-Countdown bleibt)
         HealthSync.syncIfDue(applicationContext, store) // Gewicht von anderen Apps (z. B. Waage) holen
     }
 
     /** App geht in den Hintergrund (auch beim Wechsel zu einer anderen App): ggf. automatisch sichern. */
     override fun onStop() {
         super.onStop()
-        RestTimer.appVisible = false // Pausen-Ende dann per Benachrichtigung melden
+        RestTimer.onAppHidden(applicationContext) // laufendes Training + Pausen-Ende dann per Benachrichtigung
         AutoBackup.runIfDue(applicationContext, store)
+    }
+
+    /** Benachrichtigung „Training läuft“ / „Pause“ angetippt, während die App noch lief (SINGLE_TOP) */
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        RestTimer.appVisible = true // Activity kommt gleich in den Vordergrund (sonst kurz eine Trainings-Benachrichtigung)
+        openTrainingIfRequested(intent)
+    }
+
+    private fun openTrainingIfRequested(intent: android.content.Intent?) {
+        if (intent?.getBooleanExtra(RestTimer.EXTRA_OPEN_TRAINING, false) != true) return
+        intent.removeExtra(RestTimer.EXTRA_OPEN_TRAINING) // nach Drehen/Neuaufbau nicht erneut
+        RestTimer.openRequests.intValue++
     }
 }
 
@@ -205,6 +220,25 @@ fun GymApp(store: GymStore) {
 
     // Pause läuft auch weiter, wenn das Training minimiert ist
     RestTimerEffect(restEnd, session?.exercises?.getOrNull(trainingIndex) ?: "", onDone = { restEnd = null })
+
+    // Benachrichtigung „Training läuft“, solange die App im Hintergrund ist (RestTimer.kt, Roadmap 62)
+    val trainingNote = if (start != null && session != null) {
+        val exercises = session.exercises
+        val no = trainingIndex + 1
+        val text = exercises.getOrNull(trainingIndex)?.let { name ->
+            val pos = if (freeRunning) "$no" else "$no/${exercises.size}"
+            tr("Übung $pos · ${exName(name)}", "Exercise $pos · ${exName(name)}")
+        } ?: tr("Tippen, um weiterzumachen", "Tap to continue")
+        RestTimer.TrainingNote(session.name, start, text)
+    } else null
+    SideEffect { RestTimer.setTraining(context, trainingNote) }
+    // Benachrichtigung angetippt → ins Training (auch wenn es minimiert war)
+    val openRequests = RestTimer.openRequests.intValue
+    LaunchedEffect(openRequests) {
+        if (openRequests == 0) return@LaunchedEffect
+        if (trainingStart != null) trainingOpen = true
+        RestTimer.openRequests.intValue = 0
+    }
 
     val trainingVisible = start != null && session != null && trainingOpen
     val homeVisible = !trainingVisible && summary == null && ex == null && workout == null &&
