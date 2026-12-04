@@ -210,7 +210,7 @@ Filament/three.js wären große Dependencies. Unsere Figur: `BodyFigure`/`BODY_S
     Lizenz!) – Mensch statt Meerschweinchen, braucht Engine (Ausnahme von „keine Dependencies“, mit dem Nutzer klären).
 
 #### Muskel-Daten
-52. **Abgleich unserer Muskel-Zuordnung mit FitnessOnline** (nur als Prüfliste). Deren DB (Pfad siehe Quelle oben), Tabelle `exercises`
+52. ✅ (04.12.2026; auf Wunsch des Nutzers haben deren Werte Vorrang, umgerechnet in unsere Stufen statt Prozente: ≥ 60 % Hauptmuskel, 20–59 % Hilfsmuskel 0,6, 5–19 % leicht 0,3, < 5 % entfällt; je Region der höchste Wert ihrer Muskelköpfe; 148 Einträge (Grundübungen + Varianten) geändert, 44 Grundübungen ohne Gegenstück (v. a. Bauch-, Cardio- und Spezialübungen) unverändert; offensichtlich falscher Datensatz „Fliegende Schrägbank“ ersetzt; Muskel-Text im Wiki aus Haupt- + Hilfsmuskeln neu; Skript nur im Scratchpad) **Abgleich unserer Muskel-Zuordnung mit FitnessOnline**. Deren DB (Pfad siehe Quelle oben), Tabelle `exercises`
     (787 Übungen, `title` deutsch): `analytics_muscles_values` = JSON [{muscle_id, percentage}] (Einzelmuskel, % relativ zum Hauptmuskel = 100),
     `analytics_pie_chart_values` = Gruppen-Verteilung in %. Muskel-IDs → Namen über `muscle_<id>` in `values-de/strings.xml`
     (z. B. 58 Großer Gesäßmuskel, 66–69 Quadrizeps-Köpfe, 71–73 Beinbeuger, 78 Großer Anzieher).
@@ -226,7 +226,7 @@ Filament/three.js wären große Dependencies. Unsere Figur: `BodyFigure`/`BODY_S
 54. **Katalog-Lücken prüfen**: welche Übungen mit TRX, Medizinball, Gymnastikball, Plyo-Box, Springseil, Gravitron fehlen uns (Liste der Titel:
     `SELECT title FROM exercises` in deren DB, Namen sind frei). Neue Geräte ggf. als `Equipment`-Wert (+ core.js). Jede neue Übung nach den Regeln
     in CLAUDE.md („Neue Katalog-Übung“: CATALOG + MOTION_OF + Wiki + ggf. CARDIO_MET/TIMED_CATALOG, Bild-Prompt in docs/bild-prompts.md).
-55. **Ausführung als nummerierte Schritte**: Wiki-Feld `how` darf zusätzlich eine Liste von [de, en]-Paaren sein (gen-data + `Wiki.kt`/wiki.js
+55. ✅ (schon vorhanden, festgestellt 04.12.2026: alle `how` sind Listen, Anzeige nummeriert in Wiki.kt und wiki.js) **Ausführung als nummerierte Schritte**: Wiki-Feld `how` darf zusätzlich eine Liste von [de, en]-Paaren sein (gen-data + `Wiki.kt`/wiki.js
     akzeptieren beides), Anzeige als 1., 2., 3. … im `WikiSheet` und Übungs-Info. Bestehende Texte schrittweise umstellen (Sätze → Schritte).
 56. **Supplement-Wiki erweitern** (`assets/supplements.json`, bisher 18; Aufbau siehe CLAUDE.md `SupplementWiki.kt`): Kollagen, Glucosamin/Chondroitin,
     Casein, Melatonin, Omega-3, Citrullin, MSM, Elektrolyte … – Texte selbst schreiben, `evidence` 0–3 ehrlich setzen, `keys` für Bot/Suche.

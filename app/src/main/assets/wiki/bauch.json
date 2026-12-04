@@ -1,10 +1,9 @@
 {
   "Crunches": {
     "compound": false,
-    "muscles": ["Gerader Bauchmuskel", "Rectus abdominis"],
+    "muscles": ["Bauch, seitliche Bauchmuskeln", "Abs, obliques"],
     "primary": ["abs"],
     "secondary": ["obliques"],
-    "regions": { "abs.upper": 1, "abs.lower": 0.6 },
     "how": [
       ["Auf den Rücken legen, Knie angewinkelt, Hände an den Schläfen oder vor der Brust.", "Lie on your back, knees bent, hands at your temples or across your chest."],
       ["Oberkörper einrollen, bis die Schulterblätter vom Boden abheben.", "Curl your upper body until your shoulder blades leave the floor."],
@@ -22,10 +21,9 @@
   },
   "Sit-Ups": {
     "compound": false,
-    "muscles": ["Bauch, Hüftbeuger", "Abs, hip flexors"],
+    "muscles": ["Bauch, seitliche Bauchmuskeln", "Abs, obliques"],
     "primary": ["abs"],
     "secondary": ["obliques"],
-    "regions": { "abs.upper": 1, "abs.lower": 1, "quads.middle": 0.3 },
     "how": [
       ["Auf den Rücken legen, Knie angewinkelt, Füße am Boden (evtl. fixiert).", "Lie on your back, knees bent, feet on the floor (optionally anchored)."],
       ["Oberkörper einrollen und ganz aufrichten.", "Curl up and sit all the way up."],
@@ -38,10 +36,10 @@
   },
   "Bicycle Crunches": {
     "compound": false,
-    "muscles": ["Schräge und gerade Bauchmuskeln", "Obliques, rectus abdominis"],
-    "primary": ["obliques", "abs"],
-    "secondary": [],
-    "regions": { "abs.upper": 1, "abs.lower": 0.6 },
+    "muscles": ["Bauch, seitliche Bauchmuskeln, Oberschenkel vorne", "Abs, obliques, quads"],
+    "primary": ["abs", "obliques"],
+    "secondary": ["quads"],
+    "regions": { "glutes.med": 0.3, "quads.middle": 0.6 },
     "how": [
       ["Auf den Rücken legen, Hände an den Schläfen, Beine angehoben.", "Lie on your back, hands at your temples, legs lifted."],
       ["Ellbogen zum gegenüberliegenden Knie drehen, das andere Bein strecken.", "Rotate your elbow toward the opposite knee while extending the other leg."],
@@ -54,10 +52,10 @@
   },
   "Unterarmstütz / Plank": {
     "compound": null,
-    "muscles": ["Gesamte Rumpfmuskulatur, Schultern", "Entire core, shoulders"],
+    "muscles": ["Bauch, Schultern, Oberschenkel vorne", "Abs, shoulders, quads"],
     "primary": ["abs"],
-    "secondary": ["obliques", "delts", "glutes"],
-    "regions": { "delts.front": 0.6, "glutes.med": 0.3, "glutes.max": 0.6, "quads.outer": 0.3, "quads.middle": 0.3, "quads.inner": 0.3 },
+    "secondary": ["delts", "quads"],
+    "regions": { "chest.mid": 0.3, "delts.front": 0.6, "obliques": 0.3, "glutes.max": 0.3 },
     "how": [
       ["Unterarme unter den Schultern abstützen, Beine gestreckt auf den Zehen.", "Support yourself on your forearms under your shoulders, legs straight on your toes."],
       ["Körper von Kopf bis Ferse eine gerade Linie.", "Body in a straight line from head to heels."],
@@ -73,18 +71,19 @@
     },
     "variantMuscles": {
       "Körpergewicht, gestreckte Arme": {
-        "muscles": ["Bauch, Schultern, Brust, Trizeps", "Abs, shoulders, chest, triceps"],
-        "secondary": ["obliques", "delts", "chest", "triceps", "glutes"],
-        "regions": { "delts.front": 0.6, "delts.side": 0.3, "glutes.med": 0.3, "glutes.max": 0.6, "quads.outer": 0.3, "quads.middle": 0.3, "quads.inner": 0.3 }
+        "muscles": ["Bauch, Schultern, Oberschenkel vorne", "Abs, shoulders, quads"],
+        "primary": ["abs"],
+        "secondary": ["delts", "quads"],
+        "regions": { "chest.upper": 0.3, "chest.mid": 0.3, "delts.front": 0.6, "triceps.lateral": 0.3, "triceps.long": 0.3, "triceps.medial": 0.3, "forearms": 0.3, "obliques": 0.3, "glutes.max": 0.3 }
       }
     }
   },
   "Seitstütz": {
     "compound": null,
-    "muscles": ["Seitliche Bauchmuskeln, Gesäß, Schulter", "Obliques, glutes, shoulder"],
-    "primary": ["obliques"],
-    "secondary": ["abs", "glutes", "delts"],
-    "regions": { "delts.front": 0.3, "delts.side": 0.6, "delts.rear": 0.3, "adductors": 0.3 },
+    "muscles": ["Unterer Rücken, seitliche Bauchmuskeln, Gesäß, Schultern, Latissimus, Bauch", "Lower back, obliques, glutes, shoulders, lats, abs"],
+    "primary": ["lowerback", "obliques", "glutes"],
+    "secondary": ["delts", "lats", "abs"],
+    "regions": { "delts.side": 0.6, "glutes.med": 1, "glutes.max": 0.6 },
     "how": [
       ["Seitlich auf einen Unterarm stützen, Ellbogen unter der Schulter, Beine gestreckt übereinander.", "Prop yourself up on one forearm, elbow under your shoulder, legs straight and stacked."],
       ["Hüfte anheben, bis der Körper eine gerade Linie bildet.", "Lift your hips until your body forms a straight line."],
@@ -97,10 +96,9 @@
   },
   "Beinheben liegend": {
     "compound": false,
-    "muscles": ["Unterer Bauch, Hüftbeuger", "Lower abs, hip flexors"],
+    "muscles": ["Bauch", "Abs"],
     "primary": ["abs"],
-    "secondary": [],
-    "regions": { "abs.lower": 1, "abs.upper": 0.6, "quads.middle": 0.3 },
+    "regions": { "obliques": 0.3, "glutes.med": 0.3, "quads.middle": 0.3 },
     "how": [
       ["Auf den Rücken legen, Hände neben dem Körper oder unter dem Gesäß.", "Lie on your back, hands at your sides or under your glutes."],
       ["Gestreckte Beine bis etwa senkrecht anheben.", "Raise your straight legs to about vertical."],
@@ -114,10 +112,10 @@
   "Beinheben hängend": {
     "compound": false,
     "warning": ["Langsam ablassen, nicht schwingen – Schwung belastet Schultern und unteren Rücken. Bei Schulterproblemen lieber Beinheben liegend.", "Lower slowly, don't swing – momentum stresses your shoulders and lower back. With shoulder problems, do lying leg raises instead."],
-    "muscles": ["Unterer Bauch, Hüftbeuger, Griffkraft", "Lower abs, hip flexors, grip"],
+    "muscles": ["Bauch, seitliche Bauchmuskeln, Oberschenkel vorne", "Abs, obliques, quads"],
     "primary": ["abs"],
-    "secondary": ["obliques", "forearms"],
-    "regions": { "abs.lower": 1, "abs.upper": 0.6, "quads.middle": 0.3, "lats.upper": 0.3, "lats.lower": 0.3 },
+    "secondary": ["obliques", "quads"],
+    "regions": { "traps.lower": 0.3, "lats.upper": 0.3, "lats.lower": 0.3, "lowerback": 0.3, "forearms": 0.3, "glutes.med": 0.3, "quads.middle": 0.6 },
     "how": [
       ["An einer Klimmzugstange hängen, Körper ruhig.", "Hang from a pull-up bar, body still."],
       ["Beine (gestreckt oder angewinkelt) nach oben heben und das Becken einrollen.", "Raise your legs (straight or bent) and curl your pelvis up."],
@@ -130,10 +128,10 @@
   },
   "Knieheben am Gerät": {
     "compound": false,
-    "muscles": ["Unterer Bauch, Hüftbeuger", "Lower abs, hip flexors"],
+    "muscles": ["Bauch, seitliche Bauchmuskeln, Oberschenkel vorne", "Abs, obliques, quads"],
     "primary": ["abs"],
-    "secondary": ["obliques"],
-    "regions": { "abs.lower": 1, "abs.upper": 0.3, "quads.middle": 0.3 },
+    "secondary": ["obliques", "quads"],
+    "regions": { "traps.lower": 0.3, "lats.upper": 0.3, "lats.lower": 0.3, "lowerback": 0.3, "glutes.med": 0.3, "quads.middle": 0.6 },
     "how": [
       ["Unterarme auf die Polster, Rücken an die Lehne, Beine hängen.", "Forearms on the pads, back against the backrest, legs hanging."],
       ["Knie zur Brust ziehen und das Becken leicht einrollen.", "Pull your knees to your chest and curl your pelvis slightly."],
@@ -146,10 +144,10 @@
   },
   "Mountain Climbers": {
     "compound": null,
-    "muscles": ["Rumpf, Schultern, Hüftbeuger, Ausdauer", "Core, shoulders, hip flexors, conditioning"],
-    "primary": ["abs"],
-    "secondary": ["delts", "quads"],
-    "regions": { "abs.lower": 1, "abs.upper": 0.6, "delts.front": 0.6, "delts.side": 0.3, "delts.rear": 0.3, "chest.mid": 0.3 },
+    "muscles": ["Gesäß, Schultern, Trizeps, Bauch, seitliche Bauchmuskeln", "Glutes, shoulders, triceps, abs, obliques"],
+    "primary": ["glutes"],
+    "secondary": ["delts", "triceps", "abs", "obliques"],
+    "regions": { "chest.upper": 0.3, "chest.mid": 0.3, "delts.front": 0.6, "triceps.lateral": 0.3, "triceps.long": 0.6, "triceps.medial": 0.3, "forearms": 0.3, "glutes.med": 1, "glutes.max": 0.6, "quads.outer": 0.3, "quads.middle": 0.3, "quads.inner": 0.3, "hamstrings.outer": 0.3, "adductors": 0.3, "calves.outer": 0.3, "calves.inner": 0.3 },
     "how": [
       ["In den hohen Liegestütz gehen, Hände unter den Schultern.", "Get into a high plank, hands under your shoulders."],
       ["Abwechselnd die Knie schnell Richtung Brust ziehen.", "Drive your knees toward your chest alternately and quickly."],
@@ -165,12 +163,14 @@
     },
     "variantMuscles": {
       "Körpergewicht, Kreuz": {
-        "muscles": ["Schräge Bauchmuskeln, gerader Bauch, Schultern", "Obliques, abs, shoulders"],
-        "secondary": ["delts", "quads", "obliques"],
-        "regions": { "abs.lower": 1, "abs.upper": 0.6, "obliques": 1, "delts.front": 0.6, "delts.side": 0.3, "delts.rear": 0.3, "chest.mid": 0.3 }
+        "muscles": ["Schultern, Bauch, seitliche Bauchmuskeln, Gesäß, Oberschenkel vorne, Adduktoren", "Shoulders, abs, obliques, glutes, quads, adductors"],
+        "primary": ["delts", "abs", "obliques", "glutes", "quads", "adductors"],
+        "secondary": [],
+        "regions": { "chest.mid": 0.3, "delts.front": 0.6, "triceps.lateral": 0.3, "triceps.long": 0.3, "triceps.medial": 0.3, "glutes.med": 0.3, "glutes.max": 0.6, "quads.middle": 0.6, "calves.outer": 0.3, "calves.inner": 0.3, "delts.side": 0.6, "delts.rear": 0.6, "abs.upper": 0.6, "abs.lower": 0.6, "obliques": 0.6, "quads.outer": 0.6, "quads.inner": 0.6, "adductors": 0.6 }
       },
       "Körpergewicht, Spiderman": {
         "muscles": ["Schräge Bauchmuskeln, Hüftbeweglichkeit, Schultern", "Obliques, hip mobility, shoulders"],
+        "primary": ["abs"],
         "secondary": ["delts", "quads", "obliques", "adductors"],
         "regions": { "abs.lower": 1, "abs.upper": 0.6, "obliques": 1, "adductors": 0.3, "delts.front": 0.6, "delts.side": 0.3, "delts.rear": 0.3, "chest.mid": 0.3 }
       }
@@ -213,10 +213,9 @@
   },
   "Scheibenwischer": {
     "compound": false,
-    "muscles": ["Schräge Bauchmuskeln, unterer Bauch", "Obliques, lower abs"],
-    "primary": ["obliques", "abs"],
-    "secondary": ["lowerback"],
-    "regions": { "obliques": 1, "abs.lower": 1, "abs.upper": 0.3, "lowerback": 0.3 },
+    "muscles": ["Bauch, seitliche Bauchmuskeln", "Abs, obliques"],
+    "primary": ["abs", "obliques"],
+    "regions": { "quads.middle": 0.3, "adductors": 0.3 },
     "how": [
       ["Auf den Rücken legen, Arme seitlich ausgestreckt, Beine senkrecht nach oben (gestreckt oder angewinkelt).", "Lie on your back, arms out to the sides, legs straight up (straight or bent)."],
       ["Beine kontrolliert zu einer Seite absenken, die Schultern bleiben am Boden.", "Lower your legs to one side under control, keeping your shoulders on the floor."],
@@ -233,6 +232,7 @@
     "variantMuscles": {
       "Körpergewicht, hängend": {
         "muscles": ["Schräge Bauchmuskeln, unterer Bauch, Griffkraft", "Obliques, lower abs, grip"],
+        "primary": ["obliques", "abs"],
         "secondary": ["lats", "forearms"],
         "regions": { "obliques": 1, "abs.lower": 1, "abs.upper": 0.6, "lats.upper": 0.3, "lats.lower": 0.3, "forearms": 0.6 }
       }
@@ -274,10 +274,10 @@
   },
   "Bauchroller": {
     "compound": false,
-    "muscles": ["Gesamter Rumpf, Latissimus, Schultern", "Entire core, lats, shoulders"],
+    "muscles": ["Bauch, Latissimus, seitliche Bauchmuskeln", "Abs, lats, obliques"],
     "primary": ["abs"],
-    "secondary": ["lats", "delts", "obliques"],
-    "regions": { "delts.front": 0.6, "triceps.long": 0.3 },
+    "secondary": ["lats", "obliques"],
+    "regions": { "chest.upper": 0.3, "chest.mid": 0.3, "chest.lower": 0.3, "delts.front": 0.3 },
     "how": [
       ["Auf den Knien, Rad unter den Schultern.", "Kneel with the wheel under your shoulders."],
       ["Langsam nach vorne rollen, Körper bleibt gerade.", "Roll forward slowly, keeping your body straight."],
@@ -295,9 +295,8 @@
   },
   "Russian Twist": {
     "compound": false,
-    "muscles": ["Schräge Bauchmuskeln", "Obliques"],
-    "primary": ["obliques"],
-    "secondary": ["abs"],
+    "muscles": ["Bauch, seitliche Bauchmuskeln", "Abs, obliques"],
+    "primary": ["abs", "obliques"],
     "how": [
       ["Sitzen, Oberkörper leicht zurückgelehnt, Knie angewinkelt (Füße am Boden oder angehoben).", "Sit with your torso leaning back slightly, knees bent (feet down or lifted)."],
       ["Oberkörper abwechselnd nach links und rechts drehen.", "Rotate your torso left and right alternately."],
@@ -333,10 +332,10 @@
   },
   "Pallof Press": {
     "compound": null,
-    "muscles": ["Rumpf (Anti-Rotation)", "Core (anti-rotation)"],
-    "primary": ["obliques", "abs"],
-    "secondary": [],
-    "regions": { "abs.upper": 0.6, "abs.lower": 0.6 },
+    "muscles": ["Seitliche Bauchmuskeln, Brust, Schultern, unterer Rücken, Bauch", "Obliques, chest, shoulders, lower back, abs"],
+    "primary": ["obliques"],
+    "secondary": ["chest", "delts", "lowerback", "abs"],
+    "regions": { "chest.upper": 0.3, "chest.mid": 0.6, "delts.front": 0.6, "triceps.lateral": 0.3, "triceps.long": 0.3, "triceps.medial": 0.3 },
     "how": [
       ["Seitlich zum Kabel/Band stehen, Griff mit beiden Händen vor der Brust.", "Stand sideways to the cable/band, holding the handle at your chest with both hands."],
       ["Arme gerade nach vorne strecken, ohne dass der Körper sich zur Seite dreht.", "Press your arms straight out without letting your body rotate."],
@@ -365,10 +364,9 @@
   },
   "Reverse Crunches": {
     "compound": false,
-    "muscles": ["Gerade Bauchmuskeln (unten)", "Rectus abdominis (lower)"],
+    "muscles": ["Bauch", "Abs"],
     "primary": ["abs"],
-    "secondary": ["obliques"],
-    "regions": { "abs.lower": 1, "abs.upper": 0.3, "obliques": 0.3 },
+    "regions": { "obliques": 0.3, "glutes.max": 0.3 },
     "how": [
       ["Rückenlage, Beine angewinkelt angehoben, Hände neben dem Körper oder an der Bank.", "Lie on your back with bent legs raised, hands beside you or holding the bench."],
       ["Becken einrollen und Knie Richtung Brust ziehen, bis das Gesäß abhebt.", "Curl your pelvis and pull your knees toward your chest until your glutes lift."],
@@ -381,10 +379,8 @@
   },
   "Side Crunches": {
     "compound": false,
-    "muscles": ["Seitliche Bauchmuskeln", "Obliques"],
-    "primary": ["obliques"],
-    "secondary": ["abs"],
-    "regions": { "obliques": 1, "abs.upper": 0.3 },
+    "muscles": ["Bauch, seitliche Bauchmuskeln", "Abs, obliques"],
+    "primary": ["abs", "obliques"],
     "how": [
       ["Seitlich auf dem Boden liegen, Knie leicht angewinkelt.", "Lie on your side with your knees slightly bent."],
       ["Obere Hand an den Kopf, untere Hand auf den Bauch.", "Top hand behind your head, bottom hand on your belly."],
@@ -429,10 +425,10 @@
   },
   "Toe-Touches": {
     "compound": false,
-    "muscles": ["Gerade Bauchmuskeln (oben)", "Rectus abdominis (upper)"],
+    "muscles": ["Bauch, seitliche Bauchmuskeln, Oberschenkel vorne", "Abs, obliques, quads"],
     "primary": ["abs"],
-    "secondary": ["obliques"],
-    "regions": { "abs.upper": 1, "abs.lower": 0.3, "obliques": 0.3 },
+    "secondary": ["obliques", "quads"],
+    "regions": { "glutes.med": 0.3, "quads.middle": 0.6 },
     "how": [
       ["Ausgangsstellung je nach Variante: liegend mit gestreckten Beinen nach oben, sitzend oder stehend.", "Starting position depends on the variant: lying with legs straight up, seated or standing."],
       ["Mit den Händen Richtung Zehenspitzen greifen und dabei den Bauch anspannen.", "Reach for your toes while tightening your abs."],
@@ -500,10 +496,10 @@
   },
   "Seitliches Hüftheben": {
     "compound": false,
-    "muscles": ["Seitliche Bauchmuskeln", "Obliques"],
-    "primary": ["obliques"],
-    "secondary": ["glutes", "abs"],
-    "regions": { "obliques": 1, "glutes.med": 0.6, "abs.lower": 0.3 },
+    "muscles": ["Seitliche Bauchmuskeln, Gesäß, Schultern, unterer Rücken, Bauch", "Obliques, glutes, shoulders, lower back, abs"],
+    "primary": ["obliques", "glutes"],
+    "secondary": ["delts", "lowerback", "abs"],
+    "regions": { "delts.side": 0.6, "lats.upper": 0.3, "lats.lower": 0.3, "glutes.med": 1, "glutes.max": 0.6 },
     "how": [
       ["Seitstütz auf dem Unterarm, Füße übereinander (bzw. Füße auf einer Bank).", "Forearm side plank with feet stacked (or feet on a bench)."],
       ["Hüfte Richtung Boden absenken.", "Lower your hips toward the floor."],
@@ -567,10 +563,10 @@
   },
   "Beinschere": {
     "compound": false,
-    "muscles": ["Gerade Bauchmuskeln (unten), Adduktoren, Hüftbeuger", "Rectus abdominis (lower), adductors, hip flexors"],
+    "muscles": ["Bauch, seitliche Bauchmuskeln", "Abs, obliques"],
     "primary": ["abs"],
-    "secondary": ["adductors", "glutes"],
-    "regions": { "abs.lower": 1, "abs.upper": 0.3, "adductors": 0.6, "glutes.med": 0.3 },
+    "secondary": ["obliques"],
+    "regions": { "glutes.med": 0.3, "quads.middle": 0.3, "adductors": 0.3 },
     "how": [
       ["Rückenlage, Hände unter dem Gesäß, gestreckte Beine angehoben.", "Lie on your back, hands under your glutes, straight legs raised."],
       ["Beine abwechselnd übereinander kreuzen und wieder öffnen.", "Cross your legs over each other alternately and open them again."],
@@ -599,10 +595,9 @@
   },
   "Seitliches Oberkörperbeugen": {
     "compound": false,
-    "muscles": ["Seitliche Bauchmuskeln, unterer Rücken (Quadratus lumborum)", "Obliques, lower back (quadratus lumborum)"],
+    "muscles": ["Seitliche Bauchmuskeln, unterer Rücken, Bauch", "Obliques, lower back, abs"],
     "primary": ["obliques"],
-    "secondary": ["lowerback"],
-    "regions": { "obliques": 1, "lowerback": 0.6 },
+    "secondary": ["lowerback", "abs"],
     "how": [
       ["Aufrecht stehen, Gewicht in einer Hand (bzw. Stange auf dem Rücken oder Kabel seitlich).", "Stand tall with the weight in one hand (or a bar on your back, or a cable at your side)."],
       ["Oberkörper zur Seite des Gewichts neigen.", "Bend your torso toward the weight."],

@@ -2,10 +2,10 @@
   "Schulterdrücken": {
     "compound": true,
     "warning": ["Kein Hohlkreuz beim Drücken – Bauch und Gesäß fest. Bei Schulterschmerzen über Kopf die Last senken oder die Übung weglassen.", "Don't arch your lower back when pressing – brace abs and glutes. With pain overhead, reduce the load or skip the exercise."],
-    "muscles": ["Vordere und seitliche Schulter, Trizeps, oberer Rücken", "Front and side delts, triceps, upper back"],
+    "muscles": ["Schultern, Trizeps", "Shoulders, triceps"],
     "primary": ["delts"],
-    "secondary": ["triceps", "traps"],
-    "regions": { "delts.front": 1, "delts.side": 0.6, "traps.upper": 0.6, "triceps.lateral": 0.6, "triceps.medial": 0.6, "triceps.long": 0.3 },
+    "secondary": ["triceps"],
+    "regions": { "chest.upper": 0.3, "delts.front": 0.6, "delts.side": 1, "delts.rear": 0.3, "triceps.lateral": 0.6, "triceps.long": 0.3, "triceps.medial": 0.3 },
     "how": [
       ["Gewicht auf Schulterhöhe, Unterarme senkrecht, Bauch und Gesäß angespannt.", "Weight at shoulder height, forearms vertical, abs and glutes braced."],
       ["Senkrecht über den Kopf drücken, bis die Arme fast gestreckt sind.", "Press straight overhead until your arms are nearly straight."],
@@ -22,10 +22,9 @@
   },
   "Arnold-Press": {
     "compound": true,
-    "muscles": ["Vordere und seitliche Schulter, Trizeps", "Front and side delts, triceps"],
+    "muscles": ["Schultern", "Shoulders"],
     "primary": ["delts"],
-    "secondary": ["triceps"],
-    "regions": { "delts.front": 1, "delts.side": 1, "triceps.lateral": 0.6, "triceps.medial": 0.6, "triceps.long": 0.3, "traps.upper": 0.3 },
+    "regions": { "delts.front": 1, "delts.side": 1, "delts.rear": 0.6, "traps.upper": 0.3, "traps.middle": 0.3, "traps.lower": 0.3, "triceps.lateral": 0.3, "triceps.long": 0.3, "triceps.medial": 0.3, "forearms": 0.3 },
     "how": [
       ["Hanteln vor dem Gesicht, Handflächen zeigen zu dir.", "Dumbbells in front of your face, palms facing you."],
       ["Beim Hochdrücken die Arme öffnen und die Hände nach außen drehen.", "As you press up, open your arms and rotate your palms to face forward."],
@@ -38,10 +37,9 @@
   },
   "Seitheben": {
     "compound": false,
-    "muscles": ["Seitliche Schulter", "Side delts"],
+    "muscles": ["Schultern", "Shoulders"],
     "primary": ["delts"],
-    "secondary": ["traps"],
-    "regions": { "delts.side": 1, "delts.front": 0.3, "delts.rear": 0.3, "traps.upper": 0.6 },
+    "regions": { "delts.front": 0.6, "delts.side": 1, "delts.rear": 0.6 },
     "how": [
       ["Aufrecht stehen, Gewicht seitlich am Körper, Ellbogen leicht gebeugt.", "Stand tall, weight at your sides, elbows slightly bent."],
       ["Arme seitlich bis etwa Schulterhöhe anheben – Ellbogen führen.", "Raise your arms out to the side to about shoulder height – lead with the elbows."],
@@ -59,10 +57,10 @@
   },
   "Frontheben": {
     "compound": false,
-    "muscles": ["Vordere Schulter", "Front delts"],
+    "muscles": ["Schultern, Brust", "Shoulders, chest"],
     "primary": ["delts"],
     "secondary": ["chest"],
-    "regions": { "delts.front": 1, "delts.side": 0.3, "chest.upper": 0.6 },
+    "regions": { "chest.upper": 0.6, "delts.front": 1, "delts.side": 0.3, "delts.rear": 0.3 },
     "how": [
       ["Aufrecht stehen, Gewicht vor den Oberschenkeln.", "Stand tall, weight in front of your thighs."],
       ["Mit fast gestreckten Armen nach vorne bis Schulterhöhe heben.", "Raise it forward with nearly straight arms to shoulder height."],
@@ -75,10 +73,9 @@
   },
   "Vorgebeugtes Seitheben": {
     "compound": false,
-    "muscles": ["Hintere Schulter, oberer Rücken", "Rear delts, upper back"],
+    "muscles": ["Schultern", "Shoulders"],
     "primary": ["delts"],
-    "secondary": ["traps"],
-    "regions": { "delts.rear": 1, "delts.side": 0.3, "traps.middle": 0.6, "lats.upper": 0.3 },
+    "regions": { "delts.front": 0.3, "delts.side": 0.3, "delts.rear": 1 },
     "how": [
       ["Mit geradem Rücken weit nach vorne beugen (stehend, sitzend oder bäuchlings auf der Schrägbank), Arme leicht gebeugt.", "Hinge far forward with a flat back (standing, seated or chest-down on an incline bench), arms slightly bent."],
       ["Arme seitlich nach außen und hinten öffnen.", "Open your arms out and back."],
@@ -94,10 +91,10 @@
   },
   "Face Pulls": {
     "compound": false,
-    "muscles": ["Hintere Schulter, Rotatorenmanschette, oberer Rücken", "Rear delts, rotator cuff, upper back"],
-    "primary": ["delts", "traps"],
-    "secondary": [],
-    "regions": { "delts.rear": 1, "delts.side": 0.3, "traps.middle": 1, "traps.upper": 0.3 },
+    "muscles": ["Schultern, Latissimus, Trapez", "Shoulders, lats, traps"],
+    "primary": ["delts", "lats"],
+    "secondary": ["traps"],
+    "regions": { "delts.rear": 1, "traps.upper": 0.3, "traps.middle": 0.6, "traps.lower": 0.6, "biceps.long": 0.3, "biceps.short": 0.3, "biceps.brachialis": 0.3, "forearms": 0.3 },
     "how": [
       ["Seil am Kabel auf Kopf- oder Augenhöhe, mit Daumen nach hinten greifen.", "Rope on a cable at head or eye height, grip with thumbs pointing back."],
       ["Seil Richtung Gesicht ziehen, dabei die Enden auseinanderziehen.", "Pull the rope toward your face, spreading the ends apart."],
@@ -115,16 +112,17 @@
     "variantMuscles": {
       "Kabelzug, Stange": {
         "muscles": ["Hintere Schulter, oberer und mittlerer Rücken (Trapez)", "Rear delts, upper and mid back (traps)"],
+        "primary": ["delts", "traps"],
+        "secondary": [],
         "regions": { "delts.rear": 1, "delts.side": 0.3, "traps.middle": 1, "traps.upper": 0.6 }
       }
     }
   },
   "Band Pull-Aparts": {
     "compound": false,
-    "muscles": ["Hintere Schulter, oberer Rücken", "Rear delts, upper back"],
-    "primary": ["delts", "traps"],
-    "secondary": [],
-    "regions": { "delts.rear": 1, "traps.middle": 1, "traps.upper": 0.3 },
+    "muscles": ["Schultern", "Shoulders"],
+    "primary": ["delts"],
+    "regions": { "delts.front": 0.3, "delts.side": 0.3, "delts.rear": 1 },
     "how": [
       ["Band schulterbreit mit gestreckten Armen vor der Brust halten.", "Hold the band at shoulder width with straight arms in front of your chest."],
       ["Band auseinanderziehen, bis es die Brust berührt.", "Pull the band apart until it touches your chest."],
@@ -138,10 +136,10 @@
   "Aufrechtes Rudern": {
     "compound": true,
     "warning": ["Ellbogen nur bis etwa Schulterhöhe heben – höher kann Sehnen in der Schulter einklemmen. Ein breiterer Griff schont die Schultern.", "Raise your elbows only to about shoulder height – higher can pinch tendons in the shoulder. A wider grip is easier on the shoulders."],
-    "muscles": ["Seitliche Schulter, Trapez", "Side delts, traps"],
-    "primary": ["delts", "traps"],
-    "secondary": ["biceps"],
-    "regions": { "delts.side": 1, "delts.front": 0.6, "traps.upper": 1, "traps.middle": 0.3 },
+    "muscles": ["Schultern, Trapez", "Shoulders, traps"],
+    "primary": ["delts"],
+    "secondary": ["traps"],
+    "regions": { "delts.front": 0.6, "delts.side": 1, "delts.rear": 0.3, "traps.upper": 0.6, "traps.middle": 0.3 },
     "how": [
       ["Aufrecht stehen, Gewicht vor dem Körper, etwa schulterbreit greifen.", "Stand tall, weight in front of you, grip about shoulder-width."],
       ["Mit den Ellbogen voran bis etwa Brusthöhe ziehen.", "Pull up leading with your elbows to about chest height."],
@@ -158,16 +156,17 @@
     "variantMuscles": {
       "Langhantel, breiter Griff": {
         "muscles": ["Seitliche Schulter, oberer Trapez", "Side delts, upper traps"],
+        "primary": ["delts", "traps"],
+        "secondary": ["biceps"],
         "regions": { "delts.side": 1, "delts.front": 0.6, "delts.rear": 0.3, "traps.upper": 0.6, "traps.middle": 0.3 }
       }
     }
   },
   "Shrugs": {
     "compound": false,
-    "muscles": ["Oberer Trapez (Nacken)", "Upper traps"],
+    "muscles": ["Trapez", "Traps"],
     "primary": ["traps"],
-    "secondary": ["forearms"],
-    "regions": { "traps.upper": 1, "traps.middle": 0.3 },
+    "regions": { "traps.upper": 1, "traps.middle": 0.6 },
     "how": [
       ["Aufrecht stehen, Gewicht an gestreckten Armen.", "Stand tall holding the weight at arm's length."],
       ["Schultern gerade nach oben Richtung Ohren ziehen.", "Lift your shoulders straight up toward your ears."],
@@ -184,10 +183,10 @@
   },
   "Pike Push-Up": {
     "compound": true,
-    "muscles": ["Schultern, Trizeps", "Shoulders, triceps"],
+    "muscles": ["Schultern, Brust, Trizeps", "Shoulders, chest, triceps"],
     "primary": ["delts"],
-    "secondary": ["triceps", "chest"],
-    "regions": { "delts.front": 1, "delts.side": 0.6, "chest.upper": 0.6, "triceps.lateral": 0.6, "triceps.medial": 0.6, "triceps.long": 0.3 },
+    "secondary": ["chest", "triceps"],
+    "regions": { "chest.upper": 0.6, "chest.mid": 0.3, "delts.front": 1, "delts.side": 0.6, "delts.rear": 0.3, "traps.upper": 0.3, "traps.middle": 0.3, "traps.lower": 0.3 },
     "how": [
       ["Aus dem Liegestütz die Hüfte hochschieben, sodass der Körper ein umgedrehtes V bildet.", "From a push-up position push your hips up so your body forms an upside-down V."],
       ["Kopf zwischen den Händen Richtung Boden absenken.", "Lower your head toward the floor between your hands."],
@@ -201,10 +200,10 @@
   "Military Press": {
     "compound": true,
     "warning": ["Im Stand trägt der untere Rücken mit – kein Hohlkreuz, Gesäß und Bauch fest. Stange vor dem Gesicht vorbei, nicht hinter den Kopf.", "Standing, your lower back helps carry the load – no arching, brace glutes and abs. Move the bar past your face, never behind your head."],
-    "muscles": ["Vordere und seitliche Schulter, Trizeps, oberer Trapez", "Front and side delts, triceps, upper traps"],
+    "muscles": ["Schultern, Brust", "Shoulders, chest"],
     "primary": ["delts"],
-    "secondary": ["triceps", "traps", "abs"],
-    "regions": { "delts.front": 1, "delts.side": 0.6, "traps.upper": 0.6, "triceps.lateral": 0.6, "triceps.medial": 0.6, "triceps.long": 0.3, "abs.upper": 0.3, "abs.lower": 0.3, "glutes.max": 0.3 },
+    "secondary": ["chest"],
+    "regions": { "chest.upper": 0.6, "chest.mid": 0.3, "delts.front": 1, "delts.side": 0.6, "delts.rear": 0.3, "triceps.lateral": 0.3, "triceps.long": 0.3, "triceps.medial": 0.3 },
     "how": [
       ["Stange etwas mehr als schulterbreit greifen, vor dem Hals auf den Schultern ablegen.", "Grip the bar slightly wider than shoulder width and rest it on your front shoulders."],
       ["Bauch und Gesäß anspannen, Füße hüftbreit.", "Brace your abs and glutes, feet hip-width apart."],
@@ -241,10 +240,10 @@
   "Handstand": {
     "compound": null,
     "warning": ["An der Wand üben, bis du sicher abrollen oder seitlich aussteigen kannst. Bei Bluthochdruck, Glaukom oder Nackenproblemen vorher ärztlich abklären.", "Practice against a wall until you can safely roll out or step out to the side. With high blood pressure, glaucoma or neck problems, check with a doctor first."],
-    "muscles": ["Schultern, Trizeps, Rumpf, Gleichgewicht", "Shoulders, triceps, core, balance"],
-    "primary": ["delts"],
-    "secondary": ["triceps", "traps", "abs", "forearms"],
-    "regions": { "delts.front": 1, "delts.side": 0.6, "traps.upper": 0.6, "triceps.lateral": 0.6, "triceps.medial": 0.6, "triceps.long": 0.3, "abs.upper": 0.3, "abs.lower": 0.3 },
+    "muscles": ["Schultern, Gesäß, Brust, Trapez, Trizeps", "Shoulders, glutes, chest, traps, triceps"],
+    "primary": ["delts", "glutes"],
+    "secondary": ["chest", "traps", "triceps"],
+    "regions": { "chest.upper": 0.6, "chest.mid": 0.3, "delts.front": 1, "delts.side": 1, "delts.rear": 0.6, "traps.upper": 0.6, "traps.middle": 0.3, "traps.lower": 0.6, "forearms": 0.3, "abs.upper": 0.3, "abs.lower": 0.3, "glutes.max": 1, "quads.outer": 0.3, "quads.middle": 0.3, "quads.inner": 0.3, "hamstrings.outer": 0.3, "hamstrings.inner": 0.3, "calves.outer": 0.3, "calves.inner": 0.3 },
     "how": [
       ["Hände schulterbreit auf den Boden, Finger gespreizt.", "Place your hands shoulder-width apart on the floor, fingers spread."],
       ["Mit einem Bein Schwung holen und in den Handstand kicken, das zweite Bein folgt.", "Kick up into the handstand with one leg, the other follows."],
@@ -262,10 +261,9 @@
   },
   "Butterfly Reverse": {
     "compound": false,
-    "muscles": ["Hintere Schulter, oberer Rücken", "Rear delts, upper back"],
+    "muscles": ["Schultern", "Shoulders"],
     "primary": ["delts"],
-    "secondary": ["traps"],
-    "regions": { "delts.rear": 1, "delts.side": 0.3, "traps.middle": 0.6, "lats.upper": 0.3 },
+    "regions": { "delts.front": 0.3, "delts.side": 0.3, "delts.rear": 1 },
     "how": [
       ["An der Maschine mit der Brust zum Polster sitzen bzw. mittig zwischen zwei Kabelrollen stehen.", "Sit with your chest against the pad on the machine, or stand between two cable pulleys."],
       ["Arme leicht gebeugt vor dem Körper, Griffe auf Schulterhöhe.", "Arms slightly bent in front of you, handles at shoulder height."],

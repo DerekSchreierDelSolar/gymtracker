@@ -1,10 +1,9 @@
 {
   "Bizeps-Curls": {
     "compound": false,
-    "muscles": ["Bizeps, Unterarm", "Biceps, forearms"],
+    "muscles": ["Bizeps, Unterarme", "Biceps, forearms"],
     "primary": ["biceps"],
     "secondary": ["forearms"],
-    "regions": { "biceps.long": 1, "biceps.short": 1, "biceps.brachialis": 0.6 },
     "how": [
       ["Aufrecht stehen, Gewicht in Untergriff, Ellbogen nah am Körper.", "Stand tall, underhand grip, elbows close to your sides."],
       ["Gewicht durch Beugen im Ellbogen hochcurlen.", "Curl the weight up by bending at the elbows."],
@@ -29,20 +28,23 @@
     "variantMuscles": {
       "Langhantel, breiter Griff": {
         "muscles": ["Bizeps (v. a. kurzer Kopf), Unterarm", "Biceps (especially the short head), forearms"],
+        "primary": ["biceps"],
+        "secondary": ["forearms"],
         "regions": { "biceps.short": 1, "biceps.long": 0.6, "biceps.brachialis": 0.6 }
       },
       "Langhantel, enger Griff": {
         "muscles": ["Bizeps (v. a. langer Kopf), Unterarm", "Biceps (especially the long head), forearms"],
+        "primary": ["biceps"],
+        "secondary": ["forearms"],
         "regions": { "biceps.long": 1, "biceps.short": 0.6, "biceps.brachialis": 0.6 }
       }
     }
   },
   "Hammer Curls": {
     "compound": false,
-    "muscles": ["Oberarmmuskel (Brachialis), Bizeps, Unterarm", "Brachialis, biceps, forearms"],
+    "muscles": ["Bizeps, Unterarme", "Biceps, forearms"],
     "primary": ["biceps", "forearms"],
-    "secondary": [],
-    "regions": { "biceps.long": 0.6, "biceps.short": 0.3, "biceps.brachialis": 1 },
+    "regions": { "biceps.long": 0.6, "biceps.short": 0.6, "biceps.brachialis": 1 },
     "how": [
       ["Gewicht mit neutralem Griff halten (Daumen zeigt nach vorne).", "Hold the weight with a neutral grip (thumbs pointing forward)."],
       ["Hochcurlen, ohne das Handgelenk zu drehen.", "Curl up without rotating your wrist."],
@@ -60,10 +62,10 @@
   },
   "Konzentrationscurls": {
     "compound": false,
-    "muscles": ["Bizeps", "Biceps"],
+    "muscles": ["Bizeps, Unterarme", "Biceps, forearms"],
     "primary": ["biceps"],
-    "secondary": [],
-    "regions": { "biceps.long": 0.6, "biceps.short": 1, "biceps.brachialis": 0.3 },
+    "secondary": ["forearms"],
+    "regions": { "biceps.long": 1, "biceps.short": 1, "biceps.brachialis": 0.6 },
     "how": [
       ["Sitzen, Ellbogen an der Innenseite des Oberschenkels abstützen.", "Sit and brace your elbow against the inside of your thigh."],
       ["Hantel langsam hochcurlen.", "Curl the dumbbell up slowly."],
@@ -76,10 +78,10 @@
   },
   "Schrägbank-Curls": {
     "compound": false,
-    "muscles": ["Bizeps (langer Kopf, Dehnung)", "Biceps (long head, stretch)"],
+    "muscles": ["Bizeps, Unterarme", "Biceps, forearms"],
     "primary": ["biceps"],
-    "secondary": [],
-    "regions": { "biceps.long": 1, "biceps.short": 0.6, "biceps.brachialis": 0.3 },
+    "secondary": ["forearms"],
+    "regions": { "biceps.long": 1, "biceps.short": 0.6, "biceps.brachialis": 1 },
     "how": [
       ["Auf eine Schrägbank (ca. 45–60°) setzen, Arme hängen senkrecht nach unten.", "Sit on an incline bench (about 45–60°), arms hanging straight down."],
       ["Hanteln hochcurlen, Oberarme bleiben senkrecht.", "Curl the dumbbells up, keeping your upper arms vertical."],
@@ -92,10 +94,10 @@
   },
   "Scott-Curls": {
     "compound": false,
-    "muscles": ["Bizeps, Brachialis", "Biceps, brachialis"],
+    "muscles": ["Bizeps, Unterarme", "Biceps, forearms"],
     "primary": ["biceps"],
     "secondary": ["forearms"],
-    "regions": { "biceps.long": 0.6, "biceps.short": 1, "biceps.brachialis": 0.6 },
+    "regions": { "biceps.long": 1, "biceps.short": 1, "biceps.brachialis": 0.6 },
     "how": [
       ["Oberarme flach auf das schräge Polster legen, Achseln an der Oberkante.", "Lay your upper arms flat on the angled pad, armpits at the top edge."],
       ["Gewicht hochcurlen.", "Curl the weight up."],
@@ -108,10 +110,9 @@
   },
   "Reverse Curls": {
     "compound": false,
-    "muscles": ["Unterarm (Oberseite), Brachialis", "Forearms (top), brachialis"],
-    "primary": ["forearms"],
-    "secondary": ["biceps"],
-    "regions": { "biceps.long": 0.3, "biceps.short": 0.3, "biceps.brachialis": 1 },
+    "muscles": ["Bizeps, Unterarme", "Biceps, forearms"],
+    "primary": ["biceps", "forearms"],
+    "regions": { "biceps.long": 0.6, "biceps.short": 0.6, "biceps.brachialis": 1 },
     "how": [
       ["Stange im Obergriff schulterbreit halten.", "Hold the bar with an overhand grip at shoulder width."],
       ["Mit Ellbogen am Körper hochcurlen.", "Curl up with your elbows at your sides."],
@@ -143,10 +144,10 @@
   },
   "Trizepsdrücken": {
     "compound": false,
-    "muscles": ["Trizeps", "Triceps"],
+    "muscles": ["Trizeps, Unterarme", "Triceps, forearms"],
     "primary": ["triceps"],
-    "secondary": [],
-    "regions": { "triceps.lateral": 1, "triceps.medial": 1, "triceps.long": 0.6 },
+    "secondary": ["forearms"],
+    "regions": { "triceps.lateral": 1, "triceps.long": 0.6, "triceps.medial": 1 },
     "how": [
       ["Vor dem hohen Kabel stehen, Stange oder Seil greifen, Ellbogen am Körper.", "Stand at a high cable, grab a bar or rope, elbows at your sides."],
       ["Arme nach unten strecken, bis sie ganz gestreckt sind.", "Push down until your arms are fully straight."],
@@ -166,22 +167,24 @@
     },
     "variantMuscles": {
       "Kabelzug, Seil": {
-        "muscles": ["Trizeps (v. a. äußerer Kopf)", "Triceps (especially the lateral head)"],
-        "regions": { "triceps.lateral": 1, "triceps.medial": 0.6, "triceps.long": 0.6 }
+        "muscles": ["Trizeps, Unterarme", "Triceps, forearms"],
+        "primary": ["triceps"],
+        "secondary": ["forearms"],
+        "regions": { "triceps.lateral": 1, "triceps.long": 0.6, "triceps.medial": 1 }
       },
       "Kabelzug, Untergriff": {
-        "muscles": ["Trizeps (v. a. innerer Kopf), Unterarm", "Triceps (especially the medial head), forearms"],
+        "muscles": ["Trizeps, Unterarme", "Triceps, forearms"],
+        "primary": ["triceps"],
         "secondary": ["forearms"],
-        "regions": { "triceps.medial": 1, "triceps.lateral": 0.6, "triceps.long": 0.3 }
+        "regions": {}
       }
     }
   },
   "Trizepsdrücken über Kopf": {
     "compound": false,
-    "muscles": ["Trizeps (v. a. langer Kopf)", "Triceps (especially the long head)"],
+    "muscles": ["Trizeps", "Triceps"],
     "primary": ["triceps"],
-    "secondary": [],
-    "regions": { "triceps.long": 1, "triceps.lateral": 0.6, "triceps.medial": 0.6 },
+    "regions": { "triceps.lateral": 0.6, "triceps.long": 1, "triceps.medial": 0.6, "forearms": 0.3 },
     "how": [
       ["Gewicht über den Kopf bringen, Oberarme neben dem Kopf.", "Bring the weight overhead with your upper arms beside your head."],
       ["Gewicht hinter dem Kopf absenken, bis die Dehnung spürbar ist.", "Lower it behind your head until you feel a stretch."],
@@ -198,10 +201,10 @@
   },
   "Trizeps-Kickbacks": {
     "compound": false,
-    "muscles": ["Trizeps", "Triceps"],
+    "muscles": ["Trizeps, Unterarme", "Triceps, forearms"],
     "primary": ["triceps"],
-    "secondary": [],
-    "regions": { "triceps.lateral": 1, "triceps.long": 0.6, "triceps.medial": 0.6 },
+    "secondary": ["forearms"],
+    "regions": { "triceps.lateral": 1, "triceps.long": 0.6, "triceps.medial": 1 },
     "how": [
       ["Vorgebeugt, Oberarm waagerecht und nah am Körper.", "Bent over, upper arm parallel to the floor and close to your body."],
       ["Unterarm nach hinten strecken, bis der Arm gerade ist.", "Extend your forearm back until your arm is straight."],
@@ -214,10 +217,10 @@
   },
   "French Press": {
     "compound": false,
-    "muscles": ["Trizeps", "Triceps"],
+    "muscles": ["Trizeps, Unterarme", "Triceps, forearms"],
     "primary": ["triceps"],
-    "secondary": [],
-    "regions": { "triceps.long": 1, "triceps.lateral": 0.6, "triceps.medial": 0.6 },
+    "secondary": ["forearms"],
+    "regions": { "triceps.lateral": 1, "triceps.long": 1, "triceps.medial": 0.6 },
     "how": [
       ["Auf die Bank legen, Gewicht mit gestreckten Armen über der Brust.", "Lie on the bench with the weight above your chest, arms straight."],
       ["Nur im Ellbogen beugen und das Gewicht zur Stirn bzw. knapp dahinter absenken.", "Bend only at the elbows, lowering the weight to your forehead or just behind it."],
@@ -230,10 +233,10 @@
   },
   "Enges Bankdrücken": {
     "compound": true,
-    "muscles": ["Trizeps, Brust, vordere Schulter", "Triceps, chest, front delts"],
-    "primary": ["triceps", "chest"],
-    "secondary": ["delts"],
-    "regions": { "triceps.lateral": 1, "triceps.medial": 1, "triceps.long": 0.6, "chest.mid": 1, "chest.upper": 0.6, "chest.lower": 0.3, "delts.front": 0.6 },
+    "muscles": ["Brust, Schultern, Trizeps", "Chest, shoulders, triceps"],
+    "primary": ["chest"],
+    "secondary": ["delts", "triceps"],
+    "regions": { "chest.upper": 1, "chest.mid": 1, "chest.lower": 0.6, "delts.front": 0.6, "triceps.lateral": 0.6, "triceps.long": 0.3, "triceps.medial": 0.6, "forearms": 0.3 },
     "how": [
       ["Wie beim Bankdrücken liegen, Griff etwa schulterbreit.", "Set up like a bench press with a grip about shoulder-width."],
       ["Stange zur unteren Brust absenken, Ellbogen nah am Körper.", "Lower the bar to your lower chest, elbows close to your body."],
@@ -247,10 +250,9 @@
   "Bankdips": {
     "compound": true,
     "warning": ["Die Hände hinter dem Körper drehen die Schultern ungünstig nach innen – nur kleine Tiefe, kein Zusatzgewicht auf dem Schoß bei Schulterbeschwerden.", "Hands behind your body put the shoulders in an awkward position – keep the depth small and no extra weight on your lap if your shoulders complain."],
-    "muscles": ["Trizeps, vordere Schulter", "Triceps, front delts"],
+    "muscles": ["Trizeps", "Triceps"],
     "primary": ["triceps"],
-    "secondary": ["delts", "chest"],
-    "regions": { "triceps.lateral": 1, "triceps.medial": 1, "triceps.long": 0.6, "delts.front": 0.6, "chest.lower": 0.6, "chest.mid": 0.3 },
+    "regions": { "triceps.lateral": 1, "triceps.long": 1, "triceps.medial": 0.6 },
     "how": [
       ["Hände hinter dem Körper auf eine Bankkante, Beine nach vorne.", "Hands on the edge of a bench behind you, legs out in front."],
       ["Gesäß vor der Bank nach unten absenken, bis die Oberarme etwa waagerecht sind.", "Lower your hips in front of the bench until your upper arms are about parallel."],
@@ -267,10 +269,10 @@
   },
   "Enge Liegestütze": {
     "compound": true,
-    "muscles": ["Trizeps, Brust", "Triceps, chest"],
-    "primary": ["triceps", "chest"],
-    "secondary": ["delts"],
-    "regions": { "triceps.lateral": 1, "triceps.medial": 1, "triceps.long": 0.6, "chest.mid": 1, "chest.lower": 0.6, "chest.upper": 0.3, "delts.front": 0.6 },
+    "muscles": ["Brust, Schultern, Trizeps, Bauch, Oberschenkel vorne", "Chest, shoulders, triceps, abs, quads"],
+    "primary": ["chest", "delts", "triceps"],
+    "secondary": ["abs", "quads"],
+    "regions": { "chest.upper": 1, "chest.mid": 1, "chest.lower": 0.6, "delts.front": 1, "forearms": 0.3, "obliques": 0.3, "glutes.max": 0.3 },
     "how": [
       ["Hände etwa schulterbreit oder enger unter der Brust aufsetzen.", "Place your hands about shoulder-width or closer, under your chest."],
       ["Körper gerade, Brust zu den Händen absenken.", "Keep your body straight and lower your chest to your hands."],
@@ -316,10 +318,8 @@
   },
   "Wrist Roller": {
     "compound": false,
-    "muscles": ["Unterarme (Beuger und Strecker), Griffkraft, Schultern halten", "Forearms (flexors and extensors), grip, shoulders hold"],
+    "muscles": ["Unterarme", "Forearms"],
     "primary": ["forearms"],
-    "secondary": ["delts"],
-    "regions": { "forearms": 1, "delts.front": 0.3 },
     "how": [
       ["Stab mit Seil und Gewichtsscheibe mit gestreckten Armen vor dem Körper halten.", "Hold the roller with rope and plate in front of you with straight arms."],
       ["Seil durch abwechselndes Drehen der Handgelenke aufrollen, bis die Scheibe oben ist.", "Wind the rope up by alternately turning your wrists until the plate reaches the top."],
@@ -333,10 +333,10 @@
   "Trizeps-Dips": {
     "compound": true,
     "warning": ["Nur so tief, bis die Oberarme etwa waagerecht sind – tiefer belastet die vordere Schulter stark. Bei Schulterbeschwerden lieber Trizepsdrücken am Kabel.", "Only go down until your upper arms are about level – deeper puts a lot of stress on the front of the shoulder. With shoulder problems, do cable pushdowns instead."],
-    "muscles": ["Trizeps, untere Brust, vordere Schulter", "Triceps, lower chest, front delts"],
+    "muscles": ["Trizeps, Brust", "Triceps, chest"],
     "primary": ["triceps"],
-    "secondary": ["chest", "delts"],
-    "regions": { "triceps.lateral": 1, "triceps.medial": 1, "triceps.long": 0.6, "chest.lower": 0.6, "delts.front": 0.6 },
+    "secondary": ["chest"],
+    "regions": { "chest.upper": 0.3, "chest.mid": 0.6, "chest.lower": 0.6, "delts.front": 0.3, "triceps.lateral": 1, "triceps.long": 0.6, "triceps.medial": 1, "forearms": 0.3 },
     "how": [
       ["Im Stütz am Dip-Barren starten, Arme gestreckt, Oberkörper aufrecht.", "Start in a support on the dip bars, arms straight, torso upright."],
       ["Ellbogen nach hinten beugen und absenken, bis die Oberarme etwa waagerecht sind.", "Bend your elbows backward and lower until your upper arms are about parallel."],

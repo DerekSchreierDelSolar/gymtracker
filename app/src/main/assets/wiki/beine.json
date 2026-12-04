@@ -2,10 +2,10 @@
   "Kniebeugen": {
     "compound": true,
     "warning": ["Schwer nur im Rack mit Sicherungsablagen knapp unter der tiefsten Position – so kannst du die Stange bei einem Fehlversuch sicher ablegen.", "Go heavy only in a rack with safety bars just below your lowest position – so you can set the bar down safely if you fail a rep."],
-    "muscles": ["Oberschenkel vorne, Gesäß, Adduktoren, Rumpf", "Quads, glutes, adductors, core"],
-    "primary": ["quads", "glutes"],
-    "secondary": ["adductors", "hamstrings", "lowerback", "abs"],
-    "regions": { "quads.outer": 1, "quads.middle": 1, "quads.inner": 1, "glutes.max": 1, "glutes.med": 0.3, "hamstrings.outer": 0.3, "hamstrings.inner": 0.3 },
+    "muscles": ["Gesäß, Oberschenkel vorne, Beinbeuger, Adduktoren", "Glutes, quads, hamstrings, adductors"],
+    "primary": ["glutes"],
+    "secondary": ["quads", "hamstrings", "adductors"],
+    "regions": { "glutes.max": 1, "hamstrings.outer": 0.6, "hamstrings.inner": 0.3 },
     "how": [
       ["Füße etwa schulterbreit, Fußspitzen leicht nach außen.", "Feet about shoulder-width, toes turned out slightly."],
       ["Tief einatmen, Bauch anspannen, Brust raus.", "Take a deep breath, brace your core, chest up."],
@@ -25,10 +25,10 @@
   },
   "Goblet Squat": {
     "compound": true,
-    "muscles": ["Oberschenkel vorne, Gesäß, Rumpf", "Quads, glutes, core"],
-    "primary": ["quads", "glutes"],
-    "secondary": ["adductors", "abs"],
-    "regions": { "quads.outer": 1, "quads.middle": 1, "quads.inner": 1, "glutes.max": 1, "glutes.med": 0.3, "lowerback": 0.3 },
+    "muscles": ["Gesäß, Oberschenkel vorne, Adduktoren", "Glutes, quads, adductors"],
+    "primary": ["glutes"],
+    "secondary": ["quads", "adductors"],
+    "regions": { "glutes.med": 0.3, "glutes.max": 1, "quads.outer": 0.6, "quads.middle": 0.3, "quads.inner": 0.6, "hamstrings.outer": 0.3, "hamstrings.inner": 0.3 },
     "how": [
       ["Gewicht senkrecht vor der Brust halten, Ellbogen nach unten.", "Hold the weight vertically at your chest, elbows pointing down."],
       ["Füße schulterbreit, Oberkörper aufrecht.", "Feet shoulder-width, torso upright."],
@@ -43,10 +43,10 @@
   "Frontkniebeugen": {
     "compound": true,
     "warning": ["Im Rack mit Sicherungsablagen trainieren. Kippt die Stange nach vorn, nicht festhalten, sondern nach vorn wegfallen lassen und zurücktreten.", "Train in a rack with safety bars. If the bar tips forward, don't fight it – let it drop forward and step back."],
-    "muscles": ["Oberschenkel vorne, Gesäß, oberer Rücken, Rumpf", "Quads, glutes, upper back, core"],
-    "primary": ["quads"],
-    "secondary": ["glutes", "abs", "traps"],
-    "regions": { "quads.outer": 1, "quads.middle": 1, "quads.inner": 1, "glutes.max": 0.6, "traps.upper": 0.3, "adductors": 0.6, "lowerback": 0.3 },
+    "muscles": ["Gesäß, Oberschenkel vorne, Adduktoren", "Glutes, quads, adductors"],
+    "primary": ["glutes"],
+    "secondary": ["quads", "adductors"],
+    "regions": { "glutes.max": 1, "hamstrings.outer": 0.3, "hamstrings.inner": 0.3 },
     "how": [
       ["Stange vorne auf den Schultern ablegen, Ellbogen hoch.", "Rest the bar on the front of your shoulders, elbows high."],
       ["Oberkörper bleibt sehr aufrecht.", "Keep your torso very upright."],
@@ -60,10 +60,10 @@
   "Hackenschmidt-Kniebeugen": {
     "compound": true,
     "warning": ["Sicherungshebel kennen, bevor es schwer wird, und Knie oben nicht ganz durchstrecken. Rücken bleibt flach am Polster.", "Know how the safety catches work before going heavy, and don't fully lock your knees at the top. Keep your back flat on the pad."],
-    "muscles": ["Oberschenkel vorne, Gesäß", "Quads, glutes"],
-    "primary": ["quads"],
-    "secondary": ["glutes"],
-    "regions": { "quads.outer": 1, "quads.inner": 1, "quads.middle": 0.6, "glutes.max": 0.6, "adductors": 0.3 },
+    "muscles": ["Gesäß, Oberschenkel vorne, Adduktoren", "Glutes, quads, adductors"],
+    "primary": ["glutes", "quads"],
+    "secondary": ["adductors"],
+    "regions": { "glutes.max": 1, "quads.outer": 1, "quads.middle": 0.6, "quads.inner": 1, "hamstrings.outer": 0.3, "hamstrings.inner": 0.3 },
     "how": [
       ["Rücken ans Polster, Schultern unter die Auflagen, Füße mittig auf die Plattform.", "Back against the pad, shoulders under the pads, feet in the middle of the platform."],
       ["Sicherung lösen und tief absenken.", "Release the safety and lower deep."],
@@ -77,10 +77,10 @@
   "Beinpresse": {
     "compound": true,
     "warning": ["Knie oben nicht ganz durchstrecken, Becken bleibt am Polster – hebt es unten ab, ist die Bewegung zu tief. Vor dem Lösen der Sperre prüfen, dass du das Gewicht halten kannst.", "Don't fully lock your knees at the top and keep your pelvis on the pad – if it lifts at the bottom, you're going too deep. Before releasing the catch, make sure you can hold the weight."],
-    "muscles": ["Oberschenkel vorne, Gesäß, Adduktoren", "Quads, glutes, adductors"],
-    "primary": ["quads"],
-    "secondary": ["glutes", "adductors"],
-    "regions": { "quads.outer": 1, "quads.inner": 1, "quads.middle": 0.6, "glutes.max": 0.6 },
+    "muscles": ["Gesäß, Oberschenkel vorne, Adduktoren", "Glutes, quads, adductors"],
+    "primary": ["glutes"],
+    "secondary": ["quads", "adductors"],
+    "regions": { "glutes.max": 1, "calves.outer": 0.3, "calves.inner": 0.3 },
     "how": [
       ["Rücken und Gesäß fest ans Polster, Füße schulterbreit auf die Plattform.", "Back and glutes firmly on the pad, feet shoulder-width on the platform."],
       ["Sicherung lösen, Knie Richtung Brust beugen bis etwa 90°.", "Release the safety and bend your knees toward your chest to about 90°."],
@@ -95,10 +95,10 @@
   "Rumänisches Kreuzheben": {
     "compound": true,
     "warning": ["Nur so tief absenken, wie der Rücken gerade bleibt – meist bis kurz unters Knie. Bei Rückenproblemen vorher ärztlich abklären.", "Only lower as far as your back stays straight – usually just below the knee. With back problems, check with a doctor first."],
-    "muscles": ["Beinbeuger, Gesäß, unterer Rücken", "Hamstrings, glutes, lower back"],
-    "primary": ["hamstrings", "glutes"],
-    "secondary": ["lowerback"],
-    "regions": { "hamstrings.outer": 1, "hamstrings.inner": 1, "glutes.max": 1, "adductors": 0.6, "forearms": 0.3, "traps.upper": 0.3 },
+    "muscles": ["Gesäß, Beinbeuger", "Glutes, hamstrings"],
+    "primary": ["glutes"],
+    "secondary": ["hamstrings"],
+    "regions": { "lats.upper": 0.3, "lats.lower": 0.3, "lowerback": 0.3, "glutes.med": 0.3, "glutes.max": 1, "quads.outer": 0.3, "quads.middle": 0.3, "quads.inner": 0.3, "adductors": 0.3 },
     "how": [
       ["Aufrecht mit dem Gewicht vor den Oberschenkeln starten, Knie leicht gebeugt.", "Start standing with the weight in front of your thighs, knees soft."],
       ["Hüfte weit nach hinten schieben, das Gewicht gleitet nah an den Beinen nach unten.", "Push your hips far back; the weight slides down close to your legs."],
@@ -117,10 +117,10 @@
   "Sumo-Kreuzheben": {
     "compound": true,
     "warning": ["Knie zeigen in Richtung der Zehen – fallen sie nach innen, wird es für Knie und Hüfte riskant. Bei Rückenproblemen vorher ärztlich abklären.", "Knees point the same way as your toes – if they cave in, knees and hips are at risk. With back problems, check with a doctor first."],
-    "muscles": ["Gesäß, Adduktoren, Oberschenkel, Rücken", "Glutes, adductors, quads, back"],
-    "primary": ["glutes", "adductors", "quads"],
-    "secondary": ["hamstrings", "lowerback", "traps"],
-    "regions": { "glutes.max": 1, "glutes.med": 0.6, "quads.inner": 1, "quads.outer": 0.6, "quads.middle": 0.6, "hamstrings.outer": 0.6, "hamstrings.inner": 0.6, "traps.upper": 0.6, "traps.middle": 0.3 },
+    "muscles": ["Gesäß, Beinbeuger, Adduktoren", "Glutes, hamstrings, adductors"],
+    "primary": ["glutes"],
+    "secondary": ["hamstrings", "adductors"],
+    "regions": { "lats.upper": 0.3, "lats.lower": 0.3, "lowerback": 0.3, "glutes.med": 0.3, "glutes.max": 1, "quads.outer": 0.3, "quads.middle": 0.3, "quads.inner": 0.3 },
     "how": [
       ["Weiter Stand, Fußspitzen deutlich nach außen, Stange über dem Mittelfuß.", "Wide stance, toes well turned out, bar over mid-foot."],
       ["Stange innerhalb der Beine schulterbreit greifen, Brust raus.", "Grip the bar inside your legs at shoulder width, chest up."],
@@ -134,10 +134,9 @@
   },
   "Hip Thrust": {
     "compound": true,
-    "muscles": ["Gesäß, Beinbeuger", "Glutes, hamstrings"],
+    "muscles": ["Gesäß", "Glutes"],
     "primary": ["glutes"],
-    "secondary": ["hamstrings"],
-    "regions": { "glutes.max": 1, "glutes.med": 0.6, "quads.outer": 0.3, "quads.middle": 0.3, "quads.inner": 0.3, "adductors": 0.3 },
+    "regions": { "glutes.max": 1, "hamstrings.outer": 0.3, "hamstrings.inner": 0.3, "adductors": 0.3 },
     "how": [
       ["Oberer Rücken an der Bank, Gewicht (mit Polster) auf der Hüfte, Füße hüftbreit.", "Upper back against a bench, padded weight across your hips, feet hip-width."],
       ["Hüfte nach oben drücken, bis Oberkörper und Oberschenkel eine Linie bilden.", "Drive your hips up until your torso and thighs form a line."],
@@ -151,10 +150,10 @@
   },
   "Ausfallschritte": {
     "compound": true,
-    "muscles": ["Oberschenkel vorne, Gesäß, Gleichgewicht", "Quads, glutes, balance"],
-    "primary": ["quads", "glutes"],
-    "secondary": ["adductors", "hamstrings"],
-    "regions": { "quads.outer": 1, "quads.middle": 1, "quads.inner": 1, "glutes.max": 1, "glutes.med": 0.6 },
+    "muscles": ["Gesäß, Oberschenkel vorne, Beinbeuger, Adduktoren", "Glutes, quads, hamstrings, adductors"],
+    "primary": ["glutes"],
+    "secondary": ["quads", "hamstrings", "adductors"],
+    "regions": { "glutes.med": 0.3, "glutes.max": 1, "hamstrings.outer": 0.6, "hamstrings.inner": 0.3 },
     "how": [
       ["Aufrecht stehen und einen großen Schritt nach vorne machen.", "Stand tall and take a big step forward."],
       ["Beide Knie beugen, bis das hintere Knie knapp über dem Boden ist.", "Bend both knees until your back knee is just above the floor."],
@@ -170,18 +169,19 @@
     },
     "variantMuscles": {
       "Körpergewicht, Sprung": {
-        "muscles": ["Oberschenkel vorne, Gesäß, Waden, Sprungkraft", "Quads, glutes, calves, explosive power"],
-        "secondary": ["adductors", "hamstrings", "calves"],
-        "regions": { "quads.outer": 1, "quads.middle": 1, "quads.inner": 1, "glutes.max": 1, "glutes.med": 0.6, "calves.outer": 0.6, "calves.inner": 0.6 }
+        "muscles": ["Gesäß, Oberschenkel vorne, Adduktoren", "Glutes, quads, adductors"],
+        "primary": ["glutes"],
+        "secondary": ["quads", "adductors"],
+        "regions": { "glutes.med": 0.3, "glutes.max": 1, "hamstrings.outer": 0.3, "hamstrings.inner": 0.3, "calves.outer": 0.3, "calves.inner": 0.3 }
       }
     }
   },
   "Ausfallschritte gehend": {
     "compound": true,
-    "muscles": ["Oberschenkel vorne, Gesäß, Gleichgewicht", "Quads, glutes, balance"],
-    "primary": ["quads", "glutes"],
-    "secondary": ["adductors", "hamstrings"],
-    "regions": { "quads.outer": 1, "quads.middle": 1, "quads.inner": 1, "glutes.max": 1, "glutes.med": 0.6 },
+    "muscles": ["Gesäß, Oberschenkel vorne, Beinbeuger", "Glutes, quads, hamstrings"],
+    "primary": ["glutes"],
+    "secondary": ["quads", "hamstrings"],
+    "regions": { "glutes.med": 0.3, "glutes.max": 1, "adductors": 0.3 },
     "how": [
       ["Mit Hanteln in den Händen einen großen Schritt nach vorne machen und absenken.", "Holding dumbbells, take a big step forward and lower."],
       ["Mit dem vorderen Bein hochdrücken und das hintere Bein direkt nach vorne zum nächsten Schritt bringen.", "Drive up through the front leg and bring the back leg straight through into the next step."],
@@ -194,10 +194,10 @@
   },
   "Bulgarian Split Squat": {
     "compound": true,
-    "muscles": ["Oberschenkel vorne, Gesäß, Gleichgewicht", "Quads, glutes, balance"],
-    "primary": ["quads", "glutes"],
-    "secondary": ["adductors", "hamstrings"],
-    "regions": { "quads.outer": 1, "quads.middle": 1, "quads.inner": 1, "glutes.max": 1, "glutes.med": 0.6 },
+    "muscles": ["Gesäß, Oberschenkel vorne, Adduktoren", "Glutes, quads, adductors"],
+    "primary": ["glutes"],
+    "secondary": ["quads", "adductors"],
+    "regions": { "glutes.med": 0.3, "glutes.max": 1, "hamstrings.outer": 0.3, "hamstrings.inner": 0.3 },
     "how": [
       ["Hinteren Fuß mit dem Spann auf eine Bank legen, vorderer Fuß etwa ein großer Schritt davor.", "Rest the top of your back foot on a bench, front foot about a big step ahead."],
       ["Senkrecht nach unten absenken, bis der vordere Oberschenkel etwa waagerecht ist.", "Lower straight down until your front thigh is about parallel."],
@@ -213,10 +213,10 @@
   },
   "Step-Ups": {
     "compound": true,
-    "muscles": ["Oberschenkel vorne, Gesäß", "Quads, glutes"],
-    "primary": ["quads", "glutes"],
-    "secondary": ["hamstrings", "calves"],
-    "regions": { "quads.outer": 1, "quads.middle": 1, "quads.inner": 1, "glutes.max": 1, "glutes.med": 0.6 },
+    "muscles": ["Gesäß, Oberschenkel vorne, Adduktoren", "Glutes, quads, adductors"],
+    "primary": ["glutes"],
+    "secondary": ["quads", "adductors"],
+    "regions": { "glutes.max": 1, "quads.outer": 0.6, "quads.middle": 0.3, "quads.inner": 0.6, "hamstrings.outer": 0.3, "calves.outer": 0.3, "calves.inner": 0.3 },
     "how": [
       ["Einen Fuß komplett auf eine kniehohe Box oder Bank stellen.", "Place one whole foot on a knee-high box or bench."],
       ["Über das obere Bein hochdrücken, bis du oben stehst.", "Drive through the top leg until you're standing on the box."],
@@ -231,8 +231,6 @@
     "compound": false,
     "muscles": ["Oberschenkel vorne", "Quads"],
     "primary": ["quads"],
-    "secondary": [],
-    "regions": { "quads.middle": 1, "quads.outer": 0.6, "quads.inner": 0.6 },
     "how": [
       ["Rückenlehne so einstellen, dass das Knie auf Höhe der Drehachse ist; Polster über dem Sprunggelenk.", "Adjust the backrest so your knee lines up with the pivot; pad above your ankles."],
       ["Beine strecken und oben kurz anspannen.", "Extend your legs and squeeze briefly at the top."],
@@ -249,10 +247,10 @@
   },
   "Beincurls": {
     "compound": false,
-    "muscles": ["Beinbeuger (hinterer Oberschenkel)", "Hamstrings"],
+    "muscles": ["Beinbeuger, Waden", "Hamstrings, calves"],
     "primary": ["hamstrings"],
     "secondary": ["calves"],
-    "regions": { "hamstrings.outer": 1, "hamstrings.inner": 1, "calves.outer": 0.3, "calves.inner": 0.3 },
+    "regions": { "adductors": 0.3 },
     "how": [
       ["Gerät einstellen: Knie auf Höhe der Drehachse, Polster über der Ferse.", "Set up so your knee lines up with the pivot and the pad sits above your heels."],
       ["Beine kontrolliert beugen.", "Curl your legs under control."],
@@ -272,6 +270,7 @@
     "variantMuscles": {
       "Ball": {
         "muscles": ["Beinbeuger, Gesäß, Rumpf", "Hamstrings, glutes, core"],
+        "primary": ["hamstrings"],
         "secondary": ["glutes", "lowerback", "abs", "calves"],
         "regions": { "hamstrings.outer": 1, "hamstrings.inner": 1, "glutes.max": 0.6, "calves.outer": 0.3, "calves.inner": 0.3 }
       }
@@ -298,10 +297,9 @@
   },
   "Abduktion": {
     "compound": false,
-    "muscles": ["Äußeres Gesäß (Gluteus medius)", "Outer glutes (gluteus medius)"],
+    "muscles": ["Gesäß", "Glutes"],
     "primary": ["glutes"],
-    "secondary": [],
-    "regions": { "glutes.med": 1, "glutes.max": 0.3 },
+    "regions": { "glutes.med": 1, "glutes.max": 0.6 },
     "how": [
       ["Aufrecht sitzen, Polster an der Außenseite der Knie.", "Sit upright with the pads on the outside of your knees."],
       ["Beine nach außen drücken.", "Push your legs outward."],
@@ -351,10 +349,10 @@
   },
   "Po-Kickbacks": {
     "compound": false,
-    "muscles": ["Gesäß", "Glutes"],
+    "muscles": ["Gesäß, Adduktoren", "Glutes, adductors"],
     "primary": ["glutes"],
-    "secondary": ["hamstrings"],
-    "regions": { "glutes.max": 1, "glutes.med": 0.6 },
+    "secondary": ["adductors"],
+    "regions": { "glutes.max": 1, "hamstrings.outer": 0.3, "hamstrings.inner": 0.3 },
     "how": [
       ["Fußschlaufe am unteren Kabel befestigen, am Gerät festhalten, leicht vorbeugen.", "Attach an ankle strap to a low cable, hold the machine and lean slightly forward."],
       ["Gestrecktes Bein nach hinten führen, bis das Gesäß fest angespannt ist.", "Drive your leg straight back until your glutes are fully squeezed."],
@@ -371,10 +369,9 @@
   },
   "Beckenheben": {
     "compound": true,
-    "muscles": ["Gesäß, Beinbeuger, unterer Rücken", "Glutes, hamstrings, lower back"],
+    "muscles": ["Gesäß", "Glutes"],
     "primary": ["glutes"],
-    "secondary": ["hamstrings", "lowerback"],
-    "regions": { "glutes.max": 1, "glutes.med": 0.3 },
+    "regions": { "glutes.max": 1, "hamstrings.outer": 0.3, "hamstrings.inner": 0.3, "adductors": 0.3 },
     "how": [
       ["Auf den Rücken legen, Knie angewinkelt, Füße hüftbreit am Boden.", "Lie on your back, knees bent, feet hip-width on the floor."],
       ["Becken anheben, bis Schultern, Hüfte und Knie eine Linie bilden.", "Lift your hips until shoulders, hips and knees form a line."],
@@ -389,9 +386,10 @@
   "Nordic Hamstring Curls": {
     "compound": false,
     "warning": ["Sehr intensiv für die Beinbeuger – mit wenigen Wiederholungen beginnen und mit den Händen abfangen. Starker Muskelkater in den ersten Wochen ist normal, Zerrungen nicht.", "Very intense for the hamstrings – start with few reps and catch yourself with your hands. Heavy soreness in the first weeks is normal, strains are not."],
-    "muscles": ["Beinbeuger (sehr intensiv)", "Hamstrings (very intense)"],
+    "muscles": ["Beinbeuger, Gesäß, Waden", "Hamstrings, glutes, calves"],
     "primary": ["hamstrings"],
     "secondary": ["glutes", "calves"],
+    "regions": { "lowerback": 0.3, "abs.upper": 0.3, "abs.lower": 0.3, "glutes.max": 0.6 },
     "how": [
       ["Knien, Fersen fixieren lassen (Partner, Polster oder Sprossenwand).", "Kneel with your heels anchored (partner, pad or wall bars)."],
       ["Körper von Knie bis Kopf gerade halten und langsam nach vorne sinken lassen.", "Keep your body straight from knees to head and slowly lean forward."],
@@ -405,10 +403,10 @@
   },
   "Wandsitzen": {
     "compound": null,
-    "muscles": ["Oberschenkel vorne", "Quads"],
-    "primary": ["quads"],
-    "secondary": ["glutes"],
-    "regions": { "quads.outer": 1, "quads.middle": 1, "quads.inner": 1, "glutes.max": 0.6 },
+    "muscles": ["Gesäß, Oberschenkel vorne, Beinbeuger", "Glutes, quads, hamstrings"],
+    "primary": ["glutes", "quads"],
+    "secondary": ["hamstrings"],
+    "regions": { "glutes.med": 0.3, "glutes.max": 1, "hamstrings.outer": 0.6, "hamstrings.inner": 0.3, "adductors": 0.3, "calves.outer": 0.3, "calves.inner": 0.3 },
     "how": [
       ["Rücken an die Wand, Füße etwa hüftbreit vor dem Körper.", "Back against the wall, feet about hip-width in front of you."],
       ["Herunterrutschen, bis Knie und Hüfte etwa 90° gebeugt sind.", "Slide down until your knees and hips are bent about 90°."],
@@ -422,10 +420,10 @@
   },
   "Jump Squat": {
     "compound": null,
-    "muscles": ["Oberschenkel vorne, Gesäß, Waden, Sprungkraft", "Quads, glutes, calves, explosive power"],
-    "primary": ["quads", "glutes"],
-    "secondary": ["calves", "hamstrings", "abs"],
-    "regions": { "quads.outer": 1, "quads.middle": 1, "quads.inner": 1, "glutes.max": 1, "glutes.med": 0.3, "calves.outer": 0.6, "calves.inner": 0.6, "hamstrings.outer": 0.3, "hamstrings.inner": 0.3 },
+    "muscles": ["Gesäß, Oberschenkel vorne, Adduktoren", "Glutes, quads, adductors"],
+    "primary": ["glutes"],
+    "secondary": ["quads", "adductors"],
+    "regions": { "glutes.max": 1, "hamstrings.outer": 0.3, "hamstrings.inner": 0.3, "calves.outer": 0.3, "calves.inner": 0.3 },
     "how": [
       ["Hüft- bis schulterbreit stehen, Arme locker vor dem Körper.", "Stand with your feet hip- to shoulder-width apart, arms relaxed in front of you."],
       ["In die Kniebeuge gehen, bis die Oberschenkel etwa waagerecht sind; die Arme schwingen dabei nach hinten.", "Squat down until your thighs are about parallel, swinging your arms back."],
@@ -440,10 +438,10 @@
   },
   "Seitliches Gehen": {
     "compound": false,
-    "muscles": ["Äußeres Gesäß (Gluteus medius)", "Outer glutes (gluteus medius)"],
+    "muscles": ["Gesäß, Oberschenkel vorne, Adduktoren", "Glutes, quads, adductors"],
     "primary": ["glutes"],
-    "secondary": [],
-    "regions": { "glutes.med": 1, "glutes.max": 0.3 },
+    "secondary": ["quads", "adductors"],
+    "regions": { "glutes.med": 0.6, "glutes.max": 1, "hamstrings.outer": 0.3, "hamstrings.inner": 0.3 },
     "how": [
       ["Band um die Beine (über den Knien oder an den Knöcheln), leicht in die Hocke gehen.", "Place the band around your legs (above the knees or at the ankles) and sit into a slight squat."],
       ["Seitlich Schritte machen, ohne dass die Füße zusammenkommen.", "Step sideways without letting your feet come together."],
@@ -457,10 +455,10 @@
   "Box Squat": {
     "compound": true,
     "warning": ["Auf der Box kontrolliert absetzen, nicht fallen lassen – ein harter Aufprall staucht die Wirbelsäule. Schwer nur im Rack mit Sicherungsablagen.", "Sit down on the box under control, don't drop onto it – a hard landing compresses your spine. Go heavy only in a rack with safety bars."],
-    "muscles": ["Oberschenkel vorne, Gesäß, Beinbeuger", "Quads, glutes, hamstrings"],
-    "primary": ["quads", "glutes"],
-    "secondary": ["hamstrings", "lowerback", "adductors"],
-    "regions": { "quads.outer": 1, "quads.middle": 1, "quads.inner": 0.6, "glutes.max": 1, "hamstrings.inner": 0.6, "hamstrings.outer": 0.6, "lowerback": 0.3, "adductors": 0.3 },
+    "muscles": ["Gesäß, Oberschenkel vorne", "Glutes, quads"],
+    "primary": ["glutes"],
+    "secondary": ["quads"],
+    "regions": { "glutes.max": 1, "hamstrings.outer": 0.3, "hamstrings.inner": 0.3, "adductors": 0.3 },
     "how": [
       ["Box oder Bank hinter dich stellen, so hoch, dass die Oberschenkel beim Sitzen etwa waagerecht sind.", "Place a box or bench behind you, high enough that your thighs are about parallel when seated."],
       ["Hüfte nach hinten schieben und kontrolliert absenken, bis das Gesäß die Box berührt.", "Push your hips back and lower under control until your glutes touch the box."],
@@ -494,10 +492,10 @@
   },
   "Sumo Squat": {
     "compound": true,
-    "muscles": ["Adduktoren, Gesäß, Oberschenkel vorne", "Adductors, glutes, quads"],
-    "primary": ["adductors", "glutes", "quads"],
-    "secondary": ["hamstrings"],
-    "regions": { "adductors": 1, "glutes.max": 1, "glutes.med": 0.3, "quads.inner": 1, "quads.middle": 0.6, "quads.outer": 0.3, "hamstrings.inner": 0.3 },
+    "muscles": ["Gesäß, Oberschenkel vorne, Adduktoren", "Glutes, quads, adductors"],
+    "primary": ["glutes"],
+    "secondary": ["quads", "adductors"],
+    "regions": { "glutes.med": 0.3, "glutes.max": 1, "quads.outer": 0.6, "quads.middle": 0.3, "quads.inner": 0.6, "hamstrings.outer": 0.3, "hamstrings.inner": 0.3 },
     "how": [
       ["Weiter Stand, Fußspitzen deutlich nach außen gedreht.", "Wide stance with your toes turned clearly outward."],
       ["Gewicht zwischen den Beinen halten (bei Kurzhantel senkrecht vor dem Körper).", "Hold the weight between your legs (a dumbbell hangs vertically in front of you)."],
@@ -511,10 +509,10 @@
   },
   "Einbeinige Kniebeuge": {
     "compound": true,
-    "muscles": ["Oberschenkel vorne, Gesäß, Gleichgewicht", "Quads, glutes, balance"],
-    "primary": ["quads", "glutes"],
-    "secondary": ["hamstrings", "calves", "abs"],
-    "regions": { "quads.outer": 1, "quads.middle": 1, "quads.inner": 1, "glutes.max": 1, "glutes.med": 0.6, "hamstrings.inner": 0.3, "hamstrings.outer": 0.3, "calves.inner": 0.3, "abs.lower": 0.3 },
+    "muscles": ["Gesäß, Oberschenkel vorne", "Glutes, quads"],
+    "primary": ["glutes"],
+    "secondary": ["quads"],
+    "regions": { "glutes.max": 1, "quads.outer": 0.6, "quads.middle": 0.3, "quads.inner": 0.6, "hamstrings.outer": 0.3, "hamstrings.inner": 0.3, "adductors": 0.3 },
     "how": [
       ["Auf einem Bein stehen, das andere Bein vom Boden lösen.", "Stand on one leg with the other foot off the floor."],
       ["Langsam in die Kniebeuge gehen, Arme zum Ausbalancieren nach vorne.", "Squat down slowly, arms forward for balance."],
@@ -567,9 +565,9 @@
   "Reverse Lunge": {
     "compound": true,
     "muscles": ["Gesäß, Oberschenkel vorne, Beinbeuger", "Glutes, quads, hamstrings"],
-    "primary": ["glutes", "quads"],
-    "secondary": ["hamstrings", "adductors", "calves"],
-    "regions": { "glutes.max": 1, "glutes.med": 0.6, "quads.outer": 1, "quads.middle": 1, "quads.inner": 0.6, "hamstrings.inner": 0.6, "hamstrings.outer": 0.6, "adductors": 0.3, "calves.inner": 0.3 },
+    "primary": ["glutes"],
+    "secondary": ["quads", "hamstrings"],
+    "regions": { "glutes.med": 0.3, "glutes.max": 1, "adductors": 0.3 },
     "how": [
       ["Aufrecht stehen, Gewicht in den Händen bzw. auf dem Rücken.", "Stand tall with the weight in your hands or on your back."],
       ["Mit einem Bein einen großen Schritt nach hinten machen.", "Take a big step backward with one leg."],
@@ -583,10 +581,10 @@
   },
   "Seitliche Ausfallschritte": {
     "compound": true,
-    "muscles": ["Adduktoren, Oberschenkel vorne, Gesäß", "Adductors, quads, glutes"],
-    "primary": ["quads", "adductors"],
-    "secondary": ["glutes", "hamstrings"],
-    "regions": { "quads.inner": 1, "quads.middle": 0.6, "quads.outer": 0.6, "adductors": 1, "glutes.max": 0.6, "glutes.med": 0.6, "hamstrings.inner": 0.3 },
+    "muscles": ["Gesäß, Oberschenkel vorne, Beinbeuger, Adduktoren", "Glutes, quads, hamstrings, adductors"],
+    "primary": ["glutes"],
+    "secondary": ["quads", "hamstrings", "adductors"],
+    "regions": { "glutes.med": 0.6, "glutes.max": 1 },
     "how": [
       ["Hüftbreit stehen, Gewicht vor der Brust oder in den Händen.", "Stand hip-width with the weight at your chest or in your hands."],
       ["Einen großen Schritt zur Seite machen und die Hüfte nach hinten setzen.", "Take a big step to the side and sit your hips back."],
@@ -599,10 +597,10 @@
   },
   "Cross Lunge": {
     "compound": true,
-    "muscles": ["Gesäß (auch seitlich), Oberschenkel vorne, Adduktoren", "Glutes (incl. side), quads, adductors"],
-    "primary": ["glutes", "quads"],
-    "secondary": ["adductors", "hamstrings"],
-    "regions": { "glutes.max": 1, "glutes.med": 1, "quads.outer": 0.6, "quads.middle": 0.6, "quads.inner": 0.6, "adductors": 0.6, "hamstrings.outer": 0.3 },
+    "muscles": ["Gesäß, Oberschenkel vorne, Adduktoren", "Glutes, quads, adductors"],
+    "primary": ["glutes"],
+    "secondary": ["quads", "adductors"],
+    "regions": { "glutes.med": 0.6, "glutes.max": 1, "hamstrings.outer": 0.3, "hamstrings.inner": 0.3 },
     "how": [
       ["Aufrecht stehen, Hände an der Hüfte oder Hanteln seitlich.", "Stand tall, hands on your hips or dumbbells at your sides."],
       ["Ein Bein schräg hinter dem Standbein vorbei nach hinten setzen (Knicks).", "Step one leg diagonally back behind your standing leg (like a curtsy)."],
@@ -730,10 +728,9 @@
   },
   "Seitliches Beinheben": {
     "compound": false,
-    "muscles": ["Seitliches Gesäß (Abduktoren)", "Side glutes (abductors)"],
+    "muscles": ["Gesäß", "Glutes"],
     "primary": ["glutes"],
-    "secondary": ["obliques"],
-    "regions": { "glutes.med": 1, "glutes.max": 0.3, "obliques": 0.3 },
+    "regions": { "glutes.med": 1, "glutes.max": 0.6 },
     "how": [
       ["In Seitlage (bzw. stehend mit Halt) den Körper in einer Linie ausrichten.", "Lie on your side (or stand with support) with your body in one line."],
       ["Oberes Bein gestreckt nach oben bzw. zur Seite anheben.", "Raise the top leg, straight, upward or out to the side."],
@@ -784,10 +781,9 @@
   },
   "Feuerhydrant": {
     "compound": false,
-    "muscles": ["Seitliches Gesäß, Gesäß", "Side glutes, glutes"],
+    "muscles": ["Gesäß", "Glutes"],
     "primary": ["glutes"],
-    "secondary": ["abs"],
-    "regions": { "glutes.med": 1, "glutes.max": 0.6, "abs.lower": 0.3 },
+    "regions": { "glutes.med": 1, "glutes.max": 0.6 },
     "how": [
       ["Vierfüßlerstand, Hände unter den Schultern, Knie unter der Hüfte.", "On all fours, hands under your shoulders, knees under your hips."],
       ["Ein Bein angewinkelt seitlich anheben, bis der Oberschenkel etwa waagerecht ist.", "Raise one bent leg out to the side until your thigh is about horizontal."],
@@ -800,10 +796,9 @@
   },
   "Donkey Kicks": {
     "compound": false,
-    "muscles": ["Gesäß, Beinbeuger", "Glutes, hamstrings"],
+    "muscles": ["Gesäß", "Glutes"],
     "primary": ["glutes"],
-    "secondary": ["hamstrings", "lowerback"],
-    "regions": { "glutes.max": 1, "glutes.med": 0.3, "hamstrings.inner": 0.6, "hamstrings.outer": 0.6, "lowerback": 0.3 },
+    "regions": { "glutes.max": 1, "hamstrings.outer": 0.3, "hamstrings.inner": 0.3, "adductors": 0.3 },
     "how": [
       ["Vierfüßlerstand (bzw. am Gerät oder unter der Multipresse), Rücken gerade.", "On all fours (or at the machine / under the Smith machine), back flat."],
       ["Ein Bein angewinkelt nach hinten oben drücken, die Fußsohle zeigt zur Decke.", "Drive one bent leg back and up, sole facing the ceiling."],
@@ -838,9 +833,9 @@
   "Reverse Hyperextensions": {
     "compound": false,
     "muscles": ["Gesäß, unterer Rücken, Beinbeuger", "Glutes, lower back, hamstrings"],
-    "primary": ["glutes", "lowerback"],
-    "secondary": ["hamstrings"],
-    "regions": { "glutes.max": 1, "lowerback": 1, "hamstrings.inner": 0.6, "hamstrings.outer": 0.6 },
+    "primary": ["glutes"],
+    "secondary": ["lowerback", "hamstrings"],
+    "regions": { "glutes.med": 0.3, "glutes.max": 1, "adductors": 0.3 },
     "how": [
       ["Mit dem Oberkörper bäuchlings auf Bank oder Gerät legen, die Hüfte an der Kante.", "Lie face down with your torso on the bench or machine, hips at the edge."],
       ["Beine hängen nach unten; gut festhalten.", "Let your legs hang down and hold on firmly."],
