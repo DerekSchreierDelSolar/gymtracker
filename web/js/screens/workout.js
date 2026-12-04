@@ -19,6 +19,7 @@ import { supersetHead, supersetGroups, groupedWorkout, keepLinks } from '../supe
 import { repSchemeFor, schemeLabel, defaultScheme, MIN_SCHEME_REPS, MAX_SCHEME_REPS,
   supportsLoad, loadFor, loadShort, defaultLoad, recentOneRm, MIN_LOAD_PCT, MAX_LOAD_PCT, LOAD_STEP } from '../repscheme.js';
 import { favoriteBtn, favoritesHeader, nameWithStar, isFav } from '../favorites.js';
+import { groupVariants, variantGroupRow, openVariantSheet } from '../variants.js';
 
 let pickFavsOpen = false; // Favoriten-Abschnitt beim Workout-Bearbeiten aufgeklappt
 
@@ -515,7 +516,15 @@ export function workoutPickerScreen(w) {
       muted(tr('Tippe auf eine Übung für Infos, Ziel-Sätze und zum Hinzufügen.', 'Tap an exercise for info, target sets and to add it.'), 'small'),
       GROUP_KEYS.map(g => {
         const names = favoritesFirst(sortByName(visible.filter(n => store.groupOf(n) === g), exName), isFav); // alphabetisch, Favoriten zuerst
-        return names.length ? [group == null ? groupHeader(g) : null, names.map(row)] : null;
+        // nach Grundübung zusammengefasst (variants.js), Auswahl der Ausführung im Blatt → Übungsseite
+        return names.length ? [group == null ? groupHeader(g) : null, groupVariants(names, f.query).map(item => {
+          if (!item.base) return row(item.names[0]);
+          const n = item.names.filter(x => w.exercises.includes(x)).length;
+          return variantGroupRow(item, n ? tr(`✓ ${n} im Workout`, `✓ ${n} in workout`) : null, () => openVariantSheet(item, {
+            chosen: x => w.exercises.includes(x), onPick: x => go({ pickDetail: x }),
+            detail: x => w.exercises.includes(x) ? targetLabel(store.targetFor(w, x), store.groupOf(x)) : null,
+          }));
+        })] : null;
       }));
   }
   return screen({
@@ -593,7 +602,15 @@ export function catalogScreen() {
             added ? h('span', { class: 'accent' }, icon('check')) : h('span', { class: 'add-mark' }, '+'));
         }),
       ] : null,
-      byGroup.map(([g, list]) => [group == null ? groupHeader(g) : null, list.map(c => {
+      byGroup.map(([g, list]) => [group == null ? groupHeader(g) : null, groupVariants(list.map(c => c.name), f.query).map(item => {
+        if (item.base) { // Grundübung mit mehreren Ausführungen → Blatt (bleibt offen: mehrere nacheinander)
+          const n = item.names.filter(x => store.hasExercise(x)).length;
+          return variantGroupRow(item, n ? tr(`✓ ${n} in deiner Liste`, `✓ ${n} in your list`) : null, () => openVariantSheet(item, {
+            chosen: x => store.hasExercise(x), closeOnPick: false,
+            onPick: x => (store.hasExercise(x) ? removeAgain(x) : store.addExercise(x, store.groupOf(x))),
+          }));
+        }
+        const c = list.find(e => e.name === item.names[0]);
         const added = store.hasExercise(c.name);
         return h('div', { class: 'cat-row', role: 'button', onclick: () => (added ? removeAgain(c.name) : store.addExercise(c.name, c.group)) }, // nochmal tippen = entfernen
           h('span', { html: exerciseIconHtml(c.name, g, 40) }),

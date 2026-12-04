@@ -11,6 +11,7 @@ import { h, icon, chip, dialog, textField, muted, categoryRow } from './ui.js';
 import { nav, update, rerender, openDialog, closeDialog, emptyFilter } from './nav.js';
 import { isFav, nameWithStar } from './favorites.js';
 import { matches } from './filter.js';
+import { groupVariants, variantGroupRow, openVariantSheet } from './variants.js';
 
 export const FREE_WORKOUT_ID = -1;
 
@@ -60,12 +61,19 @@ export function freeAddPage(w, start) {
     h('span', { class: 'grow' }, nameWithStar(n)),
     h('span', { class: inTraining(n) ? 'accent' : 'muted' }, inTraining(n) ? icon('check') : '+'));
   const header = text => h('h2', { class: 'section' }, text);
+  // nach Grundübung zusammengefasst (variants.js), Ausführung im Blatt wählen
+  const lines = (names, q = '') => groupVariants(names, q).map(item => {
+    if (!item.base) return line(item.names[0]);
+    const n = item.names.filter(inTraining).length;
+    return variantGroupRow(item, n ? tr(`✓ ${n} im Training`, `✓ ${n} in this workout`) : null,
+      () => openVariantSheet(item, { chosen: inTraining, onPick: x => (inTraining(x) ? open(x) : add([x])) }), 36);
+  });
 
   let rest;
   if (query.trim()) {
     const f = { ...emptyFilter(), query };
     const hits = favoritesFirst(sortByName(all.filter(n => matches(f, n, store.groupOf(n))), exName), isFav).slice(0, 40);
-    rest = hits.length ? hits.map(line) : muted(tr('Keine Übung gefunden.', 'No exercise found.'));
+    rest = hits.length ? lines(hits, query) : muted(tr('Keine Übung gefunden.', 'No exercise found.'));
   } else {
     rest = h('div', { class: 'category-list' }, GROUP_KEYS.map(g => {
       const names = all.filter(n => store.groupOf(n) === g);
@@ -73,7 +81,7 @@ export function freeAddPage(w, start) {
       return [
         categoryRow(g, groupLabel(g), muscleIconHtml(g, 44), groupColor(g), names.length, names.filter(inTraining).length,
           () => { openGroup = openGroup === g ? null : g; rerender(); }),
-        openGroup === g ? favoritesFirst(sortByName(names, exName), isFav).map(line) : null,
+        openGroup === g ? lines(favoritesFirst(sortByName(names, exName), isFav)) : null,
       ];
     }));
   }

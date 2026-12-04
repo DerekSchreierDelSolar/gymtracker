@@ -5,6 +5,8 @@ import { nowMs } from './core.js';
 import { store, GOAL_NEEDS_EXERCISE } from './store.js';
 import { fmtKg, fmtWU, wUnit, fromUnit, isLb, tr, exName, fmtW, fmtDate, isTimed, isCardio, isTop, isWork, startOfWeek, addDays, parseNum, sortByName, favoritesFirst } from './core.js';
 import { nameWithStar, isFav } from './favorites.js';
+import { groupVariants, variantGroupRow, variantLabel } from './variants.js';
+import { baseName } from './wiki.js';
 import { CATALOG } from './data.js';
 import { goalSessions } from './stats.js';
 import { exerciseIconHtml } from './pictograms.js';
@@ -211,7 +213,20 @@ export function goalDialog(goal) {
       h('span', { class: 'goal-type-emoji' }, emoji), h('span', { class: 'grow' }, h('b', null, label), h('small', { class: 'muted' }, hint))));
     const [, emoji, label] = typeInfo(t);
     const head = h('b', { class: 'small-title' }, `${emoji} ${label}`);
-    // Schritt 2a: Übung wählen
+    // Schritt 2a: Übung wählen. Suchtreffer nach Grundübung zusammengefasst (variants.js); die Ausführungen klappen hier
+    // in der Liste auf (st.base) statt im Blatt, weil der Ziel-Dialog schon offen ist (Android: VariantSheet)
+    const pickRow = (n, label) => h('button', { class: 'pick-row', onclick: () => { st.exercise = n; st.text = ''; st.base = null; rerender(); } },
+      h('span', { html: exerciseIconHtml(n, store.groupOf(n), 32) }), h('span', { class: 'grow' }, nameWithStar(n, label)));
+    const pickList = (list, single) => {
+      if (st.base) {
+        const names = list.filter(n => CATALOG.find(c => c.name === n)?.base === st.base);
+        return [h('button', { class: 'pick-row', onclick: () => { st.base = null; rerender(); } }, h('b', null, '‹ ' + baseName(st.base))),
+          names.map(n => pickRow(n, variantLabel(n)))];
+      }
+      return (single ? list.map(n => ({ base: null, names: [n] })) : groupVariants(list, st.query)).map(item => item.base
+        ? variantGroupRow(item, null, () => { st.base = item.base; rerender(); }, 32)
+        : pickRow(item.names[0]));
+    };
     if (needsExercise(t) && !st.exercise) {
       const q = st.query.trim().toLowerCase();
       const counts = new Map();
@@ -223,10 +238,9 @@ export function goalDialog(goal) {
         : favoritesFirst(sortByName([...new Set([...CATALOG.map(c => c.name), ...store.customNames])]
           .filter(n => fitsType(t, n) && (!q || exName(n).toLowerCase().includes(q) || n.toLowerCase().includes(q))), exName), isFav);
       return [head,
-        textField({ id: 'goal-search', label: tr('Übung suchen', 'Search exercise'), value: st.query, oninput: v => { st.query = v; rerender(); } }),
+        textField({ id: 'goal-search', label: tr('Übung suchen', 'Search exercise'), value: st.query, oninput: v => { st.query = v; st.base = null; rerender(); } }),
         showTrained ? muted(tr('Deine häufigsten Übungen – oder oben suchen', 'Your most frequent exercises – or search above'), 'small') : null,
-        h('div', { class: 'goal-pick-list', 'data-scroll': 'goal-pick' }, list.map(n => h('button', { class: 'pick-row', onclick: () => { st.exercise = n; st.text = ''; rerender(); } },
-          h('span', { html: exerciseIconHtml(n, store.groupOf(n), 32) }), h('span', { class: 'grow' }, nameWithStar(n)))))];
+        h('div', { class: 'goal-pick-list', 'data-scroll': 'goal-pick' }, pickList(list, showTrained))];
     }
     // Schritt 2b: Zielwert
     const err = error();

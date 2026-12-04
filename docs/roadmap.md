@@ -376,3 +376,4 @@ Unsere lokale MET/Keytel-Berechnung ist transparenter.)
 #### Bezahlmodell
 98. **Bezahlmodell (nur falls Play Store kostenpflichtig)** – Analyse des FitnessOnline-Abo-Modells, Übertragung auf uns (`Premium.kt`,
     drei Zustände, Play Billing als neue Dependency, Server-Frage, Web) und offene Fragen: siehe `docs/play-store.md`, Abschnitt 5.
+99. ✅ (04.12.2026, Wunsch des Nutzers statt 45) **Ausführungen zusammenfassen**: beim Hinzufügen eine Zeile pro Grundübung („Brustpresse · 4 Ausführungen“), antippen = Blatt „Ausführung wählen“ (Maschine, Kabelzug, Multipresse …); Workout bearbeiten, Katalog, freies Training, Ziele; Suche nach einem Gerät zeigt die Ausführungen einzeln. ExerciseVariants.kt / variants.js.

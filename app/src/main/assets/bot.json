@@ -36,6 +36,11 @@
             "For cardio you log the duration in minutes. Cardio doesn't count towards volume, but towards calories (via a MET value per machine)."]
     },
     {
+      "keys": ["ausfuehrungen", "ausfuehrung waehlen", "variante waehlen", "maschine statt langhantel", "multipresse statt", "variations", "choose a variation", "variantes", "choisir une variante", "varianti", "scegli una variante", "elige una variante", "varyasyon"],
+      "a": ["Beim Hinzufügen steht jede Übung nur einmal in der Liste, z. B. „Brustpresse · 4 Ausführungen“. Antippen öffnet die Auswahl der Ausführung (Maschine, Kabelzug, Multipresse …). Suchst du direkt nach einem Gerät wie „Multipresse“, erscheinen die passenden Ausführungen gleich einzeln.",
+            "When adding exercises, each exercise appears only once in the list, e.g. \"Chest press · 4 variations\". Tap it to choose the variation (machine, cable, Smith machine …). If you search for equipment such as \"Smith machine\" directly, the matching variations show up individually."]
+    },
+    {
       "keys": ["dehnuebungen", "mobilitaet", "aufwaermuebungen", "dehneinheit", "stretching", "mobility", "warm-up exercises", "etirements", "mobilite", "esercizi di allungamento", "mobilita", "estiramientos", "movilidad", "esneme hareketleri", "mobilite"],
       "a": ["Dehn- und Aufwärmübungen findest du in der Kategorie „Dehnen & Mobilität“. Du trägst die Dauer in Sekunden ein. Reine Dehn-Einheiten zählen nicht fürs Wochenziel und die Serie, Dehnübungen auch nicht ins Volumen, in Rekorde oder die Muskel-Heatmap – die Kalorien werden aber mitgerechnet.",
             "Stretching and warm-up exercises are in the category \"Stretching & mobility\". You log the duration in seconds. Stretching-only sessions don't count towards your weekly goal or streak, and stretches don't count towards volume, records or the muscle heatmap – but their calories are included."]

@@ -127,6 +127,18 @@ fun CatalogScreen(
     val ui = rememberFilterUi(filter)
     var showCustom by remember { mutableStateOf(false) }
     if (showCustom) CustomExerciseDialog(store, onDismiss = { showCustom = false })
+    // Grundübung, deren Ausführungen gerade im Blatt stehen (ExerciseVariants.kt)
+    var sheetBase by rememberSaveable { mutableStateOf<String?>(null) }
+    sheetBase?.let { b ->
+        val names = visible.map { it.name }.filter { catalogBase(it) == b }
+        if (names.size > 1) VariantSheet(
+            store, PickItem(b, names),
+            chosen = { store.hasExercise(it) },
+            onPick = { n -> if (store.hasExercise(n)) removeAgain(store, n) else store.addExercise(n, store.groupOf(n)) },
+            onDismiss = { sheetBase = null },
+            closeOnPick = false
+        )
+    }
 
     Scaffold(topBar = {
         TopAppBar(
@@ -231,7 +243,14 @@ fun CatalogScreen(
                 }
                 visible.groupBy { it.group }.toSortedMap().forEach { (g, list) -> // Kategorien in enum-Reihenfolge
                     if (group == null) item(key = g.name) { GroupHeader(g) } // bei genau einer Kategorie steht sie schon im Titel
-                    items(list, key = { it.name }) { entry ->
+                    items(groupVariants(list.map { it.name }, filter.query), key = { it.key }) { pick ->
+                        val single = pick.single
+                        if (single == null) {
+                            val n = pick.names.count { store.hasExercise(it) }
+                            VariantGroupRow(store, pick, if (n > 0) tr("✓ $n in deiner Liste", "✓ $n in your list") else null, onClick = { sheetBase = pick.base })
+                            return@items
+                        }
+                        val entry = list.first { it.name == single }
                         val added = store.hasExercise(entry.name)
                         Row(
                             Modifier

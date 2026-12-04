@@ -50,6 +50,16 @@ fun FreeAddPage(
     var query by rememberSaveable { mutableStateOf("") }
     var openGroup by rememberSaveable { mutableStateOf<String?>(null) }
     val inTraining = { n: String -> n in exercises }
+    // Grundübung, deren Ausführungen gerade im Blatt stehen (ExerciseVariants.kt)
+    var sheet by remember { mutableStateOf<PickItem?>(null) }
+    sheet?.let { s ->
+        VariantSheet(
+            store, s,
+            chosen = inTraining,
+            onPick = { n -> if (inTraining(n)) onOpen(n) else onAdd(listOf(n)) },
+            onDismiss = { sheet = null }
+        )
+    }
 
     @Composable
     fun Header(text: String) = Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
@@ -82,6 +92,17 @@ fun FreeAddPage(
             )
         }
     }
+
+    @Composable
+    fun PickLine(p: PickItem) {
+        val single = p.single
+        if (single != null) ExerciseLine(single)
+        else {
+            val n = p.names.count(inTraining)
+            VariantGroupRow(store, p, if (n > 0) tr("✓ $n im Training", "✓ $n in this workout") else null, onClick = { sheet = p }, iconSize = 36)
+        }
+    }
+
 
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -138,7 +159,7 @@ fun FreeAddPage(
             val f = ExerciseFilter(query = query)
             val hits = all.filter { f.matches(it, store.groupOf(it)) }.sortedByName { exName(it) }.favoritesFirst(store) { it }.take(40)
             if (hits.isEmpty()) item { Text(tr("Keine Übung gefunden.", "No exercise found."), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            items(hits, key = { "q_$it" }) { ExerciseLine(it) }
+            items(groupVariants(hits, query), key = { "q_" + it.key }) { PickLine(it) }
         } else {
             MuscleGroup.entries.forEach { g ->
                 val names = all.filter { store.groupOf(it) == g }
@@ -146,7 +167,7 @@ fun FreeAddPage(
                 item(key = "g_${g.name}") {
                     CategoryRow(g, names.size, names.count(inTraining), onClick = { openGroup = if (openGroup == g.name) null else g.name })
                 }
-                if (openGroup == g.name) items(names.sortedByName { exName(it) }.favoritesFirst(store) { it }, key = { "e_$it" }) { ExerciseLine(it) }
+                if (openGroup == g.name) items(groupVariants(names.sortedByName { exName(it) }.favoritesFirst(store) { it }), key = { "e_" + it.key }) { PickLine(it) }
             }
         }
     }

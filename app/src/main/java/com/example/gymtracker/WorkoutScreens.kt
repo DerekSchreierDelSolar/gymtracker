@@ -869,6 +869,18 @@ fun WorkoutPickerScreen(store: GymStore, workout: Workout, onBack: () -> Unit) {
         return
     }
     if (inCategory) BackHandler { closeCategory() }
+    // Grundübung, deren Ausführungen gerade im Blatt stehen (ExerciseVariants.kt); Auswahl öffnet die Übungsseite
+    var sheetBase by rememberSaveable { mutableStateOf<String?>(null) }
+    sheetBase?.let { b ->
+        val names = visible.filter { catalogBase(it) == b }.sortedByName { exName(it) }.favoritesFirst(store) { it }
+        if (names.size > 1) VariantSheet(
+            store, PickItem(b, names),
+            chosen = { it in workout.exercises },
+            onPick = { detail = it },
+            onDismiss = { sheetBase = null },
+            detail = { n -> if (n in workout.exercises) targetLabel(store.targetFor(workout, n), store.groupOf(n)) else null }
+        )
+    }
 
     Scaffold(topBar = {
         TopAppBar(
@@ -946,7 +958,14 @@ fun WorkoutPickerScreen(store: GymStore, workout: Workout, onBack: () -> Unit) {
                         val names = visible.filter { store.groupOf(it) == g }.sortedByName { exName(it) }.favoritesFirst(store) { it } // alphabetisch, Favoriten zuerst
                         if (names.isEmpty()) return@forEach
                         if (group == null) item(key = "h_${g.name}") { GroupHeader(g) }
-                        items(names, key = { it }) { name -> PickerRow(store, workout, name, onClick = { detail = name }) }
+                        items(groupVariants(names, filter.query), key = { it.key }) { pick ->
+                            val single = pick.single
+                            if (single != null) PickerRow(store, workout, single, onClick = { detail = single })
+                            else {
+                                val n = pick.names.count { it in workout.exercises }
+                                VariantGroupRow(store, pick, if (n > 0) tr("✓ $n im Workout", "✓ $n in workout") else null, onClick = { sheetBase = pick.base })
+                            }
+                        }
                     }
                 }
             }

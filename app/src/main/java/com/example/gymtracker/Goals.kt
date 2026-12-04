@@ -367,11 +367,18 @@ fun GoalDialog(store: GymStore, goal: Goal?, onDismiss: () -> Unit) {
                         else (CATALOG.map { it.name } + store.customNames).distinct()
                             .filter { fitsType(store, t, it) && (q.isEmpty() || q in exName(it).lowercase() || q in it.lowercase()) }
                             .sortedByName { exName(it) }.favoritesFirst(store) { it }
-                        if (q.isEmpty() && trained.keys.any { fitsType(store, t, it) })
+                        // häufigste Übungen einzeln, Suchtreffer nach Grundübung zusammengefasst (ExerciseVariants.kt)
+                        val frequent = q.isEmpty() && trained.keys.any { fitsType(store, t, it) }
+                        val picks = if (frequent) list.map { PickItem(null, listOf(it)) } else groupVariants(list, query)
+                        var sheet by remember { mutableStateOf<PickItem?>(null) }
+                        sheet?.let { s -> VariantSheet(store, s, chosen = { false }, onPick = { exercise = it; text = "" }, onDismiss = { sheet = null }) }
+                        if (frequent)
                             Text(tr("Deine häufigsten Übungen – oder oben suchen", "Your most frequent exercises – or search above"),
                                 style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         LazyColumn(Modifier.heightIn(max = 300.dp)) {
-                            items(list, key = { it }) { name ->
+                            items(picks, key = { it.key }) { pick ->
+                                val name = pick.single
+                                if (name == null) { VariantGroupRow(store, pick, null, onClick = { sheet = pick }, iconSize = 32); return@items }
                                 Row(
                                     Modifier
                                         .fillMaxWidth()
