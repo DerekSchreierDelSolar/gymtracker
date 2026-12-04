@@ -190,11 +190,11 @@ data class Workout(
 )
 
 /**
- * Abschluss 0.0 … 1.0 aus erledigten und geforderten Ziel-Sätzen.
+ * Abschluss 0.0 … 1.0 aus erledigten (bei Wdh.-Schema anteilig, goalCredit) und geforderten Ziel-Sätzen.
  * Sind alle Übungen optional (Ziel-Summe 0), gilt: mindestens ein Satz = 100 %, sonst 0 %.
  */
-fun goalCompletion(done: Int, total: Int, setCount: Int): Float =
-    if (total == 0) (if (setCount > 0) 1f else 0f) else done.toFloat() / total
+fun goalCompletion(done: Double, total: Int, setCount: Int): Float =
+    if (total == 0) (if (setCount > 0) 1f else 0f) else (done / total).toFloat().coerceIn(0f, 1f)
 
 /** Fertiger Trainingsplan zum Übernehmen. Übungsnamen = Katalog-Schlüssel. */
 data class WorkoutTemplate(private val de: String, private val en: String, val exercises: List<String>) {
@@ -244,6 +244,8 @@ data class TrainingSession(
     val end: Long,
     /** Ziel-Sätze zum Zeitpunkt des Trainings (Kopie aus dem Workout) */
     val targets: Map<String, Int> = emptyMap(),
+    /** Wdh.-Schema zum Zeitpunkt des Trainings (Kopie aus Workout.reps, Roadmap 91), JSON "reps" nur wenn nicht leer */
+    val reps: Map<String, String> = emptyMap(),
     /** Puls während des Trainings (aus Health Connect, z. B. von einer Smartwatch), null = unbekannt */
     val hr: HeartRate? = null
 )

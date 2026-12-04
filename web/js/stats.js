@@ -4,7 +4,7 @@ import { nowMs } from './core.js';
 import { STRENGTH_MET, MINUTES_PER_SET } from './data.js';
 import { isDeload as cycleIsDeload } from './cycle.js';
 import { pauseWeeks } from './pause.js';
-import { repSchemeFor, schemeShort, schemeTop, loadFor, loadPct, recentOneRm } from './repscheme.js';
+import { repSchemeFor, repSchemeIn, goalCredit, schemeShort, schemeTop, loadFor, loadPct, recentOneRm } from './repscheme.js';
 import { fmtKg, roundPlate, plateStep, isLb,
   isCardio, isTimed, profileComplete, dayKey, goalCompletion, cardioMet, tr, fmtW, fmtSeconds, equipmentOf, startOfWeek, addDays, isWork, isTop, setLabels,
 } from './core.js';
@@ -94,13 +94,14 @@ export function sessionStats(store, t) {
 
 function computeSessionStats(store, t) {
   const results = t.exercises.map(e =>
-    exerciseResult(store, e, t.start, t.end, t.targets[e] ?? 0, t.id < 0));
+    ({ ...exerciseResult(store, e, t.start, t.end, t.targets[e] ?? 0, t.id < 0), scheme: repSchemeIn(store, t, e) }));
   const strength = results.filter(r => !isCardio(r.group) && !isTimed(r.name)).flatMap(r => r.sets.filter(isWork));
   const cardio = results.filter(r => isCardio(r.group)).flatMap(r => r.sets.filter(isWork));
   const sets = sum(results, r => r.sets.filter(isWork).length);
   const done = sum(results, r => r.counted);
   const total = sum(results, r => r.target);
-  const completion = goalCompletion(done, total, sets);
+  // Roadmap 91: mit Wdh.-Schema (Kopie im Training) zählt jeder Satz anteilig
+  const completion = goalCompletion(sum(results, r => goalCredit(r.sets.filter(isWork), r.target, r.scheme)), total, sets);
   const hrKcal = heartRateKcal(store, t);
   const rests = restGaps(store, t, results);
   return {

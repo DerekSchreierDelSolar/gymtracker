@@ -134,7 +134,8 @@ fun challengingExercises(store: GymStore, start: Long, end: Long): List<Challeng
             if (store.groupOf(name).isCardio || isTimed(name)) continue
             val sets = r.sets.top().sortedBy { it.time }
             if (sets.isEmpty()) continue
-            val scheme = w?.let { store.repSchemeFor(it, name) }
+            // Schema von damals (Kopie im Training, Roadmap 91); ältere Trainings ohne Kopie: aktuelles Workout
+            val scheme = if (t.reps.isNotEmpty()) r.scheme else w?.let { store.repSchemeFor(it, name) }
             val goals = scheme?.let { s -> sets.indices.map { s.repsFor(it) } }
                 ?: estimatedRepGoal(store, name, t.start)?.let { g -> List(sets.size) { g } } ?: continue
             days.getOrPut(name) { mutableSetOf() } += dayKey(t.start)

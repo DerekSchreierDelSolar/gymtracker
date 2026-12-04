@@ -22,7 +22,7 @@ import { achievements } from '../achievements.js';
 import { achievementsCard, celebrateOnce } from '../celebration.js';
 import { quoteFor, quoteBubble } from '../quotes.js';
 import { supersetOf, supersetNext, supersetHint } from '../supersets.js';
-import { repSchemeFor, schemeShort, schemeRepsFor, estimatedRepGoal } from '../repscheme.js';
+import { repSchemeFor, schemeShort, schemeRepsFor, estimatedRepGoal, goalCredit } from '../repscheme.js';
 import { loadTarget } from '../stats.js';
 import { applyWeight } from './exercise.js';
 
@@ -275,7 +275,7 @@ export function confirmEndTraining(w, onFinish) {
     const total = w.exercises.reduce((a, e) => a + store.setsBetween(e, start, Infinity).filter(isWork).length, 0);
     const goalTotal = w.exercises.reduce((a, e) => a + store.targetFor(w, e), 0);
     const goalDone = w.exercises.reduce((a, e) => a + Math.min(store.setsBetween(e, start, Infinity).filter(isWork).length, store.targetFor(w, e)), 0);
-    const pct = Math.round(goalCompletion(goalDone, goalTotal, total) * 100);
+    const pct = Math.round(goalCompletion(goalCredits(w, start), goalTotal, total) * 100);
     const setsText = plural(total, tr('Satz', 'set'), tr('Sätze', 'sets')) + tr(' in ', ' in ') + fmtDuration((lastSet ?? now) - start);
     const clock = lastSet != null ? fmtTime(lastSet) : '';
     // Verworfen wird nur ganz ohne Satz – auch reine Aufwärmsätze werden gespeichert (store.finishTraining)
@@ -302,12 +302,16 @@ export function confirmEndTraining(w, onFinish) {
 // Fortschrittsbalken (Roadmap 79, wie LinearProgressIndicator in TrainingScreen.kt): erledigte / alle Ziel-Sätze,
 // pro Übung höchstens das Ziel; ohne Ziele bzw. im freien Training keiner. Startet bei der letzten Breite → Übergang beim Neuzeichnen.
 let lastGoalPct = null;
+/** Angerechnete Ziel-Sätze des laufenden Trainings – mit Wdh.-Schema anteilig (Roadmap 91, wie der Ring in der Übersicht) */
+const goalCredits = (w, start) => w.exercises.reduce((a, e) =>
+  a + goalCredit(store.setsBetween(e, start, Infinity).filter(isWork), store.targetFor(w, e), repSchemeFor(store, w, e)), 0);
+
 function goalBar(w, start) {
   const total = w.id === FREE_WORKOUT_ID ? 0 : w.exercises.reduce((a, e) => a + store.targetFor(w, e), 0);
   if (total <= 0) { lastGoalPct = null; return null; }
-  const done = w.exercises.reduce((a, e) => a + Math.min(store.setsBetween(e, start, Infinity).filter(isWork).length, store.targetFor(w, e)), 0);
+  const done = goalCredits(w, start);
   const pct = Math.min(100, done / total * 100);
-  const fill = h('span', { style: `width:${lastGoalPct ?? pct}%;background:${done >= total ? completionColor(1) : 'var(--primary)'}` });
+  const fill = h('span', { style: `width:${lastGoalPct ?? pct}%;background:${done >= total - 1e-9 ? completionColor(1) : 'var(--primary)'}` });
   if (lastGoalPct != null && lastGoalPct !== pct) requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.width = pct + '%'; }));
   lastGoalPct = pct;
   return h('div', { class: 'training-goal', role: 'progressbar', 'aria-valuenow': Math.round(pct), 'aria-valuemin': 0, 'aria-valuemax': 100 }, fill);

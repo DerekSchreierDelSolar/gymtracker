@@ -108,7 +108,8 @@ export function challengingExercises(store, start, end) {
         if (isCardio(store.groupOf(name)) || isTimed(name)) continue;
         const sets = r.sets.filter(isTop).sort((a, b) => a.time - b.time);
         if (!sets.length) continue;
-        const scheme = w ? repSchemeFor(store, w, name) : null;
+        // Schema von damals (Kopie im Training, Roadmap 91); ältere Trainings ohne Kopie: aktuelles Workout
+        const scheme = t.reps ? r.scheme : (w ? repSchemeFor(store, w, name) : null);
         let goals;
         if (scheme) goals = sets.map((_, i) => schemeRepsFor(scheme, i));
         else {

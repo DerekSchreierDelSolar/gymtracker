@@ -39,6 +39,22 @@ export function repSchemeFor(store, w, exercise) {
   return parseRepScheme(w?.reps?.[exercise]);
 }
 
+/** Schema einer Übung in einem gespeicherten Training (Kopie beim Beenden, Roadmap 91; null = keins bzw. ältere Trainings) */
+export function repSchemeIn(store, t, exercise) {
+  if (isCardio(store.groupOf(exercise)) || isTimed(exercise)) return null;
+  return parseRepScheme(t?.reps?.[exercise]);
+}
+
+/**
+ * Erfüllung über Wiederholungen (Roadmap 91): angerechnete Ziel-Sätze einer Übung. Gezählt werden die ersten `target`
+ * Arbeitssätze (nach Zeit); ohne Schema zählt jeder voll, mit Schema anteilig Wdh. ÷ Satz-Ziel (höchstens 1). Wie goalCredit in RepScheme.kt.
+ */
+export function goalCredit(work, target, scheme) {
+  const counted = [...work].sort((a, b) => a.time - b.time).slice(0, Math.max(0, target));
+  if (!scheme) return counted.length;
+  return counted.reduce((a, s, i) => a + Math.min(1, Math.max(0, s.reps / schemeRepsFor(scheme, i))), 0);
+}
+
 /**
  * Geschätztes Wdh.-Ziel ohne Schema (wie der Kreis im Training): letzter Trainingstag vor `before`, am Top-Gewicht
  * mind. 2 Sätze mit 8+ Wdh. → 8, sonst beste Wdh. + 1. Null ohne Verlauf bzw. bei Cardio/Zeitübung (wie estimatedRepGoal).

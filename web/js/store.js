@@ -4,7 +4,7 @@
 
 import { nowMs } from './core.js';
 import { RENAMED_EXERCISES, TEMPLATES } from './data.js';
-import { parseRepScheme, encodeScheme, pyramidOf, MAX_PYRAMID_SETS, parseLoad, encodeLoad } from './repscheme.js';
+import { parseRepScheme, encodeScheme, pyramidOf, MAX_PYRAMID_SETS, parseLoad, encodeLoad, repSchemeFor } from './repscheme.js';
 import { isLb, setWeightUnit,
   CustomMeta, catalogGroup, isCardio, setAppLanguage, appLanguage, tr, dayKey, SET_TYPES, setTypeOf, isWork,
   GROUP_KEYS, EQUIPMENT_KEYS, migrateArmGroup, validYear, validHeight,
@@ -27,6 +27,14 @@ export const MEASURE_TYPES = {
 export const GOAL_TYPES = ['STRENGTH', 'ENDURANCE', 'BODYWEIGHT', 'CARDIO_WEEK', 'REGULAR'];
 export const GOAL_NEEDS_EXERCISE = ['STRENGTH', 'ENDURANCE'];
 const migrateName = n => RENAMED_EXERCISES[n] ?? n;
+/** Wdh.-Schema eines Trainings (Roadmap 91) als `{ reps }` zum Einsetzen – leer, wenn nichts Gültiges da ist (JSON nur wenn vorhanden) */
+function sessionReps(o) {
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return {};
+  const reps = Object.fromEntries(Object.entries(o)
+    .filter(([k, v]) => k !== '__proto__' && k !== 'constructor' && k !== 'prototype' && parseRepScheme(v))
+    .map(([k, v]) => [migrateName(k), v]));
+  return Object.keys(reps).length ? { reps } : {};
+}
 
 // ----- Ernährung einlesen (wie Food/Meal/FoodEntry.fromJson in Nutrition.kt) -----
 export const MEAL_SLOTS = ['BREAKFAST', 'LUNCH', 'DINNER', 'SNACK'];
@@ -310,6 +318,8 @@ class GymStore {
       id: o.id, workoutId: o.workoutId, workoutName: String(o.workoutName ?? ''),
       exercises: names(o.exercises),
       start: o.start, end: o.end, targets: intMap(o.targets),
+      // Kopie des Wdh.-Schemas beim Beenden (Roadmap 91), nur wenn vorhanden
+      ...sessionReps(o.reps),
       ...(heartRate(o.hr) ? { hr: heartRate(o.hr) } : {}),
     }));
     this.sets = objs(root.sets)
@@ -761,6 +771,8 @@ class GymStore {
     const t = {
       id: start, workoutId: workout.id, workoutName: workout.name, exercises: [...workout.exercises], start, end,
       targets: Object.fromEntries(workout.exercises.map(e => [e, this.targetFor(workout, e)])),
+      // Kopie des Wdh.-Schemas (Roadmap 91): spätere Änderungen am Workout ändern alte Ringe nicht
+      ...sessionReps(Object.fromEntries(workout.exercises.map(e => [e, repSchemeFor(this, workout, e)]).filter(([, s]) => s).map(([e, s]) => [e, encodeScheme(s)]))),
     };
     this.sessions.push(t);
     this.#closePause(end);

@@ -264,8 +264,8 @@
     },
     {
       "keys": ["kalender", "ring", "ringe", "abgeschlossen", "calendar", "rings", "calendrier", "anneaux", "calendario", "anelli", "anillos", "takvim", "halkalar"],
-      "a": ["Im Kalender hat jeder Trainingstag einen Ring: grün = 100 % der Ziel-Sätze, orange ≥ 50 %, rot < 50 %. Tag antippen zeigt die Trainingseinheiten, darunter die Monatsübersicht mit Trainingseinheiten und Kalorien.",
-            "In the calendar each training day has a ring: green = 100% of target sets, orange ≥ 50%, red < 50%. Tap a day to see its sessions; below is the monthly summary with sessions and calories."]
+      "a": ["Im Kalender hat jeder Trainingstag einen Ring: grün = 100 % der Ziel-Sätze, orange ≥ 50 %, rot < 50 %. Hat eine Übung ein Wdh.-Schema, zählt jeder Satz anteilig nach Wiederholungen (6 von 8 Wdh. = ¾ Satz). Tag antippen zeigt die Trainingseinheiten, darunter die Monatsübersicht mit Trainingseinheiten und Kalorien.",
+            "In the calendar each training day has a ring: green = 100% of target sets, orange ≥ 50%, red < 50%. If an exercise has a rep scheme, each set counts in proportion to its reps (6 of 8 reps = ¾ set). Tap a day to see its sessions; below is the monthly summary with sessions and calories."]
     },
     {
       "keys": ["freies training", "ohne workout", "freies training starten", "als workout speichern", "free workout", "save as workout", "free training", "seance libre", "sans workout", "allenamento libero", "entrenamiento libre", "serbest antrenman"],

@@ -111,7 +111,7 @@ CLAUDE.md nachziehen; Punkt hier abhaken (✅ + Datum). **„Offen:“** = vor d
    Dazu Ernährung aus 27: „wie gestern“ / Mahlzeit kopieren, Vorlage aus heutigem Essen, **96** Eiweiß-Ampel.
 3. ✅ (umgesetzt 03.12.2026, erscheint von selbst, sobald genug Daten da sind) **Release 1.30 (ab Mitte/Ende Januar, wenn 3–4 Wochen Ernährungsdaten da sind):** echter Verbrauch aus Gewichtstrend + Essen mit
    automatisch angepassten Tageszielen, Wochen-Bilanz im Rückblick (beide aus 27).
-4. **Danach, erst Fragen klären:** **29** Satzschema (dann 35, 76, 91), **70 → 41 → 86** Startseite aus Bausteinen/anpassen/anheften,
+4. **Danach, erst Fragen klären:** **29** Satzschema (dann 35, 76, 91 – alle ✅), **70 → 41 → 86** Startseite aus Bausteinen/anpassen/anheften,
    **47 + 71** Bericht teilen (nur bei Bedarf), Inhaltsarbeit **43, 44, 95** (fachlich gegenlesen lassen), **84** Kennzahlen erklärbar, **75** Eingabe-Hinweis.
 5. **Zurückgestellt:** 49–51 (3D), 77, 69, 98 (erst mit Play Store); 38, 72, 87 und 22 überschneiden sich mit Vorhandenem (Favoriten).
 Offene Fragen vor Paket 2: 28 – Übungs-Pause nur im Workout oder auch im freien Training? 78 – Countdown 3 s okay?
@@ -350,7 +350,7 @@ Unsere lokale MET/Keytel-Berechnung ist transparenter.)
 90. **Schritte während des Trainings** (nur Android): Erlaubnis `android.permission.health.READ_STEPS` (Manifest + Liste in `HealthSettings`),
     im Abgleich (HealthConnect.kt, Schritt nach dem Puls) `StepsRecord` im Zeitraum start–end je Training summieren → neues Feld
     `TrainingSession.steps` (JSON `steps` nur wenn > 0; Web liest/behält es). Anzeige als `StatBox` im Summary, v. a. bei Cardio/Zirkel.
-91. **Erfüllung über Wiederholungen statt nur Sätze**: `goalCompletion` (Model.kt) bekommt eine Variante, die bei Übungen mit Wdh.-Ziel (29) erreichte
+91. ✅ (04.12.2026; `goalCredit` in RepScheme.kt / repscheme.js: erste Ziel-Sätze anteilig Wdh. ÷ Satz-Ziel, max. 1, Bereich = Untergrenze; Kopie des Schemas beim Beenden in `TrainingSession.reps`, alte Trainings ohne Kopie zählen nach Sätzen; Ringe Kalender/Summary + Fortschrittsbalken im Training, Satz-Zähler, Wochenziel und „Alle Ziele geschafft“ bleiben bei Sätzen; 35 nutzt die Kopie; keine zusätzliche Anzeige) **Erfüllung über Wiederholungen statt nur Sätze**: `goalCompletion` (Model.kt) bekommt eine Variante, die bei Übungen mit Wdh.-Ziel (29) erreichte
     vs. geforderte Wdh. der Arbeitssätze zählt (max. 100 % je Satz), sonst wie bisher Sätze. Betrifft Ringe (Kalender, Summary), Wochenziel nicht.
     Setzt 29 voraus.
 

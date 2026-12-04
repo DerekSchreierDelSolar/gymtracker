@@ -63,6 +63,21 @@ fun parseRepScheme(s: String?): RepScheme? {
 fun GymStore.repSchemeFor(w: Workout, exercise: String): RepScheme? =
     if (groupOf(exercise).isCardio || isTimed(exercise)) null else parseRepScheme(w.reps[exercise])
 
+/** Schema einer Übung in einem gespeicherten Training (Kopie beim Beenden, Roadmap 91; null = keins bzw. ältere Trainings) */
+fun GymStore.repSchemeIn(t: TrainingSession, exercise: String): RepScheme? =
+    if (groupOf(exercise).isCardio || isTimed(exercise)) null else parseRepScheme(t.reps[exercise])
+
+/**
+ * Erfüllung über Wiederholungen (Roadmap 91): angerechnete Ziel-Sätze einer Übung. Gezählt werden die ersten `target`
+ * Arbeitssätze (nach Zeit); ohne Schema zählt jeder voll, mit Schema anteilig Wdh. ÷ Satz-Ziel (höchstens 1;
+ * Bereich = Untergrenze, Pyramide = Ziel des n-ten Satzes – wie der Kreis im Training). Web: goalCredit in repscheme.js.
+ */
+fun goalCredit(work: List<GymSet>, target: Int, scheme: RepScheme?): Double {
+    val counted = work.sortedBy { it.time }.take(target.coerceAtLeast(0))
+    return if (scheme == null) counted.size.toDouble()
+    else counted.withIndex().sumOf { (i, s) -> (s.reps.toDouble() / scheme.repsFor(i)).coerceIn(0.0, 1.0) }
+}
+
 /** Schema einer Übung ohne bekanntes Workout (Übungsdetails): aus dem zuletzt trainierten Workout, das eins hat */
 fun GymStore.repSchemeOf(exercise: String): RepScheme? =
     latestWorkoutWith(exercise) { it.reps[exercise] != null }?.let { repSchemeFor(it, exercise) }

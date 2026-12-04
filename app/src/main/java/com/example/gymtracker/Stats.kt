@@ -17,10 +17,14 @@ data class ExerciseResult(
     /** Ziel-Sätze für diese Übung */
     val target: Int,
     /** Sätze vom letzten Mal (letzter Trainingstag davor), leer = erstes Mal */
-    val previous: List<GymSet>
+    val previous: List<GymSet>,
+    /** Wdh.-Schema zum Zeitpunkt des Trainings (Roadmap 91), null = keins */
+    val scheme: RepScheme? = null
 ) {
     /** Sätze, die aufs Ziel angerechnet werden (ohne Aufwärmen; mehr als das Ziel zählt nicht extra) */
     val counted: Int get() = minOf(sets.count { it.isWork }, target)
+    /** Wie counted, mit Schema anteilig nach Wiederholungen (goalCredit, Roadmap 91) */
+    val credit: Double get() = goalCredit(sets.filter { it.isWork }, target, scheme)
 }
 
 data class SessionStats(
@@ -42,8 +46,8 @@ data class SessionStats(
     val done: Int get() = results.sumOf { it.counted }
     /** Summe aller Ziel-Sätze (optionale Übungen mit Ziel 0 tragen nichts bei) */
     val total: Int get() = results.sumOf { it.target }
-    /** Abschluss 0.0 … 1.0 – ohne jedes Ziel zählt: irgendetwas gemacht = 100 % */
-    val completion: Float get() = goalCompletion(done, total, sets)
+    /** Abschluss 0.0 … 1.0 – ohne jedes Ziel zählt: irgendetwas gemacht = 100 %; mit Wdh.-Schema anteilig (Roadmap 91) */
+    val completion: Float get() = goalCompletion(results.sumOf { it.credit }, total, sets)
     val percent: Int get() = Math.round(completion * 100)
 }
 
@@ -165,7 +169,7 @@ fun sessionStats(store: GymStore, t: TrainingSession): SessionStats = store.memo
         exerciseResult(
             store, it, t.start, t.end, t.targets[it] ?: defaultTarget(store.groupOf(it)),
             freeOnly = t.id < 0 // negative ID = freies Training
-        )
+        ).copy(scheme = store.repSchemeIn(t, it))
     }
     // Volumen nur aus Kraftübungen mit Wiederholungen (bei Zeitübungen wäre kg × Sekunden sinnlos)
     // Aufwärmsätze zählen weder fürs Volumen noch für die Satzzahl

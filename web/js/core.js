@@ -254,7 +254,8 @@ export function setLabels(sortedAsc) {
 }
 
 /** Abschluss 0..1 aus erledigten und geforderten Ziel-Sätzen (ohne Ziel: irgendwas gemacht = 100 %). */
-export const goalCompletion = (done, total, setCount) => (total === 0 ? (setCount > 0 ? 1 : 0) : done / total);
+/** Abschluss 0 … 1; `done` = angerechnete Ziel-Sätze (bei Wdh.-Schema anteilig, goalCredit) */
+export const goalCompletion = (done, total, setCount) => (total === 0 ? (setCount > 0 ? 1 : 0) : Math.min(1, Math.max(0, done / total)));
 
 /** Grün = komplett, Orange = mind. die Hälfte, Rot = weniger. */
 export const completionColor = p => (p >= 0.999 ? '#43A047' : p >= 0.5 ? '#FFA000' : '#E53935');

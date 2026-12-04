@@ -393,6 +393,7 @@ class GymStore(context: Context) {
                         start = o.getLong("start"),
                         end = o.getLong("end"),
                         targets = o.optJSONObject("targets").toIntMap().mapKeys { migrateName(it.key) },
+                        reps = o.optJSONObject("reps").toStringMap().mapKeys { migrateName(it.key) }.filterValues { parseRepScheme(it) != null },
                         hr = HeartRate.fromJson(o.optJSONObject("hr"))
                     )
                 )
@@ -455,6 +456,7 @@ class GymStore(context: Context) {
             o.put("start", t.start)
             o.put("end", t.end)
             o.put("targets", t.targets.toJson())
+            t.reps.takeIf { it.isNotEmpty() }?.let { r -> o.put("reps", JSONObject().also { j -> r.forEach { (k, v) -> j.put(k, v) } }) }
             t.hr?.let { o.put("hr", it.toJson()) }
             se.put(o)
         }
@@ -891,7 +893,9 @@ class GymStore(context: Context) {
         if (workout.exercises.all { setsBetween(it, start, end).isEmpty() }) return null
         val t = TrainingSession(
             start, workout.id, workout.name, workout.exercises, start, end,
-            targets = workout.exercises.associateWith { targetFor(workout, it) }
+            targets = workout.exercises.associateWith { targetFor(workout, it) },
+            // Kopie des Wdh.-Schemas (Roadmap 91): spätere Änderungen am Workout ändern alte Ringe nicht
+            reps = workout.exercises.mapNotNull { e -> repSchemeFor(workout, e)?.let { e to it.encode() } }.toMap()
         )
         sessions.add(t)
         closePause(end)

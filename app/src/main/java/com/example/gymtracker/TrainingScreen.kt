@@ -159,7 +159,12 @@ fun TrainingScreen(
     val goalDone = workout.exercises.sumOf {
         minOf(store.setsBetween(it, start, Long.MAX_VALUE).count { s -> s.isWork }, store.targetFor(workout, it))
     }
-    val goalPercent = Math.round(goalCompletion(goalDone, goalTotal, totalSets) * 100)
+    // Roadmap 91: mit Wdh.-Schema zählt jeder Satz anteilig (wie der Ring in der Übersicht)
+    val goalCredits = workout.exercises.sumOf {
+        goalCredit(store.setsBetween(it, start, Long.MAX_VALUE).filter { s -> s.isWork }, store.targetFor(workout, it), store.repSchemeFor(workout, it))
+    }
+    val goalFraction = goalCompletion(goalCredits, goalTotal, totalSets)
+    val goalPercent = Math.round(goalFraction * 100)
 
     // ----- Wischen zwischen Übungen -----
     // HorizontalPager: eine Seite pro Übung. `index` (aus GymApp) und die Pager-Seite
@@ -244,13 +249,13 @@ fun TrainingScreen(
                 .imePadding()
                 .fillMaxSize()
         ) {
-            // Fortschrittsbalken (Roadmap 79): erledigte / alle Ziel-Sätze (pro Übung höchstens das Ziel), ohne Ziele bzw. frei: keiner
+            // Fortschrittsbalken (Roadmap 79): erledigte / alle Ziel-Sätze (pro Übung höchstens das Ziel, mit Wdh.-Schema anteilig – 91), ohne Ziele bzw. frei: keiner
             if (goalTotal > 0 && !free) {
-                val p by animateFloatAsState(goalDone.toFloat() / goalTotal, label = "goal")
+                val p by animateFloatAsState(goalFraction, label = "goal")
                 LinearProgressIndicator(
                     progress = { p },
                     modifier = Modifier.fillMaxWidth().height(4.dp),
-                    color = if (goalDone >= goalTotal) completionColor(1f) else MaterialTheme.colorScheme.primary,
+                    color = if (goalFraction >= 1f) completionColor(1f) else MaterialTheme.colorScheme.primary,
                     trackColor = MaterialTheme.colorScheme.surfaceVariant,
                     gapSize = 0.dp,
                     drawStopIndicator = {}
