@@ -91,7 +91,7 @@
   },
   "citrullin": {
     "name": ["Citrullin (Citrullinmalat)", "Citrulline (citrulline malate)"],
-    "keys": ["citrullin", "citrulline", "citrullinmalat", "arginin", "arginine", "pump"],
+    "keys": ["citrullin", "citrulline", "citrullinmalat", "pump"],
     "category": ["Leistung & Ausdauer", "Performance & endurance"],
     "evidence": 1,
     "summary": ["Soll die Durchblutung („Pump“) verbessern – Studienlage gemischt, Effekt wenn überhaupt klein.", "Claimed to boost blood flow (\"pump\") – mixed evidence, small effect at best."],
@@ -304,7 +304,7 @@
   },
   "carnitin": {
     "name": ["L-Carnitin", "L-carnitine"],
-    "keys": ["carnitin", "l carnitin", "carnitine", "l carnitine", "fatburner", "fettverbrenner", "fat burner"],
+    "keys": ["carnitin", "l carnitin", "carnitine", "l carnitine"],
     "category": ["Abnehmen", "Weight loss"],
     "evidence": 0,
     "summary": ["Verbrennt bei gesunden Menschen kein zusätzliches Fett – der Körper bildet selbst genug.", "Doesn't burn extra fat in healthy people – the body makes enough itself."],
@@ -382,6 +382,311 @@
     ],
     "tips": [
       ["Ein Espresso plus Kreatin im Alltag ersetzt die meisten Booster", "An espresso plus daily creatine replaces most boosters"]
+    ]
+  },
+  "casein": {
+    "name": ["Casein-Protein", "Casein protein"],
+    "keys": ["casein", "kasein", "caseine", "caseina", "kazein", "nachtprotein", "night protein", "micellar casein"],
+    "category": ["Kraft & Muskelaufbau", "Strength & muscle"],
+    "evidence": 3,
+    "summary": ["Langsam verdauliches Milchprotein – hilft beim Muskelaufbau genauso wie anderes Protein, praktisch vor dem Schlafen.", "Slow-digesting milk protein – supports muscle growth like any other protein, handy before bed."],
+    "what": ["Der Hauptteil des Milcheiweißes (ca. 80 %). Bildet im Magen eine Art Gel und gibt die Aminosäuren über mehrere Stunden ab – anders als Whey, das schnell ins Blut geht.", "The main part of milk protein (about 80 %). It forms a gel in the stomach and releases amino acids over several hours – unlike whey, which is absorbed quickly."],
+    "effects": [
+      ["Trägt wie jedes Protein zur Tagesmenge bei – die ist für den Muskelaufbau entscheidend", "Counts towards your daily protein like any protein – and the daily total is what matters for muscle growth"],
+      ["Vor dem Schlafen: lange Versorgung über Nacht, in Studien leicht mehr Muskelaufbau", "Before bed: long supply overnight, slightly more muscle growth in studies"],
+      ["Sättigt länger als Whey – praktisch beim Abnehmen", "Keeps you full longer than whey – handy when cutting"]
+    ],
+    "dose": ["20–40 g pro Portion; insgesamt ca. 1,6–2,2 g Protein pro kg Körpergewicht am Tag.", "20–40 g per serving; in total about 1.6–2.2 g of protein per kg of body weight per day."],
+    "timing": ["Am besten 30–60 Minuten vor dem Schlafen oder als Zwischenmahlzeit.", "Ideally 30–60 minutes before bed or as a snack."],
+    "risks": [
+      ["Enthält meist etwas Laktose – bei Unverträglichkeit Beschwerden möglich", "Usually contains some lactose – may cause discomfort if you're intolerant"],
+      ["Nicht geeignet bei Milcheiweißallergie", "Not suitable if you're allergic to milk protein"]
+    ],
+    "tips": [
+      ["Magerquark und Hüttenkäse sind natürliche Casein-Quellen – oft günstiger als Pulver", "Low-fat quark and cottage cheese are natural casein sources – often cheaper than powder"],
+      ["Mit wenig Flüssigkeit angerührt wird es puddingartig", "Mixed with little liquid it turns pudding-like"]
+    ]
+  },
+  "gainer": {
+    "name": ["Weight-Gainer", "Weight gainer"],
+    "keys": ["gainer", "weight gainer", "weightgainer", "massegainer", "mass gainer", "hardgainer"],
+    "category": ["Kraft & Muskelaufbau", "Strength & muscle"],
+    "evidence": 1,
+    "summary": ["Kalorienpulver aus Kohlenhydraten und etwas Protein – hilft nur, wenn du sonst nicht genug isst.", "Calorie powder of carbs and some protein – only helps if you otherwise don't eat enough."],
+    "what": ["Mischung aus viel Kohlenhydraten (oft Maltodextrin), Protein und teils Fett – eine Portion hat oft 500–1.000 kcal.", "A mix of lots of carbohydrates (often maltodextrin), protein and sometimes fat – one serving often has 500–1,000 kcal."],
+    "effects": [
+      ["Erleichtert einen Kalorienüberschuss, wenn du schwer zunimmst", "Makes a calorie surplus easier if you struggle to gain weight"],
+      ["Keine besondere Wirkung über die Kalorien hinaus", "No special effect beyond the calories"]
+    ],
+    "dose": ["Nach Bedarf – so viel, dass du etwa 250–500 kcal über deinem Verbrauch liegst.", "As needed – enough to put you about 250–500 kcal above your expenditure."],
+    "timing": ["Egal – zwischen den Mahlzeiten oder nach dem Training.", "Any time – between meals or after training."],
+    "risks": [
+      ["Zu viel davon führt vor allem zu Fettzunahme", "Too much mainly leads to fat gain"],
+      ["Viel schnell verfügbarer Zucker – bei Diabetes ungeeignet", "Lots of fast sugar – unsuitable with diabetes"]
+    ],
+    "tips": [
+      ["Selbst gemacht ist günstiger: Milch, Haferflocken, Banane, Erdnussbutter und Proteinpulver mixen", "Homemade is cheaper: blend milk, oats, banana, peanut butter and protein powder"],
+      ["Gewicht wöchentlich prüfen – Ziel sind ca. 0,25–0,5 kg pro Woche", "Check your weight weekly – aim for about 0.25–0.5 kg per week"]
+    ]
+  },
+  "hmb": {
+    "name": ["HMB (Beta-Hydroxy-beta-Methylbutyrat)", "HMB (beta-hydroxy-beta-methylbutyrate)"],
+    "keys": ["hmb", "beta hydroxy", "methylbutyrat", "methylbutyrate"],
+    "category": ["Kraft & Muskelaufbau", "Strength & muscle"],
+    "evidence": 1,
+    "summary": ["Abbauprodukt von Leucin – bei Trainierten kaum Effekt, eher etwas für Einsteiger und Ältere.", "A breakdown product of leucine – hardly any effect in trained people, more for beginners and older adults."],
+    "what": ["Stoff, den der Körper aus der Aminosäure Leucin bildet. Soll den Muskelabbau bremsen.", "A substance your body makes from the amino acid leucine. Said to slow muscle breakdown."],
+    "effects": [
+      ["Evtl. etwas weniger Muskelabbau bei Untrainierten, Älteren oder in längeren Ruhephasen", "Possibly a little less muscle loss in untrained or older people or during long breaks"],
+      ["Bei erfahrenen Sportlern in guten Studien meist kein messbarer Effekt", "Usually no measurable effect in experienced athletes in good studies"]
+    ],
+    "dose": ["3 g am Tag, aufgeteilt auf 2–3 Portionen.", "3 g per day, split into 2–3 servings."],
+    "timing": ["Über den Tag verteilt, eine Portion rund ums Training.", "Spread through the day, one serving around training."],
+    "risks": [
+      ["Gilt als gut verträglich", "Considered well tolerated"]
+    ],
+    "tips": [
+      ["Erst Training, Protein und Schlaf in Ordnung bringen – HMB ist höchstens das Tüpfelchen auf dem i", "Sort out training, protein and sleep first – HMB is at most the icing on the cake"]
+    ]
+  },
+  "arginin": {
+    "name": ["Arginin", "Arginine"],
+    "keys": ["arginin", "arginine", "l arginin", "l arginine", "arginina", "akg", "arginin alpha ketoglutarat"],
+    "category": ["Leistung & Ausdauer", "Performance & endurance"],
+    "evidence": 0,
+    "summary": ["Soll für mehr „Pump“ sorgen – wird aber schlecht aufgenommen; Citrullin wirkt besser.", "Claimed to boost the \"pump\" – but is poorly absorbed; citrulline works better."],
+    "what": ["Aminosäure, aus der Stickstoffmonoxid entsteht (weitet die Gefäße). Als Pulver wird ein großer Teil schon im Darm und in der Leber abgebaut.", "An amino acid used to make nitric oxide (widens blood vessels). As a powder, much of it is broken down in the gut and liver."],
+    "effects": [
+      ["Bei gesunden Sportlern kein verlässlicher Effekt auf Kraft oder Muskeln", "No reliable effect on strength or muscle in healthy athletes"]
+    ],
+    "dose": ["Wenn überhaupt: 3–6 g – besser stattdessen Citrullin.", "If at all: 3–6 g – better use citrulline instead."],
+    "timing": ["30–60 Minuten vor dem Training.", "30–60 minutes before training."],
+    "risks": [
+      ["Magen-Darm-Beschwerden und Durchfall bei höheren Dosen", "Stomach upset and diarrhoea at higher doses"],
+      ["Senkt evtl. den Blutdruck – Vorsicht mit Blutdruckmitteln oder Potenzmitteln", "May lower blood pressure – caution with blood pressure drugs or erectile dysfunction drugs"]
+    ],
+    "tips": [
+      ["Citrullin wird im Körper zu Arginin – und hebt den Arginin-Spiegel stärker als Arginin selbst", "Citrulline is converted to arginine – and raises arginine levels more than arginine itself"]
+    ]
+  },
+  "taurin": {
+    "name": ["Taurin", "Taurine"],
+    "keys": ["taurin", "taurine", "taurina", "energy drink", "energydrink"],
+    "category": ["Leistung & Ausdauer", "Performance & endurance"],
+    "evidence": 1,
+    "summary": ["Bekannt aus Energydrinks – kleine Effekte auf die Ausdauer, wach macht aber das Koffein.", "Known from energy drinks – small effects on endurance, but it's the caffeine that wakes you up."],
+    "what": ["Aminosäure-ähnlicher Stoff, den der Körper selbst bildet; steckt in Fleisch und Fisch. Wichtig für Muskeln, Herz und Nerven.", "An amino-acid-like compound the body makes itself; found in meat and fish. Important for muscles, heart and nerves."],
+    "effects": [
+      ["Evtl. etwas mehr Ausdauerleistung und weniger Muskelkater – kleine, uneinheitliche Effekte", "Possibly slightly better endurance and less soreness – small, inconsistent effects"],
+      ["Macht selbst nicht wach", "Doesn't make you alert by itself"]
+    ],
+    "dose": ["1–3 g am Tag.", "1–3 g per day."],
+    "timing": ["1–2 Stunden vor dem Training.", "1–2 hours before training."],
+    "risks": [
+      ["Als Einzelstoff gut verträglich", "Well tolerated on its own"],
+      ["In Energydrinks kommt es auf Koffein und Zucker an – nicht mehrere Dosen am Tag", "In energy drinks, caffeine and sugar are the issue – don't have several cans a day"]
+    ],
+    "tips": [
+      ["Mischkost liefert schon etwas Taurin; Veganer nehmen weniger auf", "A mixed diet already provides some taurine; vegans get less"]
+    ]
+  },
+  "nitrat": {
+    "name": ["Nitrat (Rote-Bete-Saft)", "Nitrate (beetroot juice)"],
+    "keys": ["nitrat", "nitrate", "rote bete", "rote beete", "rote bete saft", "beetroot", "beet juice", "jus de betterave", "barbabietola", "remolacha", "pancar"],
+    "category": ["Leistung & Ausdauer", "Performance & endurance"],
+    "evidence": 2,
+    "summary": ["Gemüse-Nitrat verbessert die Ausdauer etwas, vor allem bei Freizeitsportlern.", "Nitrate from vegetables improves endurance a little, especially in recreational athletes."],
+    "what": ["Nitrat aus Gemüse (Rote Bete, Rucola, Spinat) wird im Körper zu Stickstoffmonoxid – die Muskeln brauchen dann etwas weniger Sauerstoff.", "Nitrate from vegetables (beetroot, rocket, spinach) is turned into nitric oxide – your muscles then need slightly less oxygen."],
+    "effects": [
+      ["Etwas bessere Leistung bei Ausdauer und intensiven Intervallen (wenige Prozent)", "Slightly better performance in endurance and hard intervals (a few percent)"],
+      ["Bei Spitzensportlern meist kleiner Effekt", "Usually a smaller effect in elite athletes"]
+    ],
+    "dose": ["Ca. 6–8 mmol Nitrat, z. B. 500 ml Rote-Bete-Saft oder 70 ml Konzentrat („Shot“).", "About 6–8 mmol of nitrate, e.g. 500 ml beetroot juice or a 70 ml concentrate shot."],
+    "timing": ["2–3 Stunden vor dem Training; mehrere Tage hintereinander wirkt besser.", "2–3 hours before training; several days in a row works better."],
+    "risks": [
+      ["Roter Urin und Stuhl – harmlos", "Red urine and stool – harmless"],
+      ["Senkt etwas den Blutdruck", "Lowers blood pressure slightly"],
+      ["Mundspülung (antibakteriell) schwächt die Wirkung ab", "Antibacterial mouthwash weakens the effect"]
+    ],
+    "tips": [
+      ["Nitratsalze als Pulver nicht selbst dosieren – nur Gemüse bzw. Saft verwenden", "Don't dose nitrate salts yourself – stick to vegetables or juice"]
+    ]
+  },
+  "natron": {
+    "name": ["Natron (Natriumbicarbonat)", "Baking soda (sodium bicarbonate)"],
+    "keys": ["natron", "natriumbicarbonat", "natriumhydrogencarbonat", "bicarbonate", "sodium bicarbonate", "baking soda", "bicarbonate de soude", "bicarbonato", "karbonat"],
+    "category": ["Leistung & Ausdauer", "Performance & endurance"],
+    "evidence": 2,
+    "summary": ["Puffert Säure im Blut – hilft bei sehr intensiven Belastungen von 1–7 Minuten, oft aber auf Kosten des Magens.", "Buffers acid in the blood – helps with very intense efforts of 1–7 minutes, but often at the cost of your stomach."],
+    "what": ["Haushalts-Natron. Erhöht die Pufferkapazität im Blut, sodass die Muskeln Säure länger aushalten.", "Ordinary baking soda. Increases the blood's buffering capacity so your muscles tolerate acid longer."],
+    "effects": [
+      ["Etwas mehr Leistung bei harten Intervallen, Rudern, 400–1.500 m Lauf, Kampfsport", "Slightly better performance in hard intervals, rowing, 400–1,500 m running, combat sports"],
+      ["Für normales Krafttraining mit kurzen Sätzen kaum relevant", "Hardly relevant for normal strength training with short sets"]
+    ],
+    "dose": ["0,2–0,3 g pro kg Körpergewicht (bei 80 kg ca. 16–24 g).", "0.2–0.3 g per kg of body weight (about 16–24 g at 80 kg)."],
+    "timing": ["60–180 Minuten vor der Belastung, mit einer kohlenhydratreichen Mahlzeit und viel Wasser.", "60–180 minutes before exercise, with a carb-rich meal and plenty of water."],
+    "risks": [
+      ["Häufig Übelkeit, Blähungen und Durchfall", "Nausea, bloating and diarrhoea are common"],
+      ["Viel Natrium – ungeeignet bei Bluthochdruck oder Nierenproblemen", "Lots of sodium – unsuitable with high blood pressure or kidney problems"]
+    ],
+    "tips": [
+      ["Erst im Training testen, nie zum ersten Mal am Wettkampftag", "Test it in training first, never for the first time on competition day"],
+      ["Auf mehrere kleine Portionen oder Kapseln aufteilen schont den Magen", "Splitting it into several small doses or capsules is easier on the stomach"]
+    ]
+  },
+  "melatonin": {
+    "name": ["Melatonin", "Melatonin"],
+    "keys": ["melatonin", "melatonine", "melatonina", "einschlafen", "schlafhormon", "jetlag", "jet lag", "sleep hormone"],
+    "category": ["Stress & Schlaf", "Stress & sleep"],
+    "evidence": 2,
+    "summary": ["Hilft beim Einschlafen und bei Jetlag – kein Schlafmittel für jede Nacht.", "Helps you fall asleep and with jet lag – not a sleeping pill for every night."],
+    "what": ["Körpereigenes Hormon, das abends bei Dunkelheit ausgeschüttet wird und dem Körper „Nacht“ signalisiert.", "A hormone your body releases in the evening when it gets dark, signalling \"night\"."],
+    "effects": [
+      ["Schläft man etwas schneller ein (im Schnitt einige Minuten)", "You fall asleep a little faster (a few minutes on average)"],
+      ["Hilft, die innere Uhr nach Zeitverschiebung oder Schichtarbeit umzustellen", "Helps reset your body clock after time-zone changes or shift work"],
+      ["Keine direkte Wirkung auf Muskeln oder Leistung", "No direct effect on muscle or performance"]
+    ],
+    "dose": ["0,5–1 mg reicht meist; mehr wirkt nicht unbedingt besser. In Deutschland sind Präparate über 1 mg Arzneimittel.", "0.5–1 mg is usually enough; more doesn't necessarily work better. In Germany, products above 1 mg are medicines."],
+    "timing": ["30–60 Minuten vor dem Schlafengehen.", "30–60 minutes before going to bed."],
+    "risks": [
+      ["Müdigkeit am nächsten Morgen, Kopfschmerzen, lebhafte Träume", "Grogginess the next morning, headaches, vivid dreams"],
+      ["Wechselwirkungen mit Blutverdünnern, Blutdruck- und Beruhigungsmitteln – vorher mit Arzt oder Apotheke sprechen", "Interactions with blood thinners, blood pressure drugs and sedatives – talk to a doctor or pharmacist first"],
+      ["Nicht in Schwangerschaft und Stillzeit; bei Kindern nur ärztlich", "Not during pregnancy or breastfeeding; for children only on medical advice"]
+    ],
+    "tips": [
+      ["Erst Schlafgewohnheiten verbessern: feste Zeiten, dunkles Zimmer, abends wenig Bildschirm und kein spätes Koffein", "Improve your sleep habits first: fixed times, a dark room, little screen time and no late caffeine"],
+      ["Bei dauerhaften Schlafproblemen ärztlich abklären lassen", "Get persistent sleep problems checked by a doctor"]
+    ]
+  },
+  "multivitamin": {
+    "name": ["Multivitamin", "Multivitamin"],
+    "keys": ["multivitamin", "multivitamine", "multivitaminico", "vitamintabletten", "multi vitamin"],
+    "category": ["Vitamine & Mineralstoffe", "Vitamins & minerals"],
+    "evidence": 1,
+    "deficiencyOnly": true,
+    "summary": ["Nur sinnvoll bei einseitiger Ernährung oder starker Diät – sonst kein messbarer Nutzen.", "Only useful with a one-sided diet or strict dieting – otherwise no measurable benefit."],
+    "what": ["Kombipräparat aus vielen Vitaminen und Mineralstoffen, meist etwa in Höhe des Tagesbedarfs.", "A combination of many vitamins and minerals, usually around the daily requirement."],
+    "effects": [
+      ["Kann Lücken bei sehr einseitiger Ernährung oder niedriger Kalorienzufuhr schließen", "Can fill gaps with a very one-sided diet or low calorie intake"],
+      ["Keine Leistungssteigerung, wenn kein Mangel besteht", "No performance boost if you're not deficient"]
+    ],
+    "dose": ["1 Tablette am Tag nach Packung – nicht mehrere Präparate kombinieren.", "1 tablet a day as directed – don't combine several products."],
+    "timing": ["Zu einer Mahlzeit (fettlösliche Vitamine werden dann besser aufgenommen).", "With a meal (fat-soluble vitamins are absorbed better)."],
+    "risks": [
+      ["Überdosierung möglich, wenn mehrere Präparate oder angereicherte Lebensmittel zusammenkommen (v. a. Vitamin A, D, Eisen)", "Overdose possible when combining several products or fortified foods (especially vitamins A, D and iron)"],
+      ["Raucher: kein hochdosiertes Beta-Carotin", "Smokers: no high-dose beta-carotene"]
+    ],
+    "tips": [
+      ["Gezielt bei nachgewiesenem Mangel ist besser als „von allem etwas“ (z. B. Vitamin D im Winter, B12 bei veganer Ernährung)", "Targeting a proven deficiency beats \"a bit of everything\" (e.g. vitamin D in winter, B12 on a vegan diet)"]
+    ]
+  },
+  "vitaminc": {
+    "name": ["Vitamin C", "Vitamin C"],
+    "keys": ["vitamin c", "ascorbinsaeure", "ascorbic acid", "vitamine c", "vitamina c", "c vitamini"],
+    "category": ["Vitamine & Mineralstoffe", "Vitamins & minerals"],
+    "evidence": 1,
+    "deficiencyOnly": true,
+    "summary": ["Über die Ernährung meist ausreichend – hohe Dosen bringen nichts und können Trainingsanpassungen sogar bremsen.", "Usually enough from food – high doses don't help and may even blunt training adaptations."],
+    "what": ["Wasserlösliches Vitamin, wichtig für Immunsystem, Bindegewebe (Kollagen) und die Eisenaufnahme. Reichlich in Obst und Gemüse.", "A water-soluble vitamin important for the immune system, connective tissue (collagen) and iron absorption. Plentiful in fruit and vegetables."],
+    "effects": [
+      ["Bei hoher körperlicher Belastung evtl. etwas kürzere Erkältungen", "May shorten colds slightly during heavy physical stress"],
+      ["Hochdosiert (≥ 1 g täglich) zusammen mit Vitamin E evtl. schwächere Trainingsanpassung", "In high doses (≥ 1 g a day) with vitamin E, possibly weaker training adaptations"]
+    ],
+    "dose": ["Bedarf ca. 95–110 mg am Tag – z. B. eine Paprika oder zwei Orangen. Ergänzung höchstens 200–500 mg.", "Requirement is about 95–110 mg a day – e.g. one bell pepper or two oranges. Supplement at most 200–500 mg."],
+    "timing": ["Egal; zu eisenhaltigen Mahlzeiten verbessert es die Eisenaufnahme.", "Any time; with iron-rich meals it improves iron absorption."],
+    "risks": [
+      ["Über 1 g am Tag: Durchfall, bei Veranlagung Nierensteine", "Above 1 g a day: diarrhoea and kidney stones in susceptible people"]
+    ],
+    "tips": [
+      ["Antioxidantien-Pillen nicht direkt rund ums Training nehmen", "Don't take antioxidant pills right around training"]
+    ]
+  },
+  "glucosamin": {
+    "name": ["Glucosamin & Chondroitin", "Glucosamine & chondroitin"],
+    "keys": ["glucosamin", "glucosamine", "glukosamin", "chondroitin", "chondroitine", "condroitina", "glucosamina"],
+    "category": ["Gelenke & Sehnen", "Joints & tendons"],
+    "evidence": 1,
+    "summary": ["Klassiker für die Gelenke – in guten Studien kaum besser als ein Placebo.", "A classic for the joints – in good studies barely better than a placebo."],
+    "what": ["Bausteine des Gelenkknorpels. Werden meist aus Krebstierschalen bzw. tierischem Knorpel gewonnen und oft kombiniert verkauft.", "Building blocks of joint cartilage. Usually obtained from shellfish shells or animal cartilage and often sold combined."],
+    "effects": [
+      ["Bei Kniearthrose evtl. leicht weniger Schmerzen – Ergebnisse widersprüchlich", "Possibly slightly less pain with knee osteoarthritis – results are conflicting"],
+      ["Kein Nachweis, dass es gesunde Gelenke beim Sport schützt", "No proof that it protects healthy joints during sport"]
+    ],
+    "dose": ["Glucosaminsulfat 1.500 mg und Chondroitin 800–1.200 mg am Tag.", "Glucosamine sulfate 1,500 mg and chondroitin 800–1,200 mg per day."],
+    "timing": ["Täglich zu einer Mahlzeit; frühestens nach 2–3 Monaten beurteilen.", "Daily with a meal; judge the effect after 2–3 months at the earliest."],
+    "risks": [
+      ["Magen-Darm-Beschwerden", "Stomach upset"],
+      ["Vorsicht bei Schalentierallergie und mit Blutverdünnern (Warfarin)", "Caution with shellfish allergy and blood thinners (warfarin)"]
+    ],
+    "tips": [
+      ["Gelenkschmerzen ärztlich abklären lassen – Belastung und Technik anpassen hilft meist mehr", "Have joint pain checked by a doctor – adjusting load and technique usually helps more"],
+      ["Hilft es nach 3 Monaten nicht, wieder absetzen", "If it hasn't helped after 3 months, stop taking it"]
+    ]
+  },
+  "msm": {
+    "name": ["MSM (Methylsulfonylmethan)", "MSM (methylsulfonylmethane)"],
+    "keys": ["msm", "methylsulfonylmethan", "methylsulfonylmethane", "organischer schwefel", "organic sulfur"],
+    "category": ["Gelenke & Sehnen", "Joints & tendons"],
+    "evidence": 1,
+    "summary": ["Schwefelverbindung für Gelenke und gegen Muskelkater – wenige, kleine Studien.", "A sulfur compound for joints and against muscle soreness – few, small studies."],
+    "what": ["Organische Schwefelverbindung, die natürlich in kleinen Mengen in Lebensmitteln vorkommt; oft mit Glucosamin kombiniert.", "An organic sulfur compound found naturally in small amounts in food; often combined with glucosamine."],
+    "effects": [
+      ["Evtl. etwas weniger Gelenkschmerzen bei Arthrose", "Possibly slightly less joint pain with osteoarthritis"],
+      ["Evtl. etwas weniger Muskelkater – Studien klein", "Possibly a little less muscle soreness – studies are small"]
+    ],
+    "dose": ["1,5–3 g am Tag.", "1.5–3 g per day."],
+    "timing": ["Täglich, aufgeteilt zu den Mahlzeiten.", "Daily, split across meals."],
+    "risks": [
+      ["Gelegentlich Magen-Darm-Beschwerden oder Kopfschmerzen", "Occasional stomach upset or headaches"],
+      ["Langzeitdaten fehlen", "Long-term data are lacking"]
+    ],
+    "tips": [
+      ["Nicht als Ersatz für vernünftige Belastungssteuerung sehen", "Don't treat it as a substitute for sensible load management"]
+    ]
+  },
+  "testobooster": {
+    "name": ["Testo-Booster (Tribulus & Co.)", "Testosterone boosters (tribulus & co.)"],
+    "keys": ["testo booster", "testobooster", "testosteron booster", "testosterone booster", "tribulus", "d asparaginsaeure", "daa", "fenugreek", "bockshornklee", "tongkat ali", "testosteron", "testosterone", "testosterona"],
+    "category": ["Kraft & Muskelaufbau", "Strength & muscle"],
+    "evidence": 0,
+    "summary": ["Pflanzliche „Testosteron-Booster“ erhöhen das Testosteron bei gesunden Männern nicht nennenswert – Geld sparen.", "Herbal \"testosterone boosters\" don't meaningfully raise testosterone in healthy men – save your money."],
+    "what": ["Mischungen aus Pflanzenextrakten (Tribulus, Bockshornklee, Tongkat Ali), D-Asparaginsäure, Zink oder Magnesium, die den Testosteronspiegel erhöhen sollen.", "Blends of plant extracts (tribulus, fenugreek, tongkat ali), D-aspartic acid, zinc or magnesium that claim to raise testosterone."],
+    "effects": [
+      ["Kein belegter Effekt auf Testosteron, Kraft oder Muskeln bei gesunden Männern", "No proven effect on testosterone, strength or muscle in healthy men"],
+      ["Zink oder Vitamin D helfen nur, wenn ein Mangel besteht", "Zinc or vitamin D only help if you're deficient"]
+    ],
+    "dose": ["Keine Empfehlung.", "No recommendation."],
+    "timing": ["–", "–"],
+    "risks": [
+      ["Produkte aus dem Internet enthalten immer wieder echte Hormone oder verbotene Stoffe – Gesundheits- und Dopinggefahr", "Online products repeatedly turn out to contain real hormones or banned substances – a health and doping risk"],
+      ["Wettkampfsportler: nur Produkte der Kölner Liste", "Competitive athletes: only products on the Kölner Liste"]
+    ],
+    "tips": [
+      ["Ausreichend Schlaf, genug Kalorien, Training und ein gesundes Körperfett sind die besten „Booster“", "Enough sleep, enough calories, training and healthy body fat are the best \"boosters\""],
+      ["Bei Verdacht auf niedriges Testosteron: Blutwerte ärztlich prüfen lassen", "If you suspect low testosterone: have your blood levels checked by a doctor"]
+    ]
+  },
+  "fatburner": {
+    "name": ["Fatburner", "Fat burners"],
+    "keys": ["fatburner", "fat burner", "fettverbrenner", "fettverbrennung", "abnehmpillen", "diet pills", "bruleur de graisse", "brucia grassi", "quemador de grasa", "yag yakici", "gruener tee extrakt", "green tea extract", "cla", "synephrin", "synephrine"],
+    "category": ["Abnehmen", "Weight loss"],
+    "evidence": 0,
+    "summary": ["Die Wirkung kommt fast nur vom Koffein und ist klein – abnehmen funktioniert über das Kaloriendefizit.", "The effect comes almost entirely from caffeine and is small – weight loss happens through a calorie deficit."],
+    "what": ["Mischungen aus Koffein, Grüntee-Extrakt, Synephrin (Bitterorange), Capsaicin, CLA oder L-Carnitin, die die Fettverbrennung anregen sollen.", "Blends of caffeine, green tea extract, synephrine (bitter orange), capsaicin, CLA or L-carnitine that claim to boost fat burning."],
+    "effects": [
+      ["Koffein erhöht den Verbrauch leicht (grob 50–100 kcal am Tag) und dämpft etwas den Hunger", "Caffeine slightly raises energy expenditure (roughly 50–100 kcal a day) and curbs hunger a little"],
+      ["Die übrigen Zutaten zeigen in guten Studien kaum Effekt", "The other ingredients show hardly any effect in good studies"]
+    ],
+    "dose": ["Keine Empfehlung. Koffein mitrechnen: höchstens 400 mg am Tag (EFSA).", "No recommendation. Count the caffeine: at most 400 mg per day (EFSA)."],
+    "timing": ["–", "–"],
+    "risks": [
+      ["Herzrasen, Bluthochdruck, Schlafprobleme – besonders in Kombination mit Synephrin", "Racing heart, high blood pressure, sleep problems – especially combined with synephrine"],
+      ["Hochdosierter Grüntee-Extrakt kann die Leber schädigen", "High-dose green tea extract can damage the liver"],
+      ["Produkte aus dem Internet enthalten teils verbotene Stoffe (z. B. DNP, Sibutramin) – lebensgefährlich", "Some online products contain banned substances (e.g. DNP, sibutramine) – life-threatening"]
+    ],
+    "tips": [
+      ["Kaloriendefizit von ca. 300–500 kcal, viel Protein und Krafttraining wirken zuverlässig", "A calorie deficit of about 300–500 kcal, plenty of protein and strength training work reliably"],
+      ["Ein Kaffee vor dem Training hat denselben Haupteffekt", "A coffee before training has the same main effect"]
     ]
   }
 }

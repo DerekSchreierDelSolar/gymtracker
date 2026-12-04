@@ -228,7 +228,7 @@ Filament/three.js wären große Dependencies. Unsere Figur: `BodyFigure`/`BODY_S
     in CLAUDE.md („Neue Katalog-Übung“: CATALOG + MOTION_OF + Wiki + ggf. CARDIO_MET/TIMED_CATALOG, Bild-Prompt in docs/bild-prompts.md).
 55. ✅ (schon vorhanden, festgestellt 04.12.2026: alle `how` sind Listen, Anzeige nummeriert in Wiki.kt und wiki.js) **Ausführung als nummerierte Schritte**: Wiki-Feld `how` darf zusätzlich eine Liste von [de, en]-Paaren sein (gen-data + `Wiki.kt`/wiki.js
     akzeptieren beides), Anzeige als 1., 2., 3. … im `WikiSheet` und Übungs-Info. Bestehende Texte schrittweise umstellen (Sätze → Schritte).
-56. **Supplement-Wiki erweitern** (`assets/supplements.json`, bisher 18; Aufbau siehe CLAUDE.md `SupplementWiki.kt`): Kollagen, Glucosamin/Chondroitin,
+56. ✅ (04.12.2026: 14 neue Einträge → 32: Casein, Weight-Gainer, HMB, Arginin (aus Citrullin herausgelöst), Taurin, Nitrat/Rote Bete, Natron, Melatonin, Multivitamin, Vitamin C, Glucosamin & Chondroitin, MSM, Testo-Booster und Fatburner als Warn-Einträge (Evidenz 0, Fatburner-Stichwörter von L-Carnitin hierher); EAA bleibt im Eintrag „BCAA / EAA“; Stichwörter auch FR/IT/ES/TR; Texte nicht fachlich geprüft) **Supplement-Wiki erweitern** (`assets/supplements.json`, bisher 18; Aufbau siehe CLAUDE.md `SupplementWiki.kt`): Kollagen, Glucosamin/Chondroitin,
     Casein, Melatonin, Omega-3, Citrullin, MSM, Elektrolyte … – Texte selbst schreiben, `evidence` 0–3 ehrlich setzen, `keys` für Bot/Suche.
     Anabolika/Peptide (dort Rubrik „Apotheke“) bewusst **nicht**. Inhalte gegenlesen lassen.
 57. **Timer-Ton wählbar** (nur Android): Auswahl über `RingtoneManager.ACTION_RINGTONE_PICKER` (Typ Benachrichtigung, ohne Bibliothek), URI in
