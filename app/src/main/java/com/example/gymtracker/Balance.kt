@@ -69,7 +69,7 @@ fun recentBalances(store: GymStore, days: Int = 7): List<DayBalance> {
     return (0 until days).mapNotNull { i -> dayBalance(store, shiftDay(today, -i), today) }
 }
 
-// ---------- Gemessener Verbrauch (Release 1.30, aus Roadmap 27) ----------
+// ---------- Gemessener Verbrauch (Release 1.28, aus Roadmap 27) ----------
 // Statt nur der Formel: Verbrauch = Ø gegessen − Gewichtsänderung × 7.700 kcal ÷ Tage („adaptiver Verbrauch“).
 // Fenster = die letzten 28 abgeschlossenen Tage (frühestens ab dem ersten Ernährungs-Eintrag). Braucht mind. 14 vollständig
 // erfasste Tage (DayBalance.counts), die mind. 80 % des Fensters abdecken, und mind. 3 Messungen über mind. 10 Tage im Fenster.

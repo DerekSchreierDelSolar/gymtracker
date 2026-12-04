@@ -206,7 +206,7 @@ function cancelAutoNext() {
 function goalNext(w, name, start) {
   const done = e => store.setsBetween(e, start, Infinity).filter(isWork).length;
   const target = store.targetFor(w, name), i = w.exercises.indexOf(name), n = w.exercises.length;
-  if (target <= 0 || done(name) < target || i < 0) return null;
+  if (target <= 0 || done(name) !== target || i < 0) return null; // nur beim Erreichen, nicht bei Extra-Sätzen (wie AutoNext.kt)
   for (let k = 1; k < n; k++) {
     const e = w.exercises[(i + k) % n], g = store.targetFor(w, e);
     if (g > 0 && done(e) < g) return e;

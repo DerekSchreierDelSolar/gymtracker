@@ -169,18 +169,24 @@ object TestData {
         timeInMillis = t; set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
     }.timeInMillis
 
-    /** Aktuellen Stand sichern, Testdaten einspielen. */
+    /**
+     * Aktuellen Stand sichern, Testdaten einspielen. Gibt es schon eine Sicherung, bleibt sie (sonst würde ein zweites
+     * Erzeugen die echten Daten mit Testdaten überschreiben); erst „wiederherstellen“ verbraucht sie.
+     */
     fun apply(context: Context, store: GymStore) {
         val json = store.exportJson()
-        File(context.filesDir, BACKUP).writeText(json)
+        val backup = File(context.filesDir, BACKUP)
+        if (!backup.exists()) backup.writeText(json)
         store.importJson(generate(JSONObject(json), nowMs()).toString())
     }
 
     fun hasBackup(context: Context) = File(context.filesDir, BACKUP).exists()
 
-    /** Stand vor den Testdaten zurückholen (Sicherung bleibt liegen). */
+    /** Stand vor den Testdaten zurückholen; danach ist die Sicherung verbraucht (nächstes Erzeugen sichert neu). */
     fun restore(context: Context, store: GymStore) {
-        store.importJson(File(context.filesDir, BACKUP).readText())
+        val backup = File(context.filesDir, BACKUP)
+        store.importJson(backup.readText())
+        backup.delete()
     }
 }
 
@@ -202,6 +208,7 @@ fun DebugScreen(store: GymStore, onBack: () -> Unit) {
     var busy by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
     var hasBackup by remember { mutableStateOf(TestData.hasBackup(context)) }
+    var confirmTestData by remember { mutableStateOf(false) }
 
     /** Uhr auf Tag `day` (beliebige Zeit an dem Tag) um hh:mm stellen. */
     fun at(day: Long, h: Int, m: Int) = nowCal().apply {
@@ -248,20 +255,34 @@ fun DebugScreen(store: GymStore, onBack: () -> Unit) {
             DebugCard("🧪 Testdaten") {
                 Text("Ersetzt Sätze, Trainings, Gewicht, Maße und Ernährungs-Tagebuch durch ~6 Monate erfundene Daten " +
                     "(Mo/Mi/Fr, steigende Gewichte, eine Lücken-Woche). Workouts, Lebensmittel, Ziele und Einstellungen bleiben. " +
-                    "Vorher wird der Stand nach ${TestData.BACKUP} gesichert.", style = MaterialTheme.typography.bodySmall)
-                Button(onClick = {
-                    busy = "Erzeuge Testdaten …"
-                    runCatching { TestData.apply(context, store) }
-                        .onSuccess { message = "Testdaten erzeugt: ${store.sessions.size} Trainings, ${store.sets.size} Sätze"; hasBackup = true }
-                        .onFailure { message = "Fehler: ${it.message}" }
-                    busy = null
-                }, enabled = busy == null) { Text("6 Monate Testdaten erzeugen") }
+                    "Vorher wird der Stand nach ${TestData.BACKUP} gesichert (eine vorhandene Sicherung bleibt).",
+                    style = MaterialTheme.typography.bodySmall)
+                Button(onClick = { confirmTestData = true }, enabled = busy == null) { Text("6 Monate Testdaten erzeugen") }
                 OutlinedButton(onClick = {
                     runCatching { TestData.restore(context, store) }
-                        .onSuccess { message = "Stand vor den Testdaten wiederhergestellt" }
+                        .onSuccess { message = "Stand vor den Testdaten wiederhergestellt"; hasBackup = false }
                         .onFailure { message = "Fehler: ${it.message}" }
                 }, enabled = hasBackup && busy == null) { Text("Stand vor den Testdaten wiederherstellen") }
             }
+            if (confirmTestData) AlertDialog(
+                onDismissRequest = { confirmTestData = false },
+                title = { Text("Testdaten erzeugen?") },
+                text = {
+                    Text(if (hasBackup) "Ersetzt Sätze, Trainings, Gewicht, Maße und Tagebuch. Die vorhandene Sicherung (Stand vor den ersten Testdaten) bleibt erhalten."
+                        else "Ersetzt deine Sätze, Trainings, Gewicht, Maße und Tagebuch. Der jetzige Stand wird vorher gesichert.")
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        confirmTestData = false
+                        busy = "Erzeuge Testdaten …"
+                        runCatching { TestData.apply(context, store) }
+                            .onSuccess { message = "Testdaten erzeugt: ${store.sessions.size} Trainings, ${store.sets.size} Sätze"; hasBackup = true }
+                            .onFailure { message = "Fehler: ${it.message}" }
+                        busy = null
+                    }) { Text("Ersetzen") }
+                },
+                dismissButton = { TextButton(onClick = { confirmTestData = false }) { Text("Abbrechen") } }
+            )
 
             DebugCard("🔔 Auslösen") {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

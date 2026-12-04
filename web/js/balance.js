@@ -58,7 +58,7 @@ export function recentBalances(days = 7) {
   return out;
 }
 
-// ---------- Gemessener Verbrauch (Release 1.30) – wie measuredBurn in Balance.kt ----------
+// ---------- Gemessener Verbrauch (Release 1.28) – wie measuredBurn in Balance.kt ----------
 // Ø gegessen − Gewichtsänderung (Regressionsgerade) × 7.700 ÷ Tage; Fenster = letzte 28 abgeschlossene Tage ab dem ersten Eintrag,
 // mind. 14 vollständig erfasste Tage (≥ 80 % des Fensters), mind. 3 Messungen über 10 Tage; auf 70–140 % der Formel begrenzt,
 // gemischt mit der Formel (Gewicht = erfasste Tage ÷ 28, mind. 0,5).

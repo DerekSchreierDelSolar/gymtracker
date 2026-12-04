@@ -115,7 +115,7 @@ fun review(store: GymStore, period: ReviewPeriod, back: Int = 1, now: Long = now
     )
 }
 
-// ---------- Ernährung im Rückblick (Release 1.30, aus Roadmap 27) ----------
+// ---------- Ernährung im Rückblick (Release 1.28, aus Roadmap 27) ----------
 // Nur vollständig erfasste Tage (DayBalance.counts, Balance.kt); Woche ab 4, Monat ab 12 solcher Tage. Neutral, ohne Farben. Web: review.js.
 
 data class PeriodNutrition(val days: Int, val eaten: Double, val burned: Double, val protein: Double) {
@@ -314,7 +314,7 @@ fun ReviewCard(store: GymStore, onOpenExercise: (String) -> Unit = {}) {
                 if (r.topMuscles.isNotEmpty()) ReviewLine("💪", tr("Am meisten: ", "Most: ") + r.topMuscles.joinToString(", ") { muscleLabel(it) })
                 if (r.neglected.isNotEmpty()) ReviewLine("💤", tr("Kaum trainiert: ", "Barely trained: ") + r.neglected.joinToString(", ") { muscleLabel(it) })
             }
-            // Ernährung (Release 1.30): auch ohne Training im Zeitraum
+            // Ernährung (Release 1.28): auch ohne Training im Zeitraum
             periodNutrition(store, r.start, r.end)?.takeIf { it.days >= minNutritionDays(period) }?.let { n ->
                 val before = periodNutrition(store, reviewStart(period, back + 1), r.start)?.takeIf { it.days >= minNutritionDays(period) }
                 val eaten = fmtKcal(n.eaten); val burned = fmtKcal(n.burned)

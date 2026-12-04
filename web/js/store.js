@@ -278,7 +278,8 @@ class GymStore {
       // Supersätze: mit der nächsten Übung verbunden (wie Workout.links)
       links: names(o.links),
       // Pause pro Übung in Sekunden (wie Workout.rests, Roadmap 28): 0 = keine Pause
-      rests: Object.fromEntries(Object.entries(intMap(o.rests)).filter(([, v]) => v >= 0 && v <= MAX_REST_SECONDS)),
+      rests: Object.fromEntries(entries(o.rests).filter(([, v]) => typeof v === 'number' && v >= 0 && v <= MAX_REST_SECONDS)
+        .map(([k, v]) => [migrateName(k), Math.trunc(v)])), // nur echte Zahlen (wie GymStore.kt)
       // Wdh.-Schema pro Übung (wie Workout.reps, Roadmap 29): Ungültiges fällt weg
       reps: Object.fromEntries(entries(o.reps).map(([k, v]) => [migrateName(k), v]).filter(([, v]) => parseRepScheme(v))),
       // % vom 1RM (wie Workout.load, Roadmap 76)
@@ -630,12 +631,12 @@ class GymStore {
   /** Pause einer Übung im Workout in Sekunden: eigene (Roadmap 28) oder Standard restSeconds (wie restFor in GymStore.kt) */
   restFor(w, exercise) { return w.rests?.[exercise] ?? this.restSeconds; }
 
-  /** Eigene Pause setzen; null oder gleich dem Standard = Eintrag entfällt */
+  /** Eigene Pause setzen; null = Eintrag entfällt (gleich dem Standard bleibt stehen, wie GymStore.kt) */
   setExerciseRest(workoutId, exercise, sec) {
     const w = this.workout(workoutId);
     if (!w) return;
     const r = { ...(w.rests ?? {}) };
-    if (sec == null || sec === this.restSeconds) delete r[exercise];
+    if (sec == null) delete r[exercise];
     else r[exercise] = Math.min(MAX_REST_SECONDS, Math.max(0, sec));
     w.rests = r;
     this.#save();

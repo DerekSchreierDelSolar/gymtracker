@@ -341,7 +341,7 @@ class GymStore(context: Context) {
             for (i in 0 until pa.length()) {
                 val o = pa.optJSONObject(i) ?: continue
                 val from = o.optLong("from", 0L)
-                val to = if (o.has("to")) o.optLong("to", 0L) else null
+                val to = if (o.has("to") && !o.isNull("to")) o.optLong("to", 0L) else null // "to": null = läuft noch (wie Web)
                 if (from <= 0 || (to != null && to < from)) continue
                 pauses.add(Pause(from, to))
             }
@@ -378,7 +378,8 @@ class GymStore(context: Context) {
                         targets = o.optJSONObject("targets").toIntMap().mapKeys { migrateName(it.key) },
                         days = o.optJSONArray("days")?.let { d -> (0 until d.length()).map { d.getInt(it) }.filter { it in 1..7 }.toSet() }.orEmpty(),
                         links = o.optJSONArray("links")?.let { l -> (0 until l.length()).map { migrateName(l.getString(it)) }.toSet() }.orEmpty(),
-                        rests = o.optJSONObject("rests").toIntMap().mapKeys { migrateName(it.key) }.filterValues { it in 0..MAX_REST_SECONDS },
+                        // nur echte Zahlen (toIntMap machte aus Text 1 s); Web gleich
+                        rests = o.optJSONObject("rests")?.let { r -> r.keys().asSequence().mapNotNull { k -> (r.opt(k) as? Number)?.toInt()?.takeIf { it in 0..MAX_REST_SECONDS }?.let { migrateName(k) to it } }.toMap() }.orEmpty(),
                         // Wdh.-Schema (Roadmap 29): Ungültiges fällt weg
                         reps = o.optJSONObject("reps").toStringMap().mapKeys { migrateName(it.key) }.filterValues { parseRepScheme(it) != null },
                         // % vom 1RM (Roadmap 76)
@@ -702,13 +703,14 @@ class GymStore(context: Context) {
     /** Pause einer Übung im Workout in Sekunden: eigene (Roadmap 28) oder Standard restSeconds. */
     fun restFor(w: Workout, exercise: String): Int = w.rests[exercise] ?: restSeconds
 
-    /** Eigene Pause setzen; null oder gleich dem Standard = Eintrag entfällt (folgt dann wieder dem Standard). */
+    /** Eigene Pause setzen; null = Eintrag entfällt (folgt dann wieder dem Standard). Gleich dem Standard bleibt bewusst stehen,
+     *  sonst änderte sich die Übung mit, wenn später der Standard verstellt wird. */
     fun setExerciseRest(workoutId: Long, exercise: String, seconds: Int?) {
         val i = workouts.indexOfFirst { it.id == workoutId }
         if (i < 0) return
         val w = workouts[i]
         val s = seconds?.coerceIn(0, MAX_REST_SECONDS)
-        workouts[i] = w.copy(rests = if (s == null || s == restSeconds) w.rests - exercise else w.rests + (exercise to s))
+        workouts[i] = w.copy(rests = if (s == null) w.rests - exercise else w.rests + (exercise to s))
         save()
     }
 

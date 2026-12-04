@@ -207,7 +207,7 @@ export function reviewCard() {
       r.topMuscles.length ? h('p', { class: 'review-line' }, h('span', null, '💪'), tr('Am meisten: ', 'Most: ') + r.topMuscles.map(muscleLabel).join(', ')) : null,
       r.neglected.length ? h('p', { class: 'review-line' }, h('span', null, '💤'), tr('Kaum trainiert: ', 'Barely trained: ') + r.neglected.map(muscleLabel).join(', ')) : null,
     ],
-    // Ernährung (Release 1.30): auch ohne Training im Zeitraum
+    // Ernährung (Release 1.28): auch ohne Training im Zeitraum
     nutritionLines(period, back, r),
     // Roadmap 35: wo noch Luft nach oben ist
     challengeLines(r),
@@ -222,7 +222,7 @@ export function reviewCard() {
     yearReviewButton());
 }
 
-// ---------- Ernährung im Rückblick (Release 1.30) – wie periodNutrition in Review.kt ----------
+// ---------- Ernährung im Rückblick (Release 1.28) – wie periodNutrition in Review.kt ----------
 // Nur vollständig erfasste Tage (dayBalance.counts); Woche ab 4, Monat ab 12 solcher Tage; neutral ohne Farben.
 
 export function periodNutrition(start, end) {

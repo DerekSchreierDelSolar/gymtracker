@@ -870,7 +870,8 @@ fun AlternativesSheet(
 fun RestTimerEffect(restEnd: Long?, exercise: String, onDone: () -> Unit) {
     val context = LocalContext.current
     val currentOnDone by rememberUpdatedState(onDone)
-    LaunchedEffect(restEnd) {
+    // auch bei Übungswechsel neu: „Danach: …“ in der Benachrichtigung bleibt aktuell (bereits vergangene 3-2-1-Ticks entfallen)
+    LaunchedEffect(restEnd, exercise) {
         val end = restEnd ?: return@LaunchedEffect
         RestTimer.show(context, end, exercise)
         for (s in 3 downTo 1) {

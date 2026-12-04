@@ -4,7 +4,8 @@
 import { store, MEAL_SLOTS } from '../store.js';
 import { nowMs, clockOffset, setClockOffset, fmtDateTime, fmtDuration, startOfWeek, catalogEntry, equipmentOf, isCardio, isTimed, roundPlate, tr } from '../core.js';
 import { TEMPLATES } from '../data.js';
-import { h, toast, resetHints } from '../ui.js';
+import { h, toast, resetHints, dialog } from '../ui.js';
+import { openDialog, closeDialog, rerender } from '../nav.js';
 import { screen } from '../layout.js';
 import { weekdayShort, weekdayOf, dueToday, planPick } from '../stats.js';
 
@@ -124,9 +125,19 @@ export function generateTestData(root, now, seed = 42) {
   return root;
 }
 
+/** Nachfrage vor dem Ersetzen der Daten */
+function confirmTestData() {
+  const has = localStorage.getItem(BACKUP_KEY) != null;
+  openDialog(() => dialog('Testdaten erzeugen?',
+    h('p', null, has ? 'Ersetzt Sätze, Trainings, Gewicht, Maße und Tagebuch. Die vorhandene Sicherung (Stand vor den ersten Testdaten) bleibt erhalten.'
+      : 'Ersetzt deine Sätze, Trainings, Gewicht, Maße und Tagebuch. Der jetzige Stand wird vorher gesichert.'),
+    [{ label: 'Abbrechen', onClick: closeDialog }, { label: 'Ersetzen', onClick: () => { closeDialog(); applyTestData(); } }], closeDialog));
+}
+
+/** Testdaten einspielen; eine vorhandene Sicherung bleibt (sonst überschriebe ein zweites Erzeugen die echten Daten) */
 function applyTestData() {
   const json = store.exportJson();
-  localStorage.setItem(BACKUP_KEY, json);
+  if (localStorage.getItem(BACKUP_KEY) == null) localStorage.setItem(BACKUP_KEY, json);
   store.importJson(JSON.stringify(generateTestData(JSON.parse(json), nowMs())));
   toast(`Testdaten erzeugt: ${store.sessions.length} Trainings, ${store.sets.length} Sätze`);
 }
@@ -135,6 +146,8 @@ function restoreTestData() {
   const json = localStorage.getItem(BACKUP_KEY);
   if (!json) return;
   store.importJson(json);
+  localStorage.removeItem(BACKUP_KEY); // verbraucht – nächstes Erzeugen sichert neu
+  rerender();
   toast('Stand vor den Testdaten wiederhergestellt');
 }
 
@@ -174,8 +187,8 @@ export function debugScreen() {
       card('🧪 Testdaten',
         h('p', null, 'Ersetzt Sätze, Trainings, Gewicht, Maße und Ernährungs-Tagebuch durch ~6 Monate erfundene Daten ' +
           '(Mo/Mi/Fr, steigende Gewichte, eine Lücken-Woche). Workouts, Lebensmittel, Ziele und Einstellungen bleiben. ' +
-          `Vorher wird der Stand im localStorage unter ${BACKUP_KEY} gesichert.`),
-        row(btn('6 Monate Testdaten erzeugen', applyTestData, ''),
+          `Vorher wird der Stand im localStorage unter ${BACKUP_KEY} gesichert (eine vorhandene Sicherung bleibt).`),
+        row(btn('6 Monate Testdaten erzeugen', confirmTestData, ''),
           localStorage.getItem(BACKUP_KEY) ? btn('Stand vor den Testdaten wiederherstellen', restoreTestData) : null)),
       card('🔔 Auslösen',
         h('small', { class: 'muted' }, 'Erinnerung und Pausen-Benachrichtigung gibt es nur in Android.'),

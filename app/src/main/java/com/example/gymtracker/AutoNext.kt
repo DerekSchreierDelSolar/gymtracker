@@ -1,8 +1,5 @@
 package com.example.gymtracker
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,13 +15,16 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import kotlin.math.ceil
 
 // Automatisch zur nächsten Übung (Roadmap 33 + 78): nach einem Satz erscheint unten im Training eine Leiste
@@ -83,17 +83,27 @@ fun AllGoalsDialog(onFinish: () -> Unit, onDismiss: () -> Unit) {
 /** Leiste über „Vorherige / Nächste“: Kreis-Countdown, Ziel-Übung, „Abbrechen“. Nach Ablauf onDone(). */
 @Composable
 fun AutoNextBar(a: AutoNext, onDone: () -> Unit, onCancel: () -> Unit) {
-    val progress = remember(a) { Animatable(0f) }
+    // Zeit über delay statt Animation: Compose-Animationen folgen der System-Einstellung „Animationen entfernen“
+    // und wären dann sofort fertig → Wechsel ohne Countdown und ohne Chance auf „Abbrechen“.
+    var left by remember(a) { mutableLongStateOf(AUTO_NEXT_MS.toLong()) }
     val done by rememberUpdatedState(onDone)
     LaunchedEffect(a) {
-        progress.animateTo(1f, tween(AUTO_NEXT_MS, easing = LinearEasing))
+        val end = nowMs() + AUTO_NEXT_MS
+        while (true) {
+            val l = end - nowMs()
+            if (l <= 0) break
+            left = l
+            delay(minOf(l, 40L))
+        }
+        left = 0
         done()
     }
+    val progress = 1f - left.toFloat() / AUTO_NEXT_MS
     Surface(color = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(progress = { 1f - progress.value }, modifier = Modifier.size(32.dp), strokeWidth = 3.dp)
-                Text(ceil((1f - progress.value) * AUTO_NEXT_MS / 1000f).toInt().coerceAtLeast(1).toString(), style = MaterialTheme.typography.labelLarge)
+                CircularProgressIndicator(progress = { 1f - progress }, modifier = Modifier.size(32.dp), strokeWidth = 3.dp)
+                Text(ceil(left / 1000.0).toInt().coerceAtLeast(1).toString(), style = MaterialTheme.typography.labelLarge)
             }
             Spacer(Modifier.width(12.dp))
             val name = exName(a.target)

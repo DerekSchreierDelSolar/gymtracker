@@ -122,8 +122,26 @@ object RestTimer {
     fun setTraining(context: Context, note: TrainingNote?) {
         if (note == training) return
         training = note
+        saveNote(context.applicationContext, note)
         if (!appVisible && restEnd == null) showTraining(context.applicationContext)
     }
+
+    // Stand dauerhaft (SharedPreferences `training` wie TrainingPrefs, gerätegebunden, nicht im Backup): Hat Android die
+    // App im Hintergrund beendet, startet der Wecker am Pausen-Ende einen frischen Prozess – der zeigt damit wieder das Training.
+    private const val NOTE_PREFS = "training"
+
+    private fun saveNote(context: Context, note: TrainingNote?) {
+        val p = context.getSharedPreferences(NOTE_PREFS, Context.MODE_PRIVATE).edit()
+        if (note == null) p.remove("note")
+        else p.putString("note", org.json.JSONObject().put("title", note.title).put("start", note.start).put("text", note.text).toString())
+        p.apply()
+    }
+
+    private fun loadNote(context: Context): TrainingNote? = runCatching {
+        val s = context.getSharedPreferences(NOTE_PREFS, Context.MODE_PRIVATE).getString("note", null) ?: return null
+        val o = org.json.JSONObject(s)
+        TrainingNote(o.getString("title"), o.getLong("start"), o.getString("text"))
+    }.getOrNull()
 
     /** Trainings-Zeile anzeigen (bzw. entfernen, wenn kein Training läuft) */
     private fun showTraining(context: Context) {
@@ -170,13 +188,13 @@ object RestTimer {
         val b = builder(context, CH_RUNNING)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(tr("Pause", "Rest"))
-            .setContentText(tr("Danach: ", "Next: ") + exName(exercise))
             .setWhen(end)
             .setShowWhen(true)
             .setUsesChronometer(true)
             .setOnlyAlertOnce(true)
             .setOngoing(true)
             .setContentIntent(openApp(context))
+        if (exercise.isNotBlank()) b.setContentText(tr("Danach: ", "Next: ") + exName(exercise)) // freies Training, Seite „＋ Übung“: keine
         if (Build.VERSION.SDK_INT >= 24) b.setChronometerCountDown(true)
         // Sicherheitsnetz, falls der Wecker nicht kommt: Countdown verschwindet von selbst
         if (Build.VERSION.SDK_INT >= 26) b.setTimeoutAfter((end - System.currentTimeMillis()).coerceAtLeast(1000))
@@ -191,6 +209,7 @@ object RestTimer {
         val nm = nm(context) ?: return
         if (restEnd == null && training != null) return // schon gemeldet
         restEnd = null
+        if (training == null) training = loadNote(context.applicationContext) // Prozess vom Wecker neu gestartet
         cancelAlarm(context.applicationContext)
         if (appVisible) { nm.cancel(ID); return }
         channels(nm)
