@@ -111,9 +111,8 @@ CLAUDE.md nachziehen; Punkt hier abhaken (✅ + Datum). **„Offen:“** = vor d
    Dazu Ernährung aus 27: „wie gestern“ / Mahlzeit kopieren, Vorlage aus heutigem Essen, **96** Eiweiß-Ampel.
 3. ✅ (umgesetzt 03.12.2026, erscheint von selbst, sobald genug Daten da sind) **Release 1.30 (ab Mitte/Ende Januar, wenn 3–4 Wochen Ernährungsdaten da sind):** echter Verbrauch aus Gewichtstrend + Essen mit
    automatisch angepassten Tageszielen, Wochen-Bilanz im Rückblick (beide aus 27).
-4. **Danach, erst Fragen klären:** **29** Satzschema (dann 35, 76, 91 – alle ✅), **70 → 41 → 86** Startseite aus Bausteinen/anpassen/anheften,
-   **47 + 71** Bericht teilen (nur bei Bedarf), Inhaltsarbeit **43, 44, 95** (fachlich gegenlesen lassen), **84** Kennzahlen erklärbar, **75** Eingabe-Hinweis.
-5. **Zurückgestellt:** 49–51 (3D), 77, 69, 98 (erst mit Play Store); 38, 72, 87 und 22 überschneiden sich mit Vorhandenem (Favoriten).
+4. **Danach, erst Fragen klären:** **29** Satzschema (dann 35, 76, 91 – alle ✅), **70 → 41 → 86** Startseite aus Bausteinen/anpassen/anheften, Inhaltsarbeit **43, 44, 95** (fachlich gegenlesen lassen), **84** Kennzahlen erklärbar, **75** Eingabe-Hinweis.
+5. **Zurückgestellt:** 47 + 71 Bericht teilen (04.12.2026 auf Wunsch ans Ende gestellt, Plan stand: Vorschau mit Story/Quadrat, Heatmap, Spruch, Schalter „Gewichte zeigen“), 49–51 (3D), 77, 69, 98 (erst mit Play Store); 38, 72, 87 und 22 überschneiden sich mit Vorhandenem (Favoriten).
 Offene Fragen vor Paket 2: 28 – Übungs-Pause nur im Workout oder auch im freien Training? 78 – Countdown 3 s okay?
 
 #### Training
@@ -192,7 +191,7 @@ Offene Fragen vor Paket 2: 28 – Übungs-Pause nur im Workout oder auch im frei
     „Proteinreich“ könnte automatisch aus `mealTotals` kommen (≥ 20 g Eiweiß bzw. ≥ 10 g/100 kcal) → Offen.
 
 #### Teilen
-47. **Trainingsbericht als Bild teilen**: Knopf „Teilen“ im Summary (`SummaryScreen.kt`). Android: Bild per `android.graphics.Canvas` auf ein
+47. ⏸ (04.12.2026 auf Wunsch ans Ende des Backlogs gestellt) **Trainingsbericht als Bild teilen**: Knopf „Teilen“ im Summary (`SummaryScreen.kt`). Android: Bild per `android.graphics.Canvas` auf ein
     Bitmap zeichnen (1080 × 1920, Story-Format): Workout-Name, Datum, Dauer, Sätze, Volumen (`fmtVol`), kcal, wichtigster Erfolg (`achievements`),
     App-Icon; als PNG in `cacheDir/share/` speichern, über `FileProvider` (71) + `Intent.ACTION_SEND` teilen. Web: `<canvas>` → `toBlob` →
     `navigator.share({ files })`, sonst Download. Keine Bibliothek, kein Netz.
@@ -286,7 +285,7 @@ nichts davon übernehmbar oder verlinkbar.)
 70. ✅ (04.12.2026, HomeCards.kt / homecards.js; 10 Bausteine wie bisher, Reihenfolge in `settings.homeCards` (JSON, nur wenn abweichend), noch ohne Oberfläche – die kommt mit 41) **Startseite als Liste von Karten-Bausteinen**: in `DashboardTab.kt` je Karte ein Eintrag `HomeCard(id, title) { content }` in einer Liste,
     gerendert in der Reihenfolge aus `settings.homeCards` (fehlende IDs hinten anhängen, unbekannte ignorieren); Web `home.js` gleich.
     Grundlage für 41 und 86.
-71. **`FileProvider` zum Teilen von Bildern**: `androidx.core.content.FileProvider` ist schon im Template (`androidx.core`); Eintrag `<provider>` im
+71. ⏸ (04.12.2026 mit 47 ans Ende gestellt) **`FileProvider` zum Teilen von Bildern**: `androidx.core.content.FileProvider` ist schon im Template (`androidx.core`); Eintrag `<provider>` im
     Manifest (authority `${applicationId}.files`) + `res/xml/file_paths.xml` (`<cache-path name="share" path="share/"/>`). Voraussetzung für 47/61/66.
 72. **App-Sprache aus den Android-Einstellungen** (Android 13+): `res/xml/locales_config.xml` mit de, en, fr, it, es, tr + `android:localeConfig`
     im Manifest; beim Start `LocaleManager.applicationLocales` lesen → `appLanguage` setzen; bei Wahl in der App zurückschreiben.
