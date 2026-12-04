@@ -279,6 +279,10 @@ fun DebugScreen(store: GymStore, onBack: () -> Unit) {
                         val w = dueToday(store) ?: planPick(store)?.workout ?: store.workouts.firstOrNull()
                         if (w == null) message = "Kein Workout vorhanden" else { Reminder.notify(context, w, store); message = "Erinnerung für „${w.name}“ gezeigt" }
                     }
+                    DebugChip("Maß-Erinnerung erzwingen") {
+                        if (store.measures.isEmpty()) message = "Noch keine Messung – nichts gezeigt"
+                        else { MeasureReminder.notify(context, store); message = "Maß-Erinnerung gezeigt" }
+                    }
                     DebugChip("Pause 10 s (Benachrichtigung)") {
                         RestTimer.show(context, nowMs() + 10_000, store.workouts.firstOrNull()?.exercises?.firstOrNull() ?: "Bankdrücken (Langhantel)")
                         message = "Pausen-Benachrichtigung läuft (App in den Hintergrund legen, um „Pause vorbei“ zu sehen)"

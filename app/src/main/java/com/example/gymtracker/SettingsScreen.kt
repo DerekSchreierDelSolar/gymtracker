@@ -36,7 +36,7 @@ private fun SettingsPage.title(): String = when (this) {
     SettingsPage.PROFILE -> tr("Profil für Kalorien", "Profile for calories")
     SettingsPage.REST -> tr("Pausen-Timer", "Rest timer")
     SettingsPage.CYCLE -> tr("Trainingsblock mit Deload", "Training block with deload")
-    SettingsPage.REMINDER -> tr("Trainings-Erinnerung", "Workout reminder")
+    SettingsPage.REMINDER -> tr("Erinnerungen", "Reminders")
     SettingsPage.HEALTH -> "Health Connect"
     SettingsPage.BACKUP -> tr("Automatisches Backup", "Automatic backup")
     SettingsPage.HOME -> tr("Startseite anpassen", "Customize home screen")
@@ -76,7 +76,11 @@ fun SettingsScreen(store: GymStore, onBack: () -> Unit, initialPage: String? = n
                 SettingsPage.PROFILE -> ProfileSettings(store)
                 SettingsPage.REST -> RestSettings(store)
                 SettingsPage.CYCLE -> CycleSettings(store)
-                SettingsPage.REMINDER -> ReminderSettings()
+                SettingsPage.REMINDER -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    ReminderSettings()
+                    HorizontalDivider()
+                    MeasureReminderSettings(store) // Roadmap 40
+                }
                 SettingsPage.HEALTH -> HealthSettings(store)
                 SettingsPage.BACKUP -> AutoBackupSettings(store)
                 SettingsPage.HOME -> HomeCardSettings(store)
@@ -126,7 +130,10 @@ private fun SettingsOverview(store: GymStore, backup: BackupActions, onPage: (Se
         ) { onPage(SettingsPage.CYCLE) }
         val minutes = Reminder.minutes(context)
         NavRow("🔔", SettingsPage.REMINDER.title(),
-            if (Reminder.enabled(context)) tr("An · ", "On · ") + "%02d:%02d".format(minutes / 60, minutes % 60) else off
+            listOfNotNull(
+                if (Reminder.enabled(context)) tr("An · ", "On · ") + "%02d:%02d".format(minutes / 60, minutes % 60) else null,
+                if (MeasureReminder.enabled(context)) plural(MeasureReminder.weeks(context), tr("Woche", "week"), tr("Wochen", "weeks")).let { "📏 " + tr("alle $it", "every $it") } else null
+            ).joinToString(" · ").ifEmpty { off }
         ) { onPage(SettingsPage.REMINDER) }
         // Nach erreichtem Satzziel automatisch weiter (AutoNext.kt, Roadmap 33)
         SwitchRow("⏭", tr("Automatisch zur nächsten Übung", "Auto-advance to next exercise"),

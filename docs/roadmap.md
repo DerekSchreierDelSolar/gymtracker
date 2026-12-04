@@ -160,7 +160,7 @@ Offene Fragen vor Paket 2: 28 – Übungs-Pause nur im Workout oder auch im frei
 39. **Zyklischer Trainingsplan** als Alternative zu festen Wochentagen (`Workout.days`, Plan.kt): „N Tage Training, M Tage Pause“ ab Starttag,
     Workouts der Reihe nach (A → B → C). Daten z. B. `settings.cyclePlan` = { start, on, off } (nicht verwechseln mit `cycle` = Trainingsblock/Deload,
     Cycle.kt). `planPick` und `Reminder` (Plan.kt) müssen beide Modi kennen. Offen: global oder pro Workout; was passiert bei verpasstem Tag (verschieben?).
-40. **Erinnerung „Körpermaße aktualisieren“** (nur Android): alle N Wochen (Standard 4) nach der letzten Messung in `store.measures`
+40. ✅ (04.12.2026, MeasureReminder.kt; Einstellungen → Training → „Erinnerungen“ (Seite umbenannt), Schalter + 1–12 Wochen, gleiche Uhrzeit wie die Trainings-Erinnerung, höchstens 1× je Zeitraum, nicht im Pause-Modus) **Erinnerung „Körpermaße aktualisieren“** (nur Android): alle N Wochen (Standard 4) nach der letzten Messung in `store.measures`
     eine Benachrichtigung über den bestehenden `Reminder`-Mechanismus (Plan.kt, AlarmManager, SharedPreferences gerätegebunden).
     Schalter in den Einstellungen (Training → Erinnerung bzw. bei den Maßen). Nur wenn schon mindestens eine Messung existiert.
 41. ✅ (04.12.2026; Einstellungen → Darstellung → „Startseite anpassen“ + Knopf unten auf der Startseite, Griff + Schalter je Karte, auch das Wochenziel ausblendbar, alles aus = Hinweis-Karte, Karten mit Bedingung mit grauem Grund, `settings.homeHidden`; Einstellungs-Übersicht passt weiter auf einen Bildschirm, „Fortschritt zurücksetzen“ dafür in die Daten-Gruppe) **Startseiten-Karten anordnen/ausblenden.** Startseite = `DashboardTab.kt` (Reihenfolge siehe CLAUDE.md), Web `home.js`. Neu: Bildschirm

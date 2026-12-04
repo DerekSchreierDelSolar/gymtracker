@@ -120,7 +120,8 @@ object Reminder {
     fun schedule(context: Context) {
         val am = context.getSystemService(AlarmManager::class.java)
         am.cancel(pending(context))
-        if (!enabled(context)) return
+        // täglicher Wecker auch für die Maß-Erinnerung (MeasureReminder.kt)
+        if (!enabled(context) && !MeasureReminder.enabled(context)) return
         val m = minutes(context)
         val next = Calendar.getInstance().apply {
             set(Calendar.HOUR_OF_DAY, m / 60); set(Calendar.MINUTE, m % 60); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
@@ -157,9 +158,10 @@ object Reminder {
 /** Wird vom AlarmManager (täglich) und nach dem Neustart des Handys aufgerufen. */
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != Intent.ACTION_BOOT_COMPLETED && Reminder.enabled(context)) {
+        if (intent.action != Intent.ACTION_BOOT_COMPLETED && (Reminder.enabled(context) || MeasureReminder.enabled(context))) {
             val store = GymStore(context.applicationContext) // lädt die Daten und stellt die App-Sprache ein
-            if (!store.isPaused) dueToday(store)?.let { Reminder.notify(context, it, store) } // Pause-Modus (Pause.kt): keine Erinnerung
+            if (Reminder.enabled(context) && !store.isPaused) dueToday(store)?.let { Reminder.notify(context, it, store) } // Pause-Modus (Pause.kt): keine Erinnerung
+            MeasureReminder.check(context, store) // Körpermaße (Roadmap 40)
         }
         Reminder.schedule(context) // nächsten Tag planen
     }
@@ -193,6 +195,7 @@ fun ReminderSettings() {
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
+                Text(tr("🏋️ Training", "🏋️ Training"), style = MaterialTheme.typography.titleSmall)
                 Text(
                     tr("An geplanten Trainingstagen, wenn du noch nicht trainiert hast.", "On planned training days if you haven't trained yet."),
                     style = MaterialTheme.typography.bodySmall,
