@@ -370,5 +370,36 @@
     "variants": {
       "Zusatzgewicht": ["Hantelscheibe auf die Oberschenkel legen oder von einem Partner auflegen lassen.", "Place a weight plate on your thighs or have a partner put one there."]
     }
+  },
+  "Zottman Curls": {
+    "compound": false,
+    "muscles": ["Bizeps, Unterarme", "Biceps, forearms"],
+    "primary": ["biceps", "forearms"],
+    "how": [
+      ["Aufrecht stehen, Kurzhanteln seitlich am Körper, Handflächen nach vorn.", "Stand tall, dumbbells at your sides, palms facing forward."],
+      ["Die Hanteln wie beim normalen Curl hochcurlen.", "Curl the dumbbells up as in a regular curl."],
+      ["Oben die Handgelenke drehen, bis die Handflächen nach unten zeigen.", "At the top, rotate your wrists until your palms face down."],
+      ["Im Obergriff langsam absenken, unten zurückdrehen.", "Lower slowly with an overhand grip, then rotate back at the bottom."]
+    ],
+    "tips": [
+      ["Das Absenken im Obergriff trainiert Unterarme und Armbeuger besonders.", "Lowering with an overhand grip works the forearms and brachialis especially."],
+      ["Gewicht nach dem schwächeren Absenken wählen.", "Choose the weight for the weaker lowering phase."],
+      ["Ellbogen bleiben am Körper.", "Keep your elbows at your sides."]
+    ]
+  },
+  "Handtrainer drücken": {
+    "compound": false,
+    "muscles": ["Unterarme", "Forearms"],
+    "primary": ["forearms"],
+    "how": [
+      ["Den Handtrainer so in die Hand nehmen, dass ein Griff im Handballen und der andere an den Fingern liegt.", "Hold the gripper with one handle in the base of your palm and the other across your fingers."],
+      ["Fest zusammendrücken, bis sich die Griffe berühren (oder so weit es geht).", "Squeeze firmly until the handles touch (or as far as you can)."],
+      ["Kurz halten und langsam öffnen.", "Hold briefly and open slowly."]
+    ],
+    "tips": [
+      ["Beide Hände gleich oft trainieren.", "Train both hands equally."],
+      ["Für Kraft: harter Gripper, wenige Wiederholungen; für Ausdauer: leichter, viele.", "For strength: a hard gripper, few reps; for endurance: a lighter one, many reps."],
+      ["Bei Schmerzen im Handgelenk oder Daumen pausieren.", "Take a break if your wrist or thumb hurts."]
+    ]
   }
 }

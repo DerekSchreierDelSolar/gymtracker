@@ -1007,3 +1007,13 @@ Next exercise, same character and style. The guinea pig, standing side-on to a r
 ```
 Next exercise, same character and style. The guinea pig, standing upright, holding a barbell behind its body, pulling elbows up and back so the bar slides up behind its bottom (back view).
 ```
+
+**189 · Zottman Curls** (Zottman Curl) → `zottman-curls.png`
+```
+Next exercise, same character and style. The guinea pig, standing upright, dumbbells curled up to shoulder height with palms facing down (overhand grip), elbows close to its sides (front view).
+```
+
+**190 · Handtrainer drücken** (Hand Gripper Squeeze) → `handtrainer-druecken.png`
+```
+Next exercise, same character and style. The guinea pig, standing upright, one paw held in front of its chest squeezing a spring hand gripper closed, determined face (front view).
+```
