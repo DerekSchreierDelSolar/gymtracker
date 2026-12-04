@@ -313,5 +313,37 @@
       ["Rücken gerade, Rumpf angespannt.", "Back straight, core braced."],
       ["Die Bewegung kommt aus den Schultern, nicht nur aus den Unterarmen.", "The movement comes from your shoulders, not just your forearms."]
     ]
+  },
+  "Liegeergometer": {
+    "compound": null,
+    "muscles": ["Gesäß, Oberschenkel vorne, Beinbeuger, Waden", "Glutes, quads, hamstrings, calves"],
+    "primary": ["glutes"],
+    "secondary": ["quads", "hamstrings", "calves"],
+    "regions": { "glutes.med": 0.3, "glutes.max": 1 },
+    "how": [
+      ["Sitz so einstellen, dass das Bein am tiefsten Punkt fast gestreckt ist.", "Adjust the seat so your leg is almost straight at the furthest point."],
+      ["Rücken an die Lehne, Hände locker an den Griffen.", "Back against the backrest, hands relaxed on the handles."],
+      ["Gleichmäßig treten, Widerstand nach Puls oder Gefühl wählen.", "Pedal evenly; choose the resistance by heart rate or feel."]
+    ],
+    "tips": [
+      ["Schont Rücken und Gelenke – gut für Einsteiger und nach Verletzungen.", "Easy on your back and joints – good for beginners and after injuries."],
+      ["Knie zeigen nach vorn, nicht nach außen kippen.", "Knees point forward, don't let them drop outward."]
+    ]
+  },
+  "Treppensteiger": {
+    "compound": null,
+    "muscles": ["Gesäß, Oberschenkel vorne, Beinbeuger", "Glutes, quads, hamstrings"],
+    "primary": ["glutes"],
+    "secondary": ["quads", "hamstrings"],
+    "regions": { "glutes.med": 0.3, "glutes.max": 1, "quads.outer": 0.3, "quads.middle": 0.6, "quads.inner": 0.3, "hamstrings.outer": 0.6, "hamstrings.inner": 0.3, "calves.outer": 0.3, "calves.inner": 0.3 },
+    "how": [
+      ["Aufrecht auf die laufende Treppe stellen, Hände nur leicht an den Griffen.", "Stand tall on the moving stairs, hands only lightly on the rails."],
+      ["Jede Stufe mit dem ganzen Fuß betreten und mit der Ferse nach oben drücken.", "Step onto each stair with your whole foot and push up through your heel."],
+      ["Tempo so wählen, dass du ohne Abstützen mitkommst.", "Choose a speed you can keep up with without leaning on the rails."]
+    ],
+    "tips": [
+      ["Nicht auf die Griffe stützen – sonst arbeiten die Beine weniger.", "Don't lean on the rails – otherwise your legs work less."],
+      ["Anders als beim Stepper bewegen sich echte Stufen – das ist näher am Treppensteigen.", "Unlike a stepper, real stairs move – closer to actually climbing stairs."]
+    ]
   }
 }

@@ -683,5 +683,22 @@
     "variants": {
       "Körpergewicht, Knie angezogen": ["Leichtere Stufe: Knie zur Brust ziehen und halten.", "Easier version: pull your knees to your chest and hold."]
     }
+  },
+  "Rotationswurf": {
+    "compound": true,
+    "muscles": ["Seitliche Bauchmuskeln, Brust, Schultern, Bauch, Gesäß", "Obliques, chest, shoulders, abs, glutes"],
+    "primary": ["obliques"],
+    "secondary": ["chest", "delts", "abs", "glutes"],
+    "regions": { "chest.upper": 0.3, "chest.mid": 0.6, "chest.lower": 0.3, "delts.front": 0.6, "lats.upper": 0.3, "lats.lower": 0.3, "triceps.lateral": 0.3, "triceps.long": 0.3, "triceps.medial": 0.3, "glutes.med": 0.3, "glutes.max": 0.6 },
+    "how": [
+      ["Seitlich zu einer stabilen Wand stehen, Medizinball auf Hüfthöhe.", "Stand side-on to a solid wall, medicine ball at hip height."],
+      ["Ausholen: Oberkörper und Hüfte von der Wand wegdrehen.", "Wind up: rotate your torso and hips away from the wall."],
+      ["Explosiv zurückdrehen und den Ball gegen die Wand werfen.", "Rotate back explosively and throw the ball against the wall."],
+      ["Ball fangen und direkt wiederholen, dann Seite wechseln.", "Catch the ball and repeat straight away, then switch sides."]
+    ],
+    "tips": [
+      ["Die Drehung beginnt in den Beinen und der Hüfte.", "The rotation starts in your legs and hips."],
+      ["Weicher Ball, der nicht zu stark zurückprallt.", "Use a soft ball that doesn't bounce back too hard."]
+    ]
   }
 }

@@ -1067,3 +1067,73 @@ Next exercise, same character and style. The guinea pig, hanging from a pull-up 
 ```
 Next exercise, same character and style. The guinea pig, hanging from a pull-up bar with straight arms, straight legs held out horizontally so the body forms an L (side view).
 ```
+
+**201 · Liegeergometer** (Recumbent Bike) → `liegeergometer.png`
+```
+Next exercise, same character and style. The guinea pig, sitting in a recumbent exercise bike with a backrest, legs pedalling forward (side view).
+```
+
+**202 · Treppensteiger** (Stair Climber) → `treppensteiger.png`
+```
+Next exercise, same character and style. The guinea pig, climbing a revolving stair climber machine, one foot on a higher step, hands lightly on the rails (side view).
+```
+
+**203 · Reverse Plank** (Reverse Plank) → `reverse-plank.png`
+```
+Next exercise, same character and style. The guinea pig, in a reverse plank facing up, hands on the floor behind its hips, body straight from shoulders to heels (side view).
+```
+
+**204 · Bear Plank** (Bear Plank) → `bear-plank.png`
+```
+Next exercise, same character and style. The guinea pig, on all fours with knees hovering just above the floor, back flat (side view).
+```
+
+**205 · Krabbengang** (Crab Walk) → `krabbengang.png`
+```
+Next exercise, same character and style. The guinea pig, in a crab walk facing up, on hands and feet with hips lifted, one hand and opposite foot stepping (side view).
+```
+
+**206 · Entengang** (Duck Walk) → `entengang.png`
+```
+Next exercise, same character and style. The guinea pig, walking forward in a deep squat, upper body upright, paws in front of its chest (side view).
+```
+
+**207 · Seitliche Sprünge** (Lateral Jumps) → `seitliche-spruenge.png`
+```
+Next exercise, same character and style. The guinea pig, mid-air jumping sideways over a small hurdle, knees bent, arms balancing (front view).
+```
+
+**208 · Hammerschläge** (Sledgehammer Strikes) → `hammerschlaege.png`
+```
+Next exercise, same character and style. The guinea pig, swinging a sledgehammer down onto a large tyre, knees bent, both paws on the handle (side view).
+```
+
+**209 · Schlitten schieben** (Sled Push) → `schlitten-schieben.png`
+```
+Next exercise, same character and style. The guinea pig, leaning forward pushing a weighted sled by its vertical handles, driving one knee forward (side view).
+```
+
+**210 · Halo** (Kettlebell Halo) → `halo.png`
+```
+Next exercise, same character and style. The guinea pig, kneeling upright, circling a kettlebell held upside down by the horns around its head, kettlebell beside one ear (front view).
+```
+
+**211 · High Pull** (Kettlebell High Pull) → `high-pull.png`
+```
+Next exercise, same character and style. The guinea pig, standing, pulling a kettlebell up to chest height with both paws and elbows high above the paws (front view).
+```
+
+**212 · Stoßen / Clean & Jerk** (Clean and Jerk) → `stossen-clean-jerk.png`
+```
+Next exercise, same character and style. The guinea pig, in a split stance catching a barbell overhead with straight arms, front knee bent (side view).
+```
+
+**213 · Push Jerk** (Push Jerk) → `push-jerk.png`
+```
+Next exercise, same character and style. The guinea pig, in a shallow squat catching a barbell overhead with straight arms, feet shoulder-width (front view).
+```
+
+**214 · Rotationswurf** (Medicine Ball Rotational Throw) → `rotationswurf.png`
+```
+Next exercise, same character and style. The guinea pig, standing side-on to a wall, rotating its torso to throw a medicine ball against the wall (front view).
+```

@@ -385,5 +385,21 @@
     "variants": {
       "Multipresse": ["Mit dem Rücken zur Stange stehen; die feste Führung macht die Bewegung ruhiger.", "Stand with your back to the bar; the fixed path makes the movement steadier."]
     }
+  },
+  "Halo": {
+    "compound": false,
+    "muscles": ["Schultern, Brust, Trizeps", "Shoulders, chest, triceps"],
+    "primary": ["delts"],
+    "secondary": ["chest", "triceps"],
+    "regions": { "chest.upper": 0.6, "chest.mid": 0.6, "chest.lower": 0.3, "traps.upper": 0.3, "traps.middle": 0.3, "traps.lower": 0.3, "lats.upper": 0.3, "lats.lower": 0.3, "forearms": 0.3 },
+    "how": [
+      ["Kettlebell kopfüber an den Griffhörnern vor der Brust halten (stehend oder kniend).", "Hold the kettlebell upside down by the horns in front of your chest (standing or kneeling)."],
+      ["Die Kettlebell eng um den Kopf führen – an einem Ohr vorbei, hinter dem Kopf, am anderen Ohr zurück.", "Circle it closely around your head – past one ear, behind your head, back past the other ear."],
+      ["Nach jeder Runde die Richtung wechseln.", "Switch direction after each round."]
+    ],
+    "tips": [
+      ["Rumpf fest, der Oberkörper dreht nicht mit.", "Brace your core, your upper body doesn't rotate."],
+      ["Leichtes Gewicht – gut zum Aufwärmen der Schultern.", "Use a light weight – great for warming up your shoulders."]
+    ]
   }
 }

@@ -328,5 +328,154 @@
       ["Auf den Fußballen leicht landen.", "Land lightly on the balls of your feet."],
       ["Gut zum Aufwärmen.", "Great as a warm-up."]
     ]
+  },
+  "Reverse Plank": {
+    "compound": null,
+    "muscles": ["Gesäß, Schultern, unterer Rücken, Beinbeuger", "Glutes, shoulders, lower back, hamstrings"],
+    "primary": ["glutes"],
+    "secondary": ["delts", "lowerback", "hamstrings"],
+    "regions": { "delts.rear": 0.6, "traps.middle": 0.3, "lats.upper": 0.3, "lats.lower": 0.3, "triceps.lateral": 0.3, "triceps.long": 0.3, "triceps.medial": 0.3, "glutes.max": 1, "hamstrings.outer": 0.6, "hamstrings.inner": 0.3, "adductors": 0.3 },
+    "how": [
+      ["Auf den Boden setzen, Beine gestreckt, Hände hinter dem Gesäß, Finger zeigen zu den Füßen.", "Sit on the floor with straight legs, hands behind your hips, fingers pointing toward your feet."],
+      ["Die Hüfte anheben, bis der Körper von den Schultern bis zu den Fersen eine Linie bildet.", "Lift your hips until your body forms a line from shoulders to heels."],
+      ["Die Position halten, Gesäß fest angespannt.", "Hold the position with your glutes squeezed."]
+    ],
+    "tips": [
+      ["Schultern weg von den Ohren, Brust offen.", "Shoulders away from your ears, chest open."],
+      ["Leichter: auf den Unterarmen statt auf den Händen.", "Easier: on your forearms instead of your hands."]
+    ]
+  },
+  "Bear Plank": {
+    "compound": null,
+    "muscles": ["Bauch, Schultern, seitliche Bauchmuskeln, Oberschenkel vorne, Beinbeuger, Waden", "Abs, shoulders, obliques, quads, hamstrings, calves"],
+    "primary": ["abs"],
+    "secondary": ["delts", "obliques", "quads", "hamstrings", "calves"],
+    "regions": { "chest.upper": 0.3, "chest.mid": 0.3, "delts.front": 0.6, "delts.side": 0.3, "delts.rear": 0.3, "lats.upper": 0.3, "lats.lower": 0.3, "lowerback": 0.3, "biceps.long": 0.3, "biceps.short": 0.3, "triceps.lateral": 0.3, "triceps.long": 0.3, "triceps.medial": 0.3, "glutes.med": 0.3 },
+    "how": [
+      ["In den Vierfüßlerstand gehen, Hände unter den Schultern, Knie unter der Hüfte.", "Get on all fours, hands under your shoulders, knees under your hips."],
+      ["Die Knie wenige Zentimeter vom Boden abheben, Rücken bleibt flach.", "Lift your knees a few centimetres off the floor, keeping your back flat."],
+      ["Halten und ruhig weiteratmen.", "Hold and keep breathing calmly."]
+    ],
+    "tips": [
+      ["Schwerer: im Wechsel einen Arm und das gegenüberliegende Bein anheben.", "Harder: alternately lift one arm and the opposite leg."],
+      ["Die Hüfte bleibt auf gleicher Höhe – nicht hochschieben.", "Keep your hips level – don't push them up."]
+    ]
+  },
+  "Krabbengang": {
+    "compound": null,
+    "muscles": ["Gesäß, Oberschenkel vorne, Beinbeuger", "Glutes, quads, hamstrings"],
+    "primary": ["glutes"],
+    "secondary": ["quads", "hamstrings"],
+    "regions": { "delts.side": 0.3, "delts.rear": 0.3, "lats.upper": 0.3, "lats.lower": 0.3, "lowerback": 0.3, "triceps.lateral": 0.3, "triceps.long": 0.3, "triceps.medial": 0.3, "glutes.med": 0.6, "glutes.max": 1, "quads.outer": 0.3, "quads.middle": 0.6, "quads.inner": 0.3, "hamstrings.outer": 0.6, "hamstrings.inner": 0.3, "adductors": 0.3 },
+    "how": [
+      ["Auf den Boden setzen, Füße aufgestellt, Hände hinter dem Körper.", "Sit on the floor, feet flat, hands behind you."],
+      ["Das Gesäß anheben, sodass du auf Händen und Füßen stehst.", "Lift your hips so you're on your hands and feet."],
+      ["Vorwärts, rückwärts oder seitwärts gehen – immer gegengleich Hand und Fuß.", "Walk forward, backward or sideways – moving opposite hand and foot together."]
+    ],
+    "tips": [
+      ["Hüfte oben halten, nicht durchhängen lassen.", "Keep your hips up, don't let them sag."],
+      ["Finger zeigen zu den Füßen oder nach außen – je nachdem, was für die Handgelenke angenehmer ist.", "Fingers point toward your feet or outward – whichever is more comfortable for your wrists."]
+    ]
+  },
+  "Seitliche Sprünge": {
+    "compound": null,
+    "muscles": ["Gesäß, Oberschenkel vorne, Adduktoren, Waden", "Glutes, quads, adductors, calves"],
+    "primary": ["glutes"],
+    "secondary": ["quads", "adductors", "calves"],
+    "regions": { "glutes.med": 0.6, "glutes.max": 1, "hamstrings.outer": 0.3, "hamstrings.inner": 0.3 },
+    "how": [
+      ["Leicht in die Knie gehen, Füße hüftbreit.", "Bend your knees slightly, feet hip-width."],
+      ["Mit beiden Beinen seitlich abspringen – über eine Linie, ein Hindernis oder aus einer halben Kniebeuge.", "Jump sideways off both legs – over a line, a small hurdle or out of a half squat."],
+      ["Weich landen und direkt zur anderen Seite springen.", "Land softly and jump straight back to the other side."]
+    ],
+    "tips": [
+      ["Knie zeigen bei der Landung in Richtung der Zehen.", "Knees point toward your toes when you land."],
+      ["Erst niedrig und langsam, dann höher und schneller.", "Start low and slow, then go higher and faster."]
+    ]
+  },
+  "Hammerschläge": {
+    "compound": true,
+    "muscles": ["Gesäß, Schultern, Latissimus, Bauch, seitliche Bauchmuskeln, Oberschenkel vorne, Beinbeuger", "Glutes, shoulders, lats, abs, obliques, quads, hamstrings"],
+    "primary": ["glutes"],
+    "secondary": ["delts", "lats", "abs", "obliques", "quads", "hamstrings"],
+    "regions": { "chest.upper": 0.3, "chest.mid": 0.3, "chest.lower": 0.3, "delts.front": 0.6, "delts.side": 0.6, "delts.rear": 0.3, "lowerback": 0.3, "biceps.long": 0.3, "triceps.long": 0.3, "forearms": 0.3, "glutes.med": 0.6, "glutes.max": 1, "quads.outer": 0.6, "quads.middle": 0.3, "quads.inner": 0.6, "hamstrings.outer": 0.6, "hamstrings.inner": 0.3, "adductors": 0.3, "calves.outer": 0.3, "calves.inner": 0.3 },
+    "how": [
+      ["Schulterbreit vor einen großen Reifen stellen, Vorschlaghammer mit beiden Händen greifen.", "Stand shoulder-width in front of a large tyre and grip a sledgehammer with both hands."],
+      ["Den Hammer über eine Schulter nach oben schwingen, die obere Hand rutscht zum Kopf.", "Swing the hammer up over one shoulder, sliding your top hand toward the head."],
+      ["Aus Hüfte und Rumpf kraftvoll auf den Reifen schlagen, dabei in die Knie gehen.", "Strike the tyre powerfully from your hips and core, bending your knees."],
+      ["Seiten regelmäßig wechseln.", "Switch sides regularly."]
+    ],
+    "tips": [
+      ["Mit Abstand zu anderen trainieren – der Hammer federt zurück.", "Keep your distance from others – the hammer bounces back."],
+      ["Die Kraft kommt aus den Beinen und der Hüfte, nicht nur aus den Armen.", "The power comes from your legs and hips, not just your arms."]
+    ]
+  },
+  "Schlitten schieben": {
+    "compound": null,
+    "muscles": ["Gesäß", "Glutes"],
+    "primary": ["glutes"],
+    "regions": { "chest.upper": 0.3, "delts.front": 0.3, "glutes.med": 0.3, "glutes.max": 1, "quads.outer": 0.3, "quads.middle": 0.3, "quads.inner": 0.3, "hamstrings.outer": 0.3, "hamstrings.inner": 0.3, "adductors": 0.3, "calves.outer": 0.3, "calves.inner": 0.3 },
+    "how": [
+      ["Die Griffe des Schlittens fassen, Arme gestreckt oder gebeugt, Oberkörper nach vorn geneigt.", "Grip the sled handles with straight or bent arms, leaning your upper body forward."],
+      ["Mit kurzen, kräftigen Schritten über die Fußballen schieben.", "Push with short, powerful steps through the balls of your feet."],
+      ["Rücken gerade halten und gleichmäßig weiterschieben.", "Keep your back straight and keep pushing steadily."]
+    ],
+    "tips": [
+      ["Gewicht so wählen, dass der Schlitten nicht stehen bleibt.", "Pick a load that keeps the sled moving."],
+      ["Als Zeit oder Strecke werten – trag die Dauer in Sekunden ein.", "Track it as time or distance – log the duration in seconds."]
+    ]
+  },
+  "High Pull": {
+    "compound": true,
+    "muscles": ["Trapez, Gesäß, Schultern, Bizeps, Oberschenkel vorne, Beinbeuger", "Traps, glutes, shoulders, biceps, quads, hamstrings"],
+    "primary": ["traps", "glutes"],
+    "secondary": ["delts", "biceps", "quads", "hamstrings"],
+    "regions": { "delts.front": 0.6, "delts.side": 0.6, "delts.rear": 0.3, "traps.upper": 1, "traps.middle": 0.3, "traps.lower": 0.3, "lowerback": 0.3, "forearms": 0.3, "abs.upper": 0.3, "abs.lower": 0.3, "obliques": 0.3, "glutes.med": 0.6, "glutes.max": 1, "quads.outer": 0.3, "quads.middle": 0.6, "quads.inner": 0.3, "calves.outer": 0.3, "calves.inner": 0.3 },
+    "how": [
+      ["Hüftbreit stehen, die Kettlebell zwischen den Füßen, in die Hüfte beugen und greifen.", "Stand hip-width with the kettlebell between your feet, hinge at the hips and grab it."],
+      ["Explosiv aus Hüfte und Beinen aufrichten.", "Stand up explosively from your hips and legs."],
+      ["Den Schwung nutzen und die Kettlebell mit hohen Ellbogen bis etwa Brusthöhe ziehen.", "Use the momentum to pull the kettlebell up to about chest height with high elbows."],
+      ["Kontrolliert zurück nach unten.", "Lower it under control."]
+    ],
+    "tips": [
+      ["Die Kraft kommt aus der Hüfte – die Arme führen nur.", "The power comes from your hips – your arms just guide."],
+      ["Ellbogen über den Händen halten.", "Keep your elbows above your hands."]
+    ]
+  },
+  "Stoßen / Clean & Jerk": {
+    "compound": true,
+    "warning": ["Schnelle Technikübung mit der Stange über dem Kopf – am besten mit Trainer lernen und mit leerer Stange beginnen. Verfehlte Versuche nach vorn fallen lassen, nicht abfangen.", "A fast technical lift with the bar overhead – best learned with a coach, starting with an empty bar. Let missed attempts drop forward, don't try to save them."],
+    "muscles": ["Gesäß, Schultern, Trapez, unterer Rücken, Oberschenkel vorne", "Glutes, shoulders, traps, lower back, quads"],
+    "primary": ["glutes"],
+    "secondary": ["delts", "traps", "lowerback", "quads"],
+    "regions": { "delts.front": 0.6, "delts.side": 0.3, "traps.upper": 0.6, "traps.middle": 0.3, "lats.upper": 0.3, "lats.lower": 0.3, "triceps.lateral": 0.3, "triceps.long": 0.3, "triceps.medial": 0.3, "forearms": 0.3, "glutes.max": 1, "quads.outer": 0.6, "quads.middle": 0.3, "quads.inner": 0.6, "hamstrings.outer": 0.3, "hamstrings.inner": 0.3, "adductors": 0.3, "calves.outer": 0.3, "calves.inner": 0.3 },
+    "how": [
+      ["Umsetzen: Stange explosiv vom Boden ziehen und auf die vorderen Schultern bringen.", "Clean: pull the bar explosively from the floor and catch it on the front of your shoulders."],
+      ["Kurz stabil stehen, Bauch fest.", "Stand stable for a moment, abs braced."],
+      ["Stoßen: kurz in die Knie dippen, die Stange aus den Beinen nach oben treiben und mit gestreckten Armen über dem Kopf fangen (oft im Ausfallschritt).", "Jerk: dip briefly at the knees, drive the bar up with your legs and catch it overhead with straight arms (often in a split stance)."],
+      ["Füße zusammenführen, Stange kontrolliert ablegen.", "Bring your feet together and put the bar down under control."]
+    ],
+    "tips": [
+      ["Mit Hantelscheiben aus Gummi und auf einer Plattform trainieren.", "Train with bumper plates on a platform."],
+      ["Beide Teile erst einzeln üben (Umsetzen, Push Jerk).", "Practise both parts separately first (clean, push jerk)."]
+    ]
+  },
+  "Push Jerk": {
+    "compound": true,
+    "warning": ["Die Stange landet über dem Kopf – nur mit Gewicht üben, das du sicher fangen kannst. Verfehlte Versuche nach vorn fallen lassen.", "The bar ends up overhead – only use a weight you can catch safely. Let missed attempts drop forward."],
+    "muscles": ["Schultern, Trizeps, Gesäß, Oberschenkel vorne", "Shoulders, triceps, glutes, quads"],
+    "primary": ["delts"],
+    "secondary": ["triceps", "glutes", "quads"],
+    "regions": { "chest.upper": 0.3, "delts.front": 1, "delts.side": 0.6, "delts.rear": 0.3, "traps.upper": 0.3, "traps.middle": 0.3, "lowerback": 0.3, "forearms": 0.3, "glutes.max": 0.6, "adductors": 0.3, "calves.outer": 0.3, "calves.inner": 0.3 },
+    "how": [
+      ["Langhantel auf den vorderen Schultern, Ellbogen leicht vor der Stange.", "Barbell on the front of your shoulders, elbows slightly in front of the bar."],
+      ["Kurz in die Knie dippen, Oberkörper bleibt aufrecht.", "Dip briefly at the knees, keeping your upper body upright."],
+      ["Explosiv strecken und die Stange nach oben treiben, dabei unter die Stange in eine leichte Kniebeuge springen.", "Extend explosively to drive the bar up, dropping under it into a shallow squat."],
+      ["Mit gestreckten Armen fangen, dann aufrichten.", "Catch it with straight arms, then stand up."]
+    ],
+    "tips": [
+      ["Die Beine machen die Arbeit – die Arme drücken nur zu Ende.", "Your legs do the work – your arms just finish the press."],
+      ["Stange oben über der Fußmitte, Kopf leicht nach vorn durch die Arme.", "Bar over the middle of your feet at the top, head slightly forward through your arms."]
+    ]
   }
 }
