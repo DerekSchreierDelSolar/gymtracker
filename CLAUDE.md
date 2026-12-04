@@ -215,7 +215,7 @@ PWA (Web-App „Zum Home-Bildschirm“) mit gleichem Funktionsumfang, für iPhon
   `plural(n, "set", "sets")` im englischen Teil, sondern vorher `val sets = plural(n, tr("Satz", "set"), tr("Sätze", "sets"))` und `$sets` in beiden.
   Keine Sprachlogik über `isEnglish` (dann fehlen die anderen Sprachen), sondern `tr()`.
 - **Werkzeug:** `node web/tools/i18n.mjs` sammelt alle deutschen Texte (tr-Aufrufe in Kotlin + JS, Konstruktor-Paare, Katalog, Wiki-/Muskel-/Supplement-JSON,
-  Bot-Antworten, Sprüche, Wochentage) und meldet je Sprache Fehlendes, Unbenutztes, falsche Platzhalter und Stellen mit unterschiedlichen Ausdrücken (de ≠ en).
+  Bot-Antworten, Sprüche, Wochentage) und meldet je Sprache Fehlendes, Unbenutztes, falsche Platzhalter, Sie-Formen (Anrede überall du: tu/tu/tú/sen) und Stellen mit unterschiedlichen Ausdrücken (de ≠ en).
   `--todo <lang>` schreibt fehlende Texte in Paketen nach `i18n-todo/` (gitignored; Regeln + Glossar: `i18n-todo/ANLEITUNG.md` bzw. `docs/uebersetzen.md`),
   `--prune` entfernt Veraltetes. **Nach neuen/geänderten Texten**: Übersetzungen ergänzen (sonst erscheint dort Englisch), danach `node web/tools/gen-data.mjs`.
 - Bot: Stichwörter in bot.json enthalten auch FR/IT/ES/TR (ohne Akzente; `Bot.norm`/`norm` entfernt Akzente, ı → i), ergänzt per `web/tools/bot-words-add.mjs`.

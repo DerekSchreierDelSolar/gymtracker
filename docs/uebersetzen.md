@@ -22,7 +22,7 @@ ein JSON-Objekt `{ "<de exakt wie in der Eingabe>": "<Übersetzung>", … }` mit
 - Emojis, Symbole (✓ × · → ⓘ ＋ ★ 🔥), Zahlen, Einheiten (kg, lbs, min, s, kcal, bpm, cm, %, t) und Abkürzungen wie RIR, 1RM, RPE, HRV, MET, XP, BMI unverändert.
 - Eigennamen bleiben: GymTracker, Health Connect, Apple Health, Google, Android, iPhone, Safari, Keytel, Mifflin-St Jeor.
 - Datums-/Zeitformate (dd.MM.yyyy usw.) unverändert lassen.
-- Anrede: informell (FR „tu“, IT „tu“, ES „tú“, TR „sen“), freundlich, kurz – Knopf-/Chip-Texte möglichst knapp (wenig Platz).
+- Anrede: informell (FR „tu“, IT „tu“, ES „tú“, TR „sen“; `node web/tools/i18n.mjs` meldet Sie-Formen), freundlich, kurz – Knopf-/Chip-Texte möglichst knapp (wenig Platz).
 - Anführungszeichen in der Zielsprache: FR « … » (mit geschütztem Leerzeichen), IT « … » oder “…”, ES « … » oder “…”, TR “…”.
 - Abkürzung „Wdh.“ (Wiederholungen): FR „rép.“, IT „rip.“, ES „rep.“, TR „tekr.“
 - Übungsnamen (`catalog`): Form „Grundübung (Gerät, Variante)“ beibehalten, gebräuchlicher Fitness-Begriff der Sprache

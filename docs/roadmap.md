@@ -338,7 +338,7 @@ nichts davon übernehmbar oder verlinkbar.)
     Wochen in Pausen zählen in `streakFrom` (DashboardTab.kt / stats.js) wie Joker-Wochen (Serie bricht nicht, wächst aber nicht),
     Wochenziel-Quote in `identityLines` und Meilensteine ignorieren diese Wochen, kein „verpasst“-Ring im Kalender. Abzeichen/Wrapped prüfen.
     Startseite zeigt „⏸ Pause seit …“ mit „Weiter trainieren“. Wird ein Training gespeichert, endet die Pause automatisch.
-89. **Einheitliche Ansprache in den Übersetzungen**: in `app/src/main/assets/i18n/{fr,it,es,tr}.json` prüfen, ob durchgehend du-Form
+89. ✅ (04.12.2026: Prüfung ergab, dass alle vier Sprachen schon durchgehend die du-Form nutzen; `node web/tools/i18n.mjs` meldet künftig Sie-Formen je Sprache als „Sie-Form?“) **Einheitliche Ansprache in den Übersetzungen**: in `app/src/main/assets/i18n/{fr,it,es,tr}.json` prüfen, ob durchgehend du-Form
     (fr tu, it tu, es tú, tr sen) – Stichprobe per grep nach vous/Lei/usted/siz-Formen; Regel in `docs/uebersetzen.md` festhalten und korrigieren.
 **Bewusst nicht übernehmen:** Sperren/Bevormundung (12-h-Sperre zwischen Trainings, Überspringen-Limit, Abo-Sperren), viele Rückfrage-Dialoge
 (bei uns Undo statt Nachfrage), Bewertungs-Nachfragen, Vergleich mit anderen Nutzern.

@@ -15,6 +15,15 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const LANGS = ['fr', 'it', 'es', 'tr'];
+/** Typische Sie-Formen je Sprache (Prüfung der du-Form, siehe docs/uebersetzen.md) */
+const word = (s, flags = 'iu') => new RegExp(`(?<!\\p{L})(?:${s})(?!\\p{L})`, flags);
+const FORMAL = {
+  fr: [word('vous|votre|vos|appuyez|touchez|saisissez|choisissez|entrez|ajoutez|essayez|vérifiez|ouvrez|gardez|maintenez')],
+  // Höflichkeitspronomen nur großgeschrieben (klein = „sein/ihr“ in der 3. Person)
+  it: [word('Lei|Sua|Suo|Suoi', 'u'), word('inserisca|prema|tocchi|scelga|attenda|selezioni|aggiunga|salvi|riprovi|apra|si assicuri')],
+  es: [word('usted|ustedes|introduzca|pulse|elija|espere|seleccione|añada|guarde|compruebe|inténtelo|abra|asegúrese')],
+  tr: [word('siz|sizin|size|sizi|seçin|girin|dokunun|ekleyin|deneyin|yapın|açın|bekleyin|kaydedin|basın|kullanın|edin|verin|\\p{L}+(?:iniz|ınız|unuz|ünüz)')],
+};
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const ktDir = join(root, 'app/src/main/java/com/example/gymtracker');
 const assets = join(root, 'app/src/main/assets');
@@ -321,6 +330,9 @@ if (mode === '--merge') {
     const bad = Object.entries(have).filter(([k, v]) => entries.has(k) && holes(k) !== holes(v));
     console.log(`${l}: ${all.length - missing} übersetzt, ${missing} fehlen, ${unused.length} unbenutzt, ${bad.length} mit falschen Platzhaltern`);
     for (const [k, v] of bad) console.log(`   Platzhalter: ${JSON.stringify(k)} → ${JSON.stringify(v)}`);
+    // Anrede: überall du-Form (docs/uebersetzen.md) – Sie-Formen melden
+    const formal = FORMAL[l] ? Object.entries(have).filter(([, v]) => FORMAL[l].some(r => r.test(v))) : [];
+    for (const [k, v] of formal) console.log(`   Sie-Form? ${JSON.stringify(k).slice(0, 70)} → ${JSON.stringify(v).slice(0, 120)}`);
     if (mode === '--prune' && unused.length) {
       for (const k of unused) delete have[k];
       writeFileSync(join(i18nDir, `${l}.json`), JSON.stringify(have, null, 1) + '\n');
