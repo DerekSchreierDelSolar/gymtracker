@@ -300,7 +300,7 @@ nichts davon übernehmbar oder verlinkbar.)
 74. **Erfahrungslevel im Profil** (`Profile` in Stats.kt + `ProfileSettings`, Web core.js/settings.js): Ohne Erfahrung / Anfänger (< 1 Jahr) /
     Fortgeschritten (> 1 Jahr regelmäßig) / Experte (> 2 Jahre) / Profi (> 3 Jahre), JSON `profile.level` = 0–4 nur wenn gesetzt.
     Nutzer: 73 und Workout-Assistent (`WorkoutWizard.pick`: Anfänger weniger Übungen/Sätze).
-75. **Eingabe-Hinweis pro Gerät** unter den Feldern in `SetInput` (ExerciseDetail.kt; Web exercise.js), kleine graue Zeile aus `equipmentOf(name)`:
+75. ✅ (04.12.2026, InputHint.kt; Zeile auf Wunsch **über** den Feldern, nur bis 3 Arbeitssätze, Kurzhantel = eine Hantel, Langhantel mit „meist 20 kg“, Bot-Antwort) **Eingabe-Hinweis pro Gerät** unter den Feldern in `SetInput` (ExerciseDetail.kt; Web exercise.js), kleine graue Zeile aus `equipmentOf(name)`:
     KURZHANTEL „Gewicht einer Hantel“, LANGHANTEL „inkl. Stange“, MASCHINE „wie auf dem Gerät angezeigt“, KABEL „Gewicht am Stapel“,
     KOERPER „nur Zusatzgewicht (0 = ohne)“, einseitig (31) „Wdh. pro Arm/Bein“. Nur so lange zeigen, bis die Übung 3 Sätze hat (wie `Hints`)?
     → Offen. Beinpresse/Hackenschmidt: „nur Scheiben, Schlitten nicht mitzählen“ als Sonderfall je Grundübung.

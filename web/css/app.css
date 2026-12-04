@@ -931,3 +931,4 @@ button.card:active, .card[onclick]:active { filter: brightness(.97); }
 .home-customize { align-self: center; display: inline-flex; align-items: center; gap: 6px; }
 .explainable { cursor: pointer; }
 .explainable:active { opacity: .6; }
+.input-hint { display: block; margin: 0 0 4px 4px; }

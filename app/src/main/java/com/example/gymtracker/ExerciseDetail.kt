@@ -133,6 +133,8 @@ fun SetInput(
         onAdded()
     }
 
+    // Welches Gewicht eintragen? (Roadmap 75, nur bis 3 Arbeitssätze)
+    InputHintLine(store, exercise)
     Row(verticalAlignment = Alignment.CenterVertically) {
         // Satz-Typ: antippen = nächster Typ (N → A → D → V); bei Cardio nicht sinnvoll
         if (!cardio) {

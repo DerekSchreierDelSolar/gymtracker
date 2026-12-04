@@ -10,7 +10,7 @@ import { fmtKg, fmtVol, fmtWU, wUnit, toUnit, parseW, isLb,
   tr, exName, fmtSet, fmtW, fmtVolume, fmtDate, fmtDateTime, fmtTime, fmtSeconds, plural, isCardio, isTimed, equipmentOf,
   oneRepMax, parseNum, parseIntStrict, startOfToday, groupColor, catalogGroup, dayKey, monthIndex, startOfWeek,
   fmtShortDate, completionColor, SET_TYPES, setTypeOf, setTypeLabel, setTypeShort, setLabels, isWork, isTop,
-  appLanguage,
+  appLanguage, catalogEntry,
 } from '../core.js';
 import { progressionSuggestion } from '../stats.js';
 import { exerciseIconHtml, exerciseImageUrl } from '../pictograms.js';
@@ -178,6 +178,8 @@ export function setInput(name, onAdded = () => {}, warmupKey = null) {
   }
 
   return h('div', { class: 'set-input' }, watch,
+    // Welches Gewicht eintragen? (Roadmap 75, nur bis 3 Arbeitssätze)
+    inputHintLine(name),
     h('div', { class: 'row', id: idBase + '-row', onanimationend: e => e.currentTarget.classList.remove('shake') },
       // Satz-Typ: antippen = nächster Typ (N → A → D → V); bei Cardio nicht sinnvoll
       cardio ? null : setTypeButton(st.type ?? 'NORMAL', () => {
@@ -224,6 +226,39 @@ export function implausibleSet(name, weight, reps) {
 // ---------- Satz-Zeile + Bearbeiten ----------
 
 /** Umschalter für den Satz-Typ (wie SetTypeButton in ExerciseDetail.kt): Kürzel groß, Name klein. */
+// ---------- Eingabe-Hinweis pro Gerät (Roadmap 75, wie InputHint.kt) ----------
+export const HINT_UNTIL_SETS = 3;
+/** Grundübungen, bei denen nur die Scheiben zählen (Schlitten nicht) */
+const PLATES_ONLY = new Set(['Beinpresse', 'Hackenschmidt-Kniebeugen']);
+
+/** Hinweis-Text für die Übung, null = keiner (Cardio, Zeitübung, unbekanntes Gerät) */
+export function inputHint(name) {
+  if (isCardio(store.groupOf(name)) || isTimed(name)) return null;
+  let text = null;
+  if (PLATES_ONLY.has(catalogEntry(name)?.base)) text = tr('Nur die Scheiben, Schlitten nicht mitzählen', "Plates only, don't count the sled");
+  else switch (equipmentOf(name)) {
+    case 'KURZHANTEL': text = tr('Gewicht einer Hantel', 'Weight of one dumbbell'); break;
+    case 'LANGHANTEL': { const it = isLb() ? '45 lbs' : '20 kg';
+      text = tr(`Gesamtgewicht inkl. Stange (meist ${it})`, `Total weight incl. bar (usually ${it})`); break; }
+    case 'MASCHINE': text = tr('Wie auf dem Gerät angezeigt', 'As shown on the machine'); break;
+    case 'KABEL': text = tr('Gewicht am Stapel', 'Weight on the stack'); break;
+    case 'KETTLEBELL': text = tr('Gewicht einer Kettlebell', 'Weight of one kettlebell'); break;
+    case 'KOERPER': text = tr('Nur Zusatzgewicht – 0 = ohne', 'Added weight only – 0 = none'); break;
+    case 'BAND': text = tr('Gewicht leer lassen oder 0 – Stärke gern als Notiz', 'Leave weight empty or 0 – note the band strength if you like'); break;
+  }
+  // einseitige Varianten („…, einarmig“ / „…, einbeinig“)
+  const oneSided = name.includes('einarmig') || name.includes('einbeinig');
+  const side = tr('Wdh. pro Seite', 'reps per side');
+  return text && oneSided ? `${text} · ${side}` : oneSided ? side : text;
+}
+
+/** Graue Zeile über den Eingabefeldern; verschwindet ab 3 Arbeitssätzen der Übung */
+function inputHintLine(name) {
+  if (store.setsOf(name).filter(isWork).length >= HINT_UNTIL_SETS) return null;
+  const hint = inputHint(name);
+  return hint ? h('small', { class: 'muted input-hint' }, 'ⓘ ' + hint) : null;
+}
+
 function setTypeButton(type, onclick) {
   return h('button', { class: ['set-type-btn', 'st-' + type], onclick, 'aria-label': tr('Satz-Typ', 'Set type') },
     h('b', null, setTypeShort(type) || 'N'), h('small', { style: `--chars: ${setTypeLabel(type).length}` }, setTypeLabel(type)));
