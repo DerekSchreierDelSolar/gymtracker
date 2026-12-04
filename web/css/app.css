@@ -951,3 +951,6 @@ button.card:active, .card[onclick]:active { filter: brightness(.97); }
 /* Training überspringen (Roadmap 63) */
 .primary-card .skip-btn { display: inline-block; padding: 6px 0; margin-top: 4px; color: inherit; }
 .primary-card .skipped-line { display: block; margin-top: 4px; cursor: pointer; }
+/* Δ zur vorherigen Messung + BMI/FFMI (Roadmap 93/94) */
+.measure-deltas { display: flex; flex-direction: column; }
+.body-index { align-items: center; margin-top: 4px; }

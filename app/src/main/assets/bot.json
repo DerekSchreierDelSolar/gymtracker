@@ -446,6 +446,11 @@
       "keys": ["ueberspringen", "training ueberspringen", "workout ueberspringen", "auslassen", "heute nicht", "skip", "skip workout", "passer", "saltare", "omitir", "atla"],
       "a": ["⏭ Keine Zeit oder keine Lust auf das vorgeschlagene Workout? Auf der Schnellstart-Karte (Startseite) „⏭ Überspringen“ antippen: Das Workout gilt nur für heute als ausgelassen. Mit Trainingsplan kommt dann das nächste geplante Workout, es gibt heute keine Erinnerung mehr und im Kalender kein „verpasst“ für diesen Tag. Ohne Plan schlägt die App das nächste Workout der Reihe vor. Zurücknehmen: „Rückgängig“ in der Leiste oder die Zeile „Heute übersprungen … · rückgängig“ auf der Karte antippen.",
             "⏭ No time or not in the mood for the suggested workout? Tap \"⏭ Skip\" on the quick start card (home screen): the workout counts as skipped for today only. With a training plan you'll get the next planned workout, no reminder today and no \"missed\" mark in the calendar for that day. Without a plan the app suggests the next workout in line. To take it back, tap \"Undo\" in the bar or the line \"Skipped today … · undo\" on the card."]
+    },
+    {
+      "keys": ["bmi", "ffmi", "body mass index", "fettfreie masse", "muskelmasse index", "imc", "vki", "fat free mass"],
+      "a": ["📏 Im Tab „Körper“ steht unter dem aktuellen Gewicht neben „seit Beginn“ auch die Änderung zur vorherigen Messung (ab 3 Werten), ebenso bei den Körpermaßen. Darunter: BMI (braucht deine Größe unter Einstellungen → Profil) und FFMI = fettfreie Masse im Verhältnis zur Größe (braucht zusätzlich einen Körperfett-Wert der letzten 30 Tage). ⓘ erklärt beides mit grober Einordnung – der BMI unterscheidet nicht zwischen Muskeln und Fett.",
+            "📏 In the \"Body\" tab, below your current weight you see the change since the start and since the previous entry (from 3 values on), and the same for body measurements. Below that: BMI (needs your height under Settings → Profile) and FFMI = fat-free mass relative to height (also needs a body fat value from the last 30 days). ⓘ explains both with a rough guide – BMI doesn't distinguish muscle from fat."]
     }
   ],
   "targets": {

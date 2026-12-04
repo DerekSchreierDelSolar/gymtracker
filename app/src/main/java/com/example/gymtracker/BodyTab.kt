@@ -75,6 +75,13 @@ fun BodyTab(store: GymStore, modifier: Modifier, nutritionDay: Int?, onNutrition
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                    // Δ zur vorherigen Messung (Roadmap 93)
+                    previousDeltaText(store.weights.map { it.time to it.kg }) { fmtKg(it) }?.let {
+                        Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    // BMI + FFMI (Roadmap 94)
+                    Spacer(Modifier.height(4.dp))
+                    BodyIndexLine(store)
                 }
             }
         }

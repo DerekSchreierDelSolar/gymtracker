@@ -358,9 +358,9 @@ Unsere lokale MET/Keytel-Berechnung ist transparenter.)
     (Web measures.js), z. B. Taille „auf Höhe des Bauchnabels, morgens, entspannt ausgeatmet“, Brust „über die Brustwarzen, entspannt“,
     Arm „dickste Stelle, angespannt“, Hüfte „breiteste Stelle des Gesäßes“, Oberschenkel „dickste Stelle, stehend“, Körperfett „immer gleiche Methode
     und Tageszeit“. Texte selbst schreiben.
-93. **„Δ zur letzten Messung“** zusätzlich zu „Δ seit Beginn“ in `MeasuresCard` (und prüfen: Gewichtskarte im Tab Körper, `ExerciseProgress`).
+93. ✅ (04.12.2026, BodyIndex.kt; Gewichtskarte + Körpermaße, ab 3 Werten, neutral grau; ExerciseProgress unverändert) **„Δ zur letzten Messung“** zusätzlich zu „Δ seit Beginn“ in `MeasuresCard` (und prüfen: Gewichtskarte im Tab Körper, `ExerciseProgress`).
     Format wie vorhanden (grün/rot je nach Richtung des Ziels? → bei Maßen neutral grau, da Richtung unklar).
-94. **BMI + FFMI** im Tab Körper (BodyTab.kt; Web body): BMI = kg / m² (braucht `Profile.heightCm`); FFMI = (kg × (1 − KF%/100)) / m²
+94. ✅ (04.12.2026, BodyIndex.kt; Zeile in der Gewichtskarte, ohne Größe Hinweis aufs Profil, FFMI nur mit Körperfett ≤ 30 Tage) **BMI + FFMI** im Tab Körper (BodyTab.kt; Web body): BMI = kg / m² (braucht `Profile.heightCm`); FFMI = (kg × (1 − KF%/100)) / m²
     + 6,1 × (1,8 − m) (normiert), nur wenn ein Körperfett-Wert (`MeasureType.BODYFAT`, ≤ 30 Tage alt) existiert. Anzeige als kleine Zeile mit ⓘ
     (Erklärung + grobe Einordnung, z. B. FFMI ~18–20 durchschnittlich trainiert); keine Bewertung/Kritik, kein Rot.
 95. ✅ (04.12.2026, Compound.kt; Grenzfälle mit dem Nutzer abgestimmt, Bauchübungen = Isolation, Halte-/Sprung-/Cardio ohne Etikett; Tipp im Überblick, Assistent sortiert, Bot-Antwort je Übung; kein Filter-Chip, eigene Übungen ohne Etikett) **Grund- vs. Isolationsübung**: neues Feld `compound: true|false` je Grundübung in `assets/wiki/*.json` (gen-data prüft, Warnung wenn fehlt),

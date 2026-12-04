@@ -27,7 +27,7 @@ import { goalsCard } from '../goals.js';
 import { anticipation } from '../morning.js';
 import { levelCard } from '../levels.js';
 import { cycleSettings, cycleLine } from '../cycle.js';
-import { measuresCard } from '../measures.js';
+import { measuresCard, bodyIndexLine, previousDeltaText } from '../measures.js';
 import { nutritionCard, homeNutritionCard } from '../nutrition.js';
 import { balanceCard } from '../balance.js';
 import { workoutList, newWorkoutDialog } from './workout.js';
@@ -551,7 +551,10 @@ function bodyTab() {
       h('small', { class: 'muted' }, tr('Aktuelles Gewicht', 'Current weight')),
       h('div', { class: 'display' }, last ? `${fmtKg(last.kg)}` : '–'),
       first && last && weights.length >= 2
-        ? muted(`${last.kg - first.kg >= 0 ? '+' : '−'}${fmtKg(Math.abs(last.kg - first.kg))} ` + tr('seit ', 'since ') + fmtDate(first.time)) : null),
+        ? muted(`${last.kg - first.kg >= 0 ? '+' : '−'}${fmtKg(Math.abs(last.kg - first.kg))} ` + tr('seit ', 'since ') + fmtDate(first.time)) : null,
+      // Δ zur vorherigen Messung (Roadmap 93) + BMI/FFMI (Roadmap 94)
+      (p => (p ? h('div', null, muted(p)) : null))(previousDeltaText(weights.map(w => [w.time, w.kg]), v => fmtKg(v))),
+      bodyIndexLine()),
     h('div', { class: 'row' },
       textField({ id: 'body-kg', label: tr(`Gewicht in ${wUnit()}`, `Weight in ${wUnit()}`) + (last ? tr(' · zuletzt ', ' · last ') + fmtWU(last.kg) : ''), value: bodyInput.value, inputmode: 'decimal', oninput: v => { bodyInput.value = v; }, onenter: add }),
       h('button', { class: 'btn', onclick: add }, tr('Eintragen', 'Log'))),

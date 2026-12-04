@@ -97,11 +97,16 @@ fun MeasuresCard(store: GymStore) {
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text("${fmtW(list.last().value)} ${type.unit}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.width(10.dp))
-                    if (list.size >= 2) Text(
-                        (if (diff >= 0) "+" else "−") + "${fmtW(Math.round(abs(diff) * 10) / 10.0)} ${type.unit} " + tr("seit ", "since ") + fmtDate(first.time),
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(bottom = 4.dp)
-                    )
+                    Column(Modifier.padding(bottom = 4.dp)) {
+                        if (list.size >= 2) Text(
+                            fmtDelta(diff) { "${fmtW(it)} ${type.unit}" } + " " + tr("seit ", "since ") + fmtDate(first.time),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        // Δ zur vorherigen Messung (Roadmap 93), neutral grau
+                        previousDeltaText(list.map { it.time to it.value }) { "${fmtW(it)} ${type.unit}" }?.let {
+                            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
                 }
                 val shown = list.takeLast(30)
                 LineChart(shown.map { it.value }, type.unit, onTapPoint = { edit = shown[it] })
