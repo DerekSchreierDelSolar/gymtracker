@@ -94,6 +94,7 @@ fun GymApp(store: GymStore) {
     var showCatalog by rememberSaveable { mutableStateOf(false) }
     var showWiki by rememberSaveable { mutableStateOf(false) }
     var showSettings by rememberSaveable { mutableStateOf(false) } // Einstellungen (SettingsScreen.kt)
+    var settingsPage by rememberSaveable { mutableStateOf<String?>(null) } // direkt geöffnete Unterseite, z. B. "HOME"
     var showDebug by rememberSaveable { mutableStateOf(false) }    // Debug-Menü (Debug.kt, nur Debug-Build)
     var showBot by rememberSaveable { mutableStateOf(false) }   // „Fragen“ (Knopf in der Navigation unten, Wiki)
     var showFree by rememberSaveable { mutableStateOf(false) }  // „Freies Training“ = eigene Übungen (früher Tab „Übungen“)
@@ -328,8 +329,8 @@ fun GymApp(store: GymStore) {
                     DebugScreen(store, onBack = { showDebug = false })
                 }
                 showSettings -> {
-                    BackHandler { showSettings = false }
-                    SettingsScreen(store, onBack = { showSettings = false })
+                    BackHandler { showSettings = false; settingsPage = null }
+                    SettingsScreen(store, onBack = { showSettings = false; settingsPage = null }, initialPage = settingsPage)
                 }
                 showBot -> {
                     BackHandler { showBot = false }
@@ -365,6 +366,7 @@ fun GymApp(store: GymStore) {
                     onWiki = { showWiki = true },
                     onBot = { showBot = true },
                     onSettings = { showSettings = true },
+                    onCustomizeHome = { settingsPage = "HOME"; showSettings = true },
                     onDebug = if (BuildConfig.DEBUG) ({ showDebug = true }) else null,
                     onOpenWorkout = { workoutId = it },
                     onOpenExercise = { current = it; exerciseTab = 1 }, // Rückblick → Reiter Fortschritt

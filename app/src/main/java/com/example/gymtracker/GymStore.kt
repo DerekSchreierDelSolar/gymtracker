@@ -104,6 +104,22 @@ class GymStore(context: Context) {
         save()
     }
 
+    /** Ausgeblendete Startseiten-Karten (Roadmap 41): IDs; JSON settings.homeHidden nur wenn nicht leer. */
+    var homeHidden by mutableStateOf<List<String>>(emptyList())
+        private set
+
+    fun setHomeCardHidden(id: HomeCardId, hidden: Boolean) {
+        homeHidden = if (hidden) (homeHidden + id.key).distinct() else homeHidden - id.key
+        save()
+    }
+
+    /** Reihenfolge und Sichtbarkeit auf Standard */
+    fun resetHomeCards() {
+        homeCards = emptyList()
+        homeHidden = emptyList()
+        save()
+    }
+
     /** Zeitpunkt des letzten Exports (0 = noch nie). */
     var lastExport by mutableLongStateOf(0L)
         private set
@@ -258,6 +274,7 @@ class GymStore(context: Context) {
         quotesOn = true
         autoNextOn = true
         homeCards = emptyList()
+        homeHidden = emptyList()
         foods.clear(); meals.clear(); foodLog.clear()
         nutritionGoal = NutritionGoal()
     }
@@ -363,6 +380,7 @@ class GymStore(context: Context) {
                 quotesOn = it.optBoolean("quotes", true)
                 autoNextOn = it.optBoolean("autoNext", true)
                 homeCards = it.optJSONArray("homeCards")?.let { a -> (0 until a.length()).mapNotNull { i -> a.optString(i).takeIf { s -> s.isNotEmpty() } } } ?: emptyList()
+                homeHidden = it.optJSONArray("homeHidden")?.let { a -> (0 until a.length()).mapNotNull { i -> a.optString(i).takeIf { s -> s.isNotEmpty() } }.distinct() } ?: emptyList()
                 lastExport = it.optLong("lastExport", 0L)
                 themeMode = it.optString("theme", "system")
                 appLanguage = it.optString("language", "de")
@@ -497,6 +515,7 @@ class GymStore(context: Context) {
                 .apply { if (!quotesOn) put("quotes", false) }
                 .apply { if (!autoNextOn) put("autoNext", false) }
                 .apply { if (homeCards.isNotEmpty()) put("homeCards", JSONArray(homeCards)) }
+                .apply { if (homeHidden.isNotEmpty()) put("homeHidden", JSONArray(homeHidden)) }
                 .apply {
                     if (nutritionGoal.kcal > 0) put("kcalGoal", nutritionGoal.kcal)
                     if (nutritionGoal.protein > 0) put("proteinGoal", nutritionGoal.protein)

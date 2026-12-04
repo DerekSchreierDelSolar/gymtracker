@@ -1,6 +1,6 @@
 // Einstellungen als eigener Bildschirm (früher ein Dialog) – entspricht SettingsScreen.kt.
 // Übersicht ohne langes Scrollen: Darstellung je in einer Zeile, Größeres als Zeile mit Zusammenfassung → Unterseite
-// (nav.settingsPage: 'profile' | 'rest' | 'cycle'). Erinnerung, Health Connect und automatisches Backup gibt es nur in Android.
+// (nav.settingsPage: 'profile' | 'rest' | 'cycle' | 'home'). Erinnerung, Health Connect und automatisches Backup gibt es nur in Android.
 
 import { store } from '../store.js';
 import { tr, plural, fmtDate, fmtDuration, appLanguage, LANGUAGES, weightUnit, validYear, validHeight, profileComplete } from '../core.js';
@@ -10,11 +10,14 @@ import { screen } from '../layout.js';
 import { cycleSettings, cycleWeek } from '../cycle.js';
 import { pauseSummary, switchMark, togglePause } from '../pause.js';
 import { exportData, importData } from './home.js';
+import { orderedHomeCards, homeCardTitle, homeCardEmoji, HOME_CARDS } from '../homecards.js';
+import { recordEvents } from '../stats.js';
 
 const PAGES = {
   profile: () => tr('Profil für Kalorien', 'Profile for calories'),
   rest: () => tr('Pausen-Timer', 'Rest timer'),
   cycle: () => tr('Trainingsblock mit Deload', 'Training block with deload'),
+  home: () => tr('Startseite anpassen', 'Customize home screen'),
 };
 
 export function settingsScreen() {
@@ -23,7 +26,7 @@ export function settingsScreen() {
     title: page ? PAGES[page]() : tr('Einstellungen', 'Settings'),
     back: true, key: 'settings-' + (page ?? 'main'),
     content: h('div', { class: 'stack pad settings' },
-      page === 'profile' ? profileSettings() : page === 'rest' ? restSettings() : page === 'cycle' ? cycleSettings() : overview()),
+      page === 'profile' ? profileSettings() : page === 'rest' ? restSettings() : page === 'cycle' ? cycleSettings() : page === 'home' ? homeSettings() : overview()),
   });
 }
 
@@ -56,7 +59,9 @@ function overview() {
       choiceRow(tr('Einheit', 'Unit'), [['kg', 'kg'], ['lb', 'lbs']], weightUnit, u => store.setUnit(u)),
       // Sprechblase im Summary (quotes.js, Roadmap 64)
       (r => (r.append(switchMark(store.quotesOn)), r))(navRow('🐹', tr('Meerschweinchen-Sprüche', 'Guinea pig quotes'),
-        store.quotesOn ? tr('An – Spruch nach dem Training', 'On – a quote after each workout') : off, () => store.setQuotes(!store.quotesOn), false))),
+        store.quotesOn ? tr('An – Spruch nach dem Training', 'On – a quote after each workout') : off, () => store.setQuotes(!store.quotesOn), false)),
+      // Karten der Startseite anordnen/ausblenden (Roadmap 41)
+      navRow('🏠', PAGES.home(), homeCardsSummary(), () => openPage('home'))),
     group(tr('Training', 'Training'),
       navRow('👤', PAGES.profile(), profileSummary, () => openPage('profile')),
       navRow('⏱️', PAGES.rest(), store.restSeconds > 0 ? tr('Standard: ', 'Default: ') + fmtRest(store.restSeconds) : off, () => openPage('rest')),
@@ -166,4 +171,95 @@ function restSettings() {
       h('button', { class: 'step', disabled: sec >= 600, onclick: () => store.setRest(sec + 15) }, '+')),
     h('div', { class: 'chips' }, REST_PRESETS.map(p => chip(fmtRest(p), sec === p, () => store.setRest(p)))),
   ];
+}
+
+// ---------- Unterseite „Startseite anpassen“ (Roadmap 41, wie HomeCardSettings in HomeCards.kt) ----------
+
+/** Karten auf dieser Plattform – „Erholung“ (Health Connect) gibt es nur auf Android */
+const webCards = ids => ids.filter(id => id !== 'recovery');
+
+/** Warum eine Karte gerade nicht erscheint (wie homeCardHint) */
+function homeCardHint(id) {
+  if (id === 'nutrition' && !(store.nutritionGoal.kcal > 0 || store.nutritionGoal.protein > 0) && !store.foodLog.length)
+    return tr('Erscheint, sobald du ein Ernährungsziel setzt oder etwas einträgst', 'Shows once you set a nutrition goal or log food');
+  if (['review', 'muscles', 'trend'].includes(id) && !store.sets.length) return tr('Erscheint nach deinem ersten Satz', 'Shows after your first set');
+  if (id === 'records' && !recordEvents(store).length) return tr('Erscheint mit deinem ersten Rekord', 'Shows with your first record');
+  return null;
+}
+
+/** Kurz-Zusammenfassung für die Zeile in der Übersicht (wie homeCardsSummary) */
+function homeCardsSummary() {
+  const ids = webCards(HOME_CARDS.map(c => c[0]));
+  const shown = ids.filter(id => !store.homeHidden.includes(id)).length;
+  return !store.homeCards.length && shown === ids.length ? tr('Standard – alle Karten', 'Default – all cards')
+    : tr(`${shown} von ${ids.length} Karten sichtbar`, `${shown} of ${ids.length} cards visible`);
+}
+
+function homeSettings() {
+  const all = orderedHomeCards(store.homeCards);
+  const list = h('div', { class: 'card settings-card home-cards' }, webCards(all).map(id => {
+    const visible = !store.homeHidden.includes(id);
+    const hint = homeCardHint(id);
+    return h('div', { class: ['home-card-row', visible ? '' : 'off'], 'data-id': id },
+      h('span', { class: 'nav-row-emoji' }, homeCardEmoji(id)),
+      h('span', { class: 'grow' }, h('span', { class: 'nav-row-title' }, homeCardTitle(id)), hint ? h('small', { class: 'muted' }, hint) : null),
+      h('button', { class: 'switch-btn', role: 'switch', 'aria-checked': String(visible), 'aria-label': homeCardTitle(id),
+        onclick: () => store.setHomeCardHidden(id, visible) }, switchMark(visible)),
+      h('span', { class: 'drag-handle', 'aria-label': tr('Verschieben', 'Move') }, icon('drag')));
+  }));
+  // „Erholung“ fehlt im Web – beim Speichern an ihrem bisherigen Platz wieder einsetzen, damit Android sie nicht nach hinten schiebt
+  enableHandleDrag(list, order => {
+    const i = all.indexOf('recovery');
+    store.changeHomeCards([...order.slice(0, i), 'recovery', ...order.slice(i)]);
+  });
+  return [
+    muted(tr('Reihenfolge am Griff ziehen, Karten mit dem Schalter ein- oder ausblenden.', 'Drag the handle to reorder, use the switch to show or hide a card.')),
+    list,
+    h('button', { class: 'btn text', disabled: !store.homeCards.length && !store.homeHidden.length, onclick: () => store.resetHomeCards() },
+      tr('↺ Standard wiederherstellen', '↺ Restore default')),
+  ];
+}
+
+/** Zeilen nur am Griff ziehen (sofort, ohne langes Drücken); Nachbarn rutschen weich nach (wie enableDrag in workout.js) */
+function enableHandleDrag(list, onDrop) {
+  const slide = (el, move) => {
+    const before = el.offsetTop;
+    move();
+    el.style.transition = 'none';
+    el.style.transform = `translateY(${before - el.offsetTop}px)`;
+    void el.offsetHeight;
+    el.style.transition = 'transform .18s ease-out';
+    el.style.transform = '';
+  };
+  for (const row of list.children) {
+    const handle = row.querySelector('.drag-handle');
+    let active = false, startY = 0, base = 0;
+    handle.addEventListener('pointerdown', e => {
+      active = true; startY = e.clientY; base = row.offsetTop;
+      handle.setPointerCapture(e.pointerId);
+      row.classList.add('dragging');
+      e.preventDefault();
+    });
+    handle.addEventListener('pointermove', e => {
+      if (!active) return;
+      const top = base + e.clientY - startY;
+      for (let i = 0; i < 20; i++) {
+        const next = row.nextElementSibling, prev = row.previousElementSibling;
+        if (next && top + row.offsetHeight > next.offsetTop + next.offsetHeight / 2) slide(next, () => row.before(next));
+        else if (prev && top < prev.offsetTop + prev.offsetHeight / 2) slide(prev, () => row.after(prev));
+        else break;
+      }
+      row.style.transition = 'none';
+      row.style.transform = `translateY(${top - row.offsetTop}px)`;
+    });
+    const end = () => {
+      if (!active) return;
+      active = false;
+      row.classList.remove('dragging');
+      row.style.transform = '';
+      onDrop([...list.children].map(r => r.dataset.id)); // speichert → Neuzeichnen
+    };
+    handle.addEventListener('pointerup', end);
+    handle.addEventListener('pointercancel', end);
+  }
 }

@@ -3578,5 +3578,18 @@
  "Ernährung": "Nutrición",
  "Level & Abzeichen": "Nivel & insignias",
  "Ziele & Meilensteine": "Objetivos & hitos",
- "Muskel-Heatmap": "Mapa de calor muscular"
+ "Muskel-Heatmap": "Mapa de calor muscular",
+ "Alle Karten sind ausgeblendet": "Todas las tarjetas están ocultas",
+ "Unter „Startseite anpassen“ kannst du sie wieder einblenden.": "Puedes volver a mostrarlas en «Personalizar inicio».",
+ "Startseite anpassen": "Personalizar inicio",
+ "↺ Standard wiederherstellen": "↺ Restablecer predeterminado",
+ "Erscheint mit Health Connect und Werten von heute": "Aparece con Health Connect y valores de hoy",
+ "Erscheint, sobald du ein Ernährungsziel setzt oder etwas einträgst": "Aparece en cuanto fijes un objetivo de nutrición o registres algo",
+ "Erscheint nach deinem ersten Satz": "Aparece tras tu primera serie",
+ "Erscheint mit deinem ersten Rekord": "Aparece con tu primer récord",
+ "Standard – alle Karten": "Predeterminado – todas las tarjetas",
+ "{0} von {1} Karten sichtbar": "{0} de {1} tarjetas visibles",
+ "Reihenfolge am Griff ziehen, Karten mit dem Schalter ein- oder ausblenden.": "Arrastra el asa para reordenar, usa el interruptor para mostrar u ocultar una tarjeta.",
+ "Verschieben": "Mover",
+ "🏠 Die Startseite kannst du anpassen: Einstellungen → Darstellung → „Startseite anpassen“ (oder der Knopf ganz unten auf der Startseite). Am Griff ⠿ ziehst du die Karten in deine Reihenfolge, mit dem Schalter blendest du einzelne aus. „↺ Standard wiederherstellen“ setzt alles zurück. Die Einstellung gehört zu deinen Daten und kommt mit Export/Import mit.": "🏠 Puedes personalizar el inicio: Ajustes → Apariencia → «Personalizar inicio» (o el botón al final del inicio). Arrastra el asa ⠿ para ordenar las tarjetas, con el interruptor ocultas una. «↺ Restablecer predeterminado» lo reinicia todo. El ajuste forma parte de tus datos y viaja con la exportación/importación."
 }

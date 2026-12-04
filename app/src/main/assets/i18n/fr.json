@@ -3578,5 +3578,18 @@
  "Ernährung": "Nutrition",
  "Level & Abzeichen": "Niveau & badges",
  "Ziele & Meilensteine": "Objectifs & étapes",
- "Muskel-Heatmap": "Carte thermique des muscles"
+ "Muskel-Heatmap": "Carte thermique des muscles",
+ "Alle Karten sind ausgeblendet": "Toutes les cartes sont masquées",
+ "Unter „Startseite anpassen“ kannst du sie wieder einblenden.": "Tu peux les réafficher dans « Personnaliser l'accueil ».",
+ "Startseite anpassen": "Personnaliser l'accueil",
+ "↺ Standard wiederherstellen": "↺ Rétablir par défaut",
+ "Erscheint mit Health Connect und Werten von heute": "S'affiche avec Health Connect et des valeurs d'aujourd'hui",
+ "Erscheint, sobald du ein Ernährungsziel setzt oder etwas einträgst": "S'affiche dès que tu fixes un objectif nutritionnel ou notes un repas",
+ "Erscheint nach deinem ersten Satz": "S'affiche après ta première série",
+ "Erscheint mit deinem ersten Rekord": "S'affiche avec ton premier record",
+ "Standard – alle Karten": "Par défaut – toutes les cartes",
+ "{0} von {1} Karten sichtbar": "{0} cartes sur {1} visibles",
+ "Reihenfolge am Griff ziehen, Karten mit dem Schalter ein- oder ausblenden.": "Fais glisser la poignée pour réordonner, utilise l'interrupteur pour afficher ou masquer une carte.",
+ "Verschieben": "Déplacer",
+ "🏠 Die Startseite kannst du anpassen: Einstellungen → Darstellung → „Startseite anpassen“ (oder der Knopf ganz unten auf der Startseite). Am Griff ⠿ ziehst du die Karten in deine Reihenfolge, mit dem Schalter blendest du einzelne aus. „↺ Standard wiederherstellen“ setzt alles zurück. Die Einstellung gehört zu deinen Daten und kommt mit Export/Import mit.": "🏠 Tu peux personnaliser l'accueil : Réglages → Affichage → « Personnaliser l'accueil » (ou le bouton tout en bas de l'accueil). Fais glisser la poignée ⠿ pour ordonner les cartes, l'interrupteur masque une carte. « ↺ Rétablir par défaut » réinitialise tout. Ce réglage fait partie de tes données et suit l'export/import."
 }

@@ -3578,5 +3578,18 @@
  "Ernährung": "Beslenme",
  "Level & Abzeichen": "Seviye & rozetler",
  "Ziele & Meilensteine": "Hedefler & kilometre taşları",
- "Muskel-Heatmap": "Kas ısı haritası"
+ "Muskel-Heatmap": "Kas ısı haritası",
+ "Alle Karten sind ausgeblendet": "Tüm kartlar gizli",
+ "Unter „Startseite anpassen“ kannst du sie wieder einblenden.": "Onları „Ana ekranı özelleştir“ altında yeniden gösterebilirsin.",
+ "Startseite anpassen": "Ana ekranı özelleştir",
+ "↺ Standard wiederherstellen": "↺ Varsayılana dön",
+ "Erscheint mit Health Connect und Werten von heute": "Health Connect ve bugünkü değerlerle görünür",
+ "Erscheint, sobald du ein Ernährungsziel setzt oder etwas einträgst": "Bir beslenme hedefi belirlediğinde veya bir şey kaydettiğinde görünür",
+ "Erscheint nach deinem ersten Satz": "İlk setinden sonra görünür",
+ "Erscheint mit deinem ersten Rekord": "İlk rekorunla görünür",
+ "Standard – alle Karten": "Varsayılan – tüm kartlar",
+ "{0} von {1} Karten sichtbar": "{1} karttan {0} tanesi görünür",
+ "Reihenfolge am Griff ziehen, Karten mit dem Schalter ein- oder ausblenden.": "Sıralamak için tutamacı sürükle, kartı göstermek veya gizlemek için anahtarı kullan.",
+ "Verschieben": "Taşı",
+ "🏠 Die Startseite kannst du anpassen: Einstellungen → Darstellung → „Startseite anpassen“ (oder der Knopf ganz unten auf der Startseite). Am Griff ⠿ ziehst du die Karten in deine Reihenfolge, mit dem Schalter blendest du einzelne aus. „↺ Standard wiederherstellen“ setzt alles zurück. Die Einstellung gehört zu deinen Daten und kommt mit Export/Import mit.": "🏠 Ana ekranı özelleştirebilirsin: Ayarlar → Görünüm → „Ana ekranı özelleştir“ (veya ana ekranın en altındaki düğme). Kartları sıralamak için ⠿ tutamacını sürükle, anahtarla tek tek gizle. „↺ Varsayılana dön“ her şeyi sıfırlar. Bu ayar verilerinin bir parçasıdır ve dışa/içe aktarmayla birlikte gelir."
 }

@@ -134,8 +134,8 @@ setBackHandler(() => {
   if (closeCategory('catalog')) return true;
   if (nav.catalog) { update({ catalog: false }); return true; }
   if (nav.debug) { update({ debug: false }); return true; }
-  if (nav.settingsPage) { update({ settingsPage: null }); return true; }
-  if (nav.settings) { update({ settings: false }); return true; }
+  if (nav.settingsPage) { update(nav.settingsDirect ? { settingsPage: null, settings: false, settingsDirect: false } : { settingsPage: null }); return true; }
+  if (nav.settings) { update({ settings: false, settingsDirect: false }); return true; }
   if (nav.bot) { update({ bot: false }); return true; }
   if (nav.wiki) { update({ wiki: false, wikiQuery: '', wikiTab: 0 }); return true; }
   if (nav.free) { update({ free: false }); return true; }

@@ -273,8 +273,19 @@ function dashboardTab(onStartWorkout) {
           'Your data only lives on this device. Back it up regularly via ⋮ → "Export data".'))),
       h('button', { class: 'btn text', onclick: exportData }, tr('Jetzt', 'Now'))) : null;
 
-  return h('div', { class: 'stack pad' }, installHint,
-    ...orderedHomeCards(store.homeCards).flatMap(id => [cards[id]?.() ?? null, id === 'goals' ? backupHint : null]));
+  // ausgeblendete Karten (Roadmap 41) fehlen; Backup-Hinweis bleibt an seinem Platz unter „goals“, auch wenn die Karte aus ist
+  const shown = orderedHomeCards(store.homeCards).flatMap(id => [store.homeHidden.includes(id) ? null : cards[id]?.() ?? null, id === 'goals' ? backupHint : null])
+    .filter(Boolean);
+  const customize = () => go({ settings: true, settingsPage: 'home', settingsDirect: true });
+  const anyCard = shown.some(el => el !== backupHint);
+  return h('div', { class: 'stack pad' }, installHint, ...shown,
+    // Alles ausgeblendet → Hinweis statt leerer Seite
+    anyCard ? null : h('div', { class: 'card pad-m' },
+      h('h2', null, tr('Alle Karten sind ausgeblendet', 'All cards are hidden')),
+      h('p', null, tr('Unter „Startseite anpassen“ kannst du sie wieder einblenden.', 'You can show them again under "Customize home screen".')),
+      h('button', { class: 'btn', onclick: customize }, tr('Startseite anpassen', 'Customize home screen'))),
+    // Unten: Startseite anpassen (Roadmap 41)
+    anyCard ? h('button', { class: 'btn text home-customize', onclick: customize }, icon('settings', 18), tr('Startseite anpassen', 'Customize home screen')) : null);
 }
 
 /** Kleine Kennzahl in der Wochenziel-Karte (wie WeekStat). */

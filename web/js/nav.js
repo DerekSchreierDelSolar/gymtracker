@@ -18,7 +18,8 @@ export const nav = {
   bot: false,            // Bildschirm „Fragen“ geöffnet
   settings: false,       // Einstellungen geöffnet (screens/settings.js)
   debug: false,          // Debug-Menü (screens/debug.js, nur mit ?debug)
-  settingsPage: null,    // Unterseite der Einstellungen: profile | rest | cycle
+  settingsPage: null,    // Unterseite der Einstellungen: profile | rest | cycle | home
+  settingsDirect: false, // Unterseite direkt geöffnet (z. B. „Startseite anpassen“ von der Startseite) → Zurück führt dorthin zurück
   wikiQuery: '',
   wikiTab: 0,            // Wiki-Reiter: 0 Übungen, 1 Muskeln, 2 Supplements
   statPeriod: 'WEEK',     // Zeitraum Heatmap/Muskelgruppen auf der Startseite

@@ -164,7 +164,7 @@ Offene Fragen vor Paket 2: 28 – Übungs-Pause nur im Workout oder auch im frei
 40. **Erinnerung „Körpermaße aktualisieren“** (nur Android): alle N Wochen (Standard 4) nach der letzten Messung in `store.measures`
     eine Benachrichtigung über den bestehenden `Reminder`-Mechanismus (Plan.kt, AlarmManager, SharedPreferences gerätegebunden).
     Schalter in den Einstellungen (Training → Erinnerung bzw. bei den Maßen). Nur wenn schon mindestens eine Messung existiert.
-41. **Startseiten-Karten anordnen/ausblenden.** Startseite = `DashboardTab.kt` (Reihenfolge siehe CLAUDE.md), Web `home.js`. Neu: Bildschirm
+41. ✅ (04.12.2026; Einstellungen → Darstellung → „Startseite anpassen“ + Knopf unten auf der Startseite, Griff + Schalter je Karte, auch das Wochenziel ausblendbar, alles aus = Hinweis-Karte, Karten mit Bedingung mit grauem Grund, `settings.homeHidden`; Einstellungs-Übersicht passt weiter auf einen Bildschirm, „Fortschritt zurücksetzen“ dafür in die Daten-Gruppe) **Startseiten-Karten anordnen/ausblenden.** Startseite = `DashboardTab.kt` (Reihenfolge siehe CLAUDE.md), Web `home.js`. Neu: Bildschirm
     „Startseite anpassen“ (⋮-Menü oder Knopf unten auf der Startseite) mit Liste aller Karten, Ziehgriff (Drag wie Sortiermodus in WorkoutScreens.kt
     bzw. `enableDrag` im Web) und Schalter je Karte. Daten: `settings.homeCards` = [IDs in Reihenfolge], `settings.homeHidden` = [IDs].
     Technische Grundlage: 70. Wochenziel-Karte nicht ausblendbar? → Offen.

@@ -126,7 +126,9 @@ fun DashboardTab(
     onNewWorkout: () -> Unit = { onGoTo(1) },
     onNutrition: () -> Unit = { onGoTo(3) },
     /** Übung öffnen (Reiter Fortschritt), z. B. aus dem Rückblick */
-    onOpenExercise: (String) -> Unit = {}
+    onOpenExercise: (String) -> Unit = {},
+    /** „Startseite anpassen“ öffnen (Einstellungen, HomeCards.kt) */
+    onCustomize: () -> Unit = {}
 ) {
     val sessions = allSessions(store)
     val weekStart = startOfWeek()
@@ -296,8 +298,31 @@ fun DashboardTab(
         contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        val shown = orderedHomeCards(store.homeCards).mapNotNull { id -> cards[id]?.let { id to it } }
+        // ausgeblendete Karten (Roadmap 41) fehlen
+        val shown = orderedHomeCards(store.homeCards).filter { it.key !in store.homeHidden }.mapNotNull { id -> cards[id]?.let { id to it } }
         items(shown, key = { it.first.key }) { it.second() }
+        // Alles ausgeblendet → Hinweis statt leerer Seite
+        if (shown.isEmpty()) item(key = "allHidden") {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp)) {
+                    Text(tr("Alle Karten sind ausgeblendet", "All cards are hidden"), style = MaterialTheme.typography.titleMedium)
+                    Text(tr("Unter „Startseite anpassen“ kannst du sie wieder einblenden.", "You can show them again under \"Customize home screen\"."),
+                        style = MaterialTheme.typography.bodyMedium)
+                    Spacer(Modifier.height(8.dp))
+                    Button(onClick = onCustomize) { Text(tr("Startseite anpassen", "Customize home screen")) }
+                }
+            }
+        }
+        // Unten: Startseite anpassen (Roadmap 41)
+        if (shown.isNotEmpty()) item(key = "customize") {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                TextButton(onClick = onCustomize) {
+                    AppIcon(Ico.SETTINGS, Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(tr("Startseite anpassen", "Customize home screen"))
+                }
+            }
+        }
     }
 
     if (editGoal) {

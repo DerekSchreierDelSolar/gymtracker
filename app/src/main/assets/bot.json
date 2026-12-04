@@ -406,6 +406,11 @@
       "keys": ["iphone", "home bildschirm", "installieren", "web app", "safari", "install", "ecran d accueil", "installer", "schermata home", "installare", "pantalla de inicio", "instalar", "ana ekran", "yukle"],
       "a": ["Auf dem iPhone läuft GymTracker als Web-App: Seite in Safari öffnen → Teilen → „Zum Home-Bildschirm“. Danach funktioniert sie auch offline. Statt Vibration gibt es einen Ton.",
             "On iPhone GymTracker runs as a web app: open the page in Safari → Share → \"Add to Home Screen\". It then works offline too. Instead of vibration you get a sound."]
+    },
+    {
+      "keys": ["startseite anpassen", "karten ausblenden", "karten sortieren", "startseite sortieren", "reihenfolge startseite", "karte ausblenden", "customize home", "hide cards", "reorder cards", "home screen order", "personnaliser accueil", "masquer cartes", "personalizzare home", "nascondere schede", "personalizar inicio", "ocultar tarjetas", "ana ekrani ozellestir", "kartlari gizle"],
+      "a": ["🏠 Die Startseite kannst du anpassen: Einstellungen → Darstellung → „Startseite anpassen“ (oder der Knopf ganz unten auf der Startseite). Am Griff ⠿ ziehst du die Karten in deine Reihenfolge, mit dem Schalter blendest du einzelne aus. „↺ Standard wiederherstellen“ setzt alles zurück. Die Einstellung gehört zu deinen Daten und kommt mit Export/Import mit.",
+            "🏠 You can customize the home screen: Settings → Appearance → \"Customize home screen\" (or the button at the very bottom of the home screen). Drag the ⠿ handle to put the cards in your order, use the switch to hide single cards. \"↺ Restore default\" resets everything. The setting is part of your data and comes along with export/import."]
     }
   ],
   "targets": {

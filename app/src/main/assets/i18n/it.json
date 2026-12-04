@@ -3578,5 +3578,18 @@
  "Ernährung": "Alimentazione",
  "Level & Abzeichen": "Livello & badge",
  "Ziele & Meilensteine": "Obiettivi & traguardi",
- "Muskel-Heatmap": "Mappa di calore muscolare"
+ "Muskel-Heatmap": "Mappa di calore muscolare",
+ "Alle Karten sind ausgeblendet": "Tutte le schede sono nascoste",
+ "Unter „Startseite anpassen“ kannst du sie wieder einblenden.": "Puoi mostrarle di nuovo in «Personalizza home».",
+ "Startseite anpassen": "Personalizza home",
+ "↺ Standard wiederherstellen": "↺ Ripristina predefinito",
+ "Erscheint mit Health Connect und Werten von heute": "Compare con Health Connect e valori di oggi",
+ "Erscheint, sobald du ein Ernährungsziel setzt oder etwas einträgst": "Compare quando imposti un obiettivo alimentare o registri qualcosa",
+ "Erscheint nach deinem ersten Satz": "Compare dopo la tua prima serie",
+ "Erscheint mit deinem ersten Rekord": "Compare con il tuo primo record",
+ "Standard – alle Karten": "Predefinito – tutte le schede",
+ "{0} von {1} Karten sichtbar": "{0} schede su {1} visibili",
+ "Reihenfolge am Griff ziehen, Karten mit dem Schalter ein- oder ausblenden.": "Trascina la maniglia per riordinare, usa l'interruttore per mostrare o nascondere una scheda.",
+ "Verschieben": "Sposta",
+ "🏠 Die Startseite kannst du anpassen: Einstellungen → Darstellung → „Startseite anpassen“ (oder der Knopf ganz unten auf der Startseite). Am Griff ⠿ ziehst du die Karten in deine Reihenfolge, mit dem Schalter blendest du einzelne aus. „↺ Standard wiederherstellen“ setzt alles zurück. Die Einstellung gehört zu deinen Daten und kommt mit Export/Import mit.": "🏠 Puoi personalizzare la home: Impostazioni → Aspetto → «Personalizza home» (o il pulsante in fondo alla home). Trascina la maniglia ⠿ per ordinare le schede, con l'interruttore ne nascondi una. «↺ Ripristina predefinito» azzera tutto. L'impostazione fa parte dei tuoi dati e segue esportazione/importazione."
 }

@@ -124,6 +124,8 @@ class GymStore {
   autoNextOn = true;
   /** Reihenfolge der Startseiten-Karten (Roadmap 70, homecards.js): IDs, leer = Standard; JSON settings.homeCards nur wenn abweichend */
   homeCards = [];
+  /** Ausgeblendete Startseiten-Karten (Roadmap 41): IDs; JSON settings.homeHidden nur wenn nicht leer */
+  homeHidden = [];
   themeMode = 'system';
   profile = {};          // optional für genauere kcal: { sex: 'm'|'f', birthYear, height } – wie GymStore.profile
   measures = [];         // Körpermaße [{ time, type, value }] (measures.js) – wie GymStore.measures
@@ -277,6 +279,7 @@ class GymStore {
     this.quotesOn = s.quotes !== false;
     this.autoNextOn = s.autoNext !== false;
     this.homeCards = Array.isArray(s.homeCards) ? s.homeCards.filter(x => typeof x === 'string' && x) : [];
+    this.homeHidden = Array.isArray(s.homeHidden) ? [...new Set(s.homeHidden.filter(x => typeof x === 'string' && x))] : [];
     this.lastExport = num(s.lastExport) ?? 0;
     this.themeMode = s.theme ?? 'system';
     setAppLanguage(s.language ?? 'de');
@@ -367,6 +370,7 @@ class GymStore {
         ...(this.quotesOn ? {} : { quotes: false }),
         ...(this.autoNextOn ? {} : { autoNext: false }),
         ...(this.homeCards.length ? { homeCards: this.homeCards } : {}),
+        ...(this.homeHidden.length ? { homeHidden: this.homeHidden } : {}),
         ...(this.nutritionGoal.kcal > 0 ? { kcalGoal: this.nutritionGoal.kcal } : {}),
         ...(this.nutritionGoal.protein > 0 ? { proteinGoal: this.nutritionGoal.protein } : {}),
       },
@@ -432,6 +436,7 @@ class GymStore {
     this.quotesOn = true;
     this.autoNextOn = true;
     this.homeCards = [];
+    this.homeHidden = [];
   }
 
   markExported() { this.lastExport = nowMs(); this.#save(); }
@@ -447,6 +452,13 @@ class GymStore {
     this.homeCards = o.every((id, i) => id === HOME_CARDS[i][0]) ? [] : o;
     this.#save();
   }
+  /** Karte ein-/ausblenden (wie setHomeCardHidden) */
+  setHomeCardHidden(id, hidden) {
+    this.homeHidden = hidden ? [...new Set([...this.homeHidden, id])] : this.homeHidden.filter(x => x !== id);
+    this.#save();
+  }
+  /** Reihenfolge und Sichtbarkeit auf Standard */
+  resetHomeCards() { this.homeCards = []; this.homeHidden = []; this.#save(); }
   setTheme(mode) { this.themeMode = mode; this.#save(); }
   /** Profil ändern; null/ungültig = Feld entfernen */
   updateProfile(changes) {

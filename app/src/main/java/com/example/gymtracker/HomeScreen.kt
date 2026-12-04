@@ -56,6 +56,8 @@ fun HomeScreen(
     onWiki: () -> Unit,
     onBot: () -> Unit,
     onSettings: () -> Unit,
+    /** Einstellungen direkt auf „Startseite anpassen“ (Roadmap 41) */
+    onCustomizeHome: () -> Unit = onSettings,
     /** Debug-Menü (Debug.kt), null = nicht anzeigen (Release-Build) */
     onDebug: (() -> Unit)? = null,
     onOpenWorkout: (Long) -> Unit,
@@ -189,7 +191,7 @@ fun HomeScreen(
         ) { page ->
             val modifier = Modifier.fillMaxSize()
             when (page) {
-                0 -> DashboardTab(store, modifier, onStartWorkout, onOpenWorkout, onOpenSession, onGoTo = onTab, onNewWorkout = { showNewWorkout = true }, onNutrition = { onNutritionDay(null); onTab(3) }, onOpenExercise = onOpenExercise)
+                0 -> DashboardTab(store, modifier, onStartWorkout, onOpenWorkout, onOpenSession, onGoTo = onTab, onNewWorkout = { showNewWorkout = true }, onNutrition = { onNutritionDay(null); onTab(3) }, onOpenExercise = onOpenExercise, onCustomize = onCustomizeHome)
                 1 -> WorkoutList(store, modifier, onOpenWorkout, onNew = { showNewWorkout = true }, onStart = onStartWorkout, onFree = onFree)
                 2 -> CalendarTab(store, modifier, calMonth, onCalMonth, calDay, onCalDay, onOpenSession)
                 else -> BodyTab(store, modifier, nutritionDay, onNutritionDay, onAddFood, onSaveAsMeal)

@@ -29,7 +29,7 @@ import java.util.Locale
 // Zeile mit Kurz-Zusammenfassung → Unterseite mit den eigentlichen Einstellungen (ProfileSettings, CycleSettings …).
 // Web: settingsScreen in screens/settings.js (nav.settings / nav.settingsPage).
 
-private enum class SettingsPage { PROFILE, REST, CYCLE, REMINDER, HEALTH, BACKUP }
+private enum class SettingsPage { PROFILE, REST, CYCLE, REMINDER, HEALTH, BACKUP, HOME }
 
 @Composable
 private fun SettingsPage.title(): String = when (this) {
@@ -39,23 +39,26 @@ private fun SettingsPage.title(): String = when (this) {
     SettingsPage.REMINDER -> tr("Trainings-Erinnerung", "Workout reminder")
     SettingsPage.HEALTH -> "Health Connect"
     SettingsPage.BACKUP -> tr("Automatisches Backup", "Automatic backup")
+    SettingsPage.HOME -> tr("Startseite anpassen", "Customize home screen")
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(store: GymStore, onBack: () -> Unit) {
+fun SettingsScreen(store: GymStore, onBack: () -> Unit, initialPage: String? = null) {
     // Unterseite als Name speichern (rememberSaveable kann Strings, übersteht Drehen)
-    var pageName by rememberSaveable { mutableStateOf<String?>(null) }
+    var pageName by rememberSaveable { mutableStateOf(initialPage?.takeIf { p -> SettingsPage.entries.any { it.name == p } }) }
     val page = pageName?.let { SettingsPage.valueOf(it) }
+    // Direkt geöffnete Unterseite (z. B. „Startseite anpassen“ von der Startseite): Zurück führt dorthin zurück
+    val direct = page != null && page.name == initialPage
     // Zurück auf einer Unterseite → Übersicht (dieser BackHandler steht nach dem in GymApp und hat daher Vorrang)
-    BackHandler(enabled = page != null) { pageName = null }
+    BackHandler(enabled = page != null && !direct) { pageName = null }
     val backup = rememberBackupActions(store)
     var confirmReset by remember { mutableStateOf(false) }
 
     Scaffold(topBar = {
         TopAppBar(
             title = { Text(page?.title() ?: tr("Einstellungen", "Settings")) },
-            navigationIcon = { IconAction(Ico.BACK, onClick = { if (page != null) pageName = null else onBack() }) }
+            navigationIcon = { IconAction(Ico.BACK, onClick = { if (page != null && !direct) pageName = null else onBack() }) }
         )
     }) { padding ->
         // eigene Scroll-Position je Seite (key = Seite)
@@ -76,6 +79,7 @@ fun SettingsScreen(store: GymStore, onBack: () -> Unit) {
                 SettingsPage.REMINDER -> ReminderSettings()
                 SettingsPage.HEALTH -> HealthSettings(store)
                 SettingsPage.BACKUP -> AutoBackupSettings(store)
+                SettingsPage.HOME -> HomeCardSettings(store)
             }
             Spacer(Modifier.height(16.dp))
         }
@@ -99,6 +103,8 @@ private fun SettingsOverview(store: GymStore, backup: BackupActions, onPage: (Se
         SwitchRow("🐹", tr("Meerschweinchen-Sprüche", "Guinea pig quotes"),
             if (store.quotesOn) tr("An – Spruch nach dem Training", "On – a quote after each workout") else tr("Aus", "Off"),
             store.quotesOn) { store.setQuotes(!store.quotesOn) }
+        // Karten der Startseite anordnen/ausblenden (HomeCards.kt, Roadmap 41)
+        NavRow("🏠", SettingsPage.HOME.title(), homeCardsSummary(store)) { onPage(SettingsPage.HOME) }
     }
 
     SettingsGroup(tr("Training", "Training")) {
@@ -150,10 +156,8 @@ private fun SettingsOverview(store: GymStore, backup: BackupActions, onPage: (Se
         ) { backup.export() }
         NavRow("📥", tr("Daten importieren", "Import data"), tr("Ersetzt die aktuellen Daten", "Replaces the current data"),
             chevron = false) { backup.import() }
-    }
-
-    // Fortschritt zurücksetzen (rot, mit Nachfrage und danach „Rückgängig“)
-    SettingsGroup(null) {
+        // Fortschritt zurücksetzen (rot, mit Nachfrage und danach „Rückgängig“) – in der Daten-Gruppe, damit die Übersicht auf einen Bildschirm passt
+        HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
         NavRow("🗑", tr("Fortschritt zurücksetzen", "Reset progress"),
             tr("Übungen und Workouts bleiben erhalten", "Exercises and workouts are kept"),
             color = MaterialTheme.colorScheme.error, chevron = false, onClick = onReset)
@@ -215,7 +219,7 @@ private fun SettingsGroup(title: String?, content: @Composable ColumnScope.() ->
 private fun LanguageRow(store: GymStore) {
     var open by remember { mutableStateOf(false) }
     Row(
-        Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
@@ -240,7 +244,7 @@ private fun LanguageRow(store: GymStore) {
 @Composable
 private fun ChoiceRow(label: String, options: List<Pair<String, String>>, selected: String, onSelect: (String) -> Unit) {
     Row(
-        Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
@@ -265,7 +269,7 @@ private fun NavRow(
         Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 4.dp),
+            .padding(horizontal = 16.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(emoji, style = MaterialTheme.typography.titleMedium, modifier = Modifier.width(36.dp))
