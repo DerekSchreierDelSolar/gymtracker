@@ -47,6 +47,8 @@ body {
   font: 16px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   overscroll-behavior: none;
+  /* kein einzelnes Wort allein in der letzten Zeile (wie LineBreak.Strategy.Balanced in Type.kt); ältere Browser ignorieren es */
+  text-wrap: pretty;
 }
 button { font: inherit; color: inherit; border: none; background: none; padding: 0; cursor: pointer; text-align: inherit; }
 button:disabled { cursor: default; opacity: .45; }
