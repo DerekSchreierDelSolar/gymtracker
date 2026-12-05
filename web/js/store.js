@@ -93,7 +93,9 @@ function readMeal(o) {
   const items = (Array.isArray(o.items) ? o.items : []).filter(it => it && typeof it === 'object' && isId(it.food)
     && fin(it.grams) > 0 && it.grams <= NUTRITION_LIMITS.grams).map(it => ({ food: it.food, grams: it.grams }));
   // Mahlzeit, unter der die Vorlage erscheint (fehlt = überall, ältere Vorlagen)
-  return { id: o.id, name, items, ...(MEAL_SLOTS.includes(o.slot) ? { slot: o.slot } : {}) };
+  // category = Kategorie in der Vorlagen-Auswahl (fehlt = automatisch nach den Zutaten)
+  return { id: o.id, name, items, ...(MEAL_SLOTS.includes(o.slot) ? { slot: o.slot } : {}),
+    ...(Object.hasOwn(FOOD_CATEGORIES, o.category) ? { category: o.category } : {}) };
 }
 function readFoodEntry(o) {
   const L = NUTRITION_LIMITS;

@@ -414,9 +414,26 @@ function foodDialog(food, onSaved = () => {}, initialName = '', prefill = null, 
 }
 
 // ---------- Bildschirm „Hinzufügen“ einer Mahlzeit (wie FoodPickerScreen) ----------
-// Nur die Vorlagen dieser Mahlzeit (ohne Mahlzeit = überall); mit Suche alle passenden. Runder ＋ = neue Vorlage für diese Mahlzeit.
+// Gegliedert wie „Zutat wählen“: „Zuletzt verwendet“ + eine Karte je Kategorie (eigene Wahl, sonst nach den Hauptzutaten).
 
-const picker = { query: '', slotFor: null, group: null, fromOverview: false };
+const picker = { query: '', cat: null, fromCat: false }; // fromCat = per Kategorie-Karte geöffnet (Zurück = Übersicht)
+
+/** Kategorie einer Vorlage ohne eigene Wahl: die der Hauptzutaten (meiste Gramm je Kategorie), sonst Sonstiges (wie autoMealCategory) */
+function autoMealCategory(items) {
+  const grams = {};
+  for (const it of items) { const f = store.food(it.food); if (f) grams[catOf(f)] = (grams[catOf(f)] ?? 0) + it.grams; }
+  let best = 'OTHER', max = -1;
+  for (const c of Object.keys(grams)) if (grams[c] > max) { best = c; max = grams[c]; }
+  return best;
+}
+const mealCategory = m => (FOOD_CATEGORIES[m.category] ? m.category : autoMealCategory(m.items));
+/** Zuletzt in dieser Mahlzeit eingetragene Vorlagen; noch keine → Vorlagen dieser Mahlzeit (wie recentMeals) */
+function recentMeals(slot, limit) {
+  const ids = new Set();
+  for (const e of [...store.foodLog].reverse()) if (e.slot === slot && e.meal != null) ids.add(e.meal);
+  const logged = [...ids].map(id => store.meal(id)).filter(Boolean);
+  return (logged.length ? logged : store.meals.filter(m => m.slot === slot).sort(byName)).slice(0, limit);
+}
 
 function pickRow(title, subtitle, onClick, onEdit = null, rating = null) {
   return h('div', { class: 'pick-row' },
@@ -478,19 +495,28 @@ export function foodPickerScreen() {
   const slot = MEAL_SLOTS.includes(nav.foodSlot) ? nav.foodSlot : 'SNACK';
   const added = dayEntries(day).filter(e => e.slot === slot);
   const q = picker.query;
-  // gezeigte Mahlzeit: beim Öffnen die aktuelle; null = Übersicht (eine Karte je Mahlzeit, wie die Kategorien beim Hinzufügen von Übungen)
-  if (picker.slotFor !== slot) Object.assign(picker, { slotFor: slot, group: slot, fromOverview: false });
-  const group = MEAL_SLOTS.includes(picker.group) ? picker.group : null;
+  const cat = FOOD_CATEGORIES[picker.cat] ? picker.cat : null;
   const searching = !!q.trim();
-  const overview = !searching && !group;
-  const isFor = (m, s) => !m.slot || m.slot === s;
-  // mit Suche alle passenden (andere Mahlzeit steht dann dahinter), sonst die der gewählten Mahlzeit
-  const meals = (searching ? store.meals.filter(m => matches(m.name, q)) : group ? store.meals.filter(m => isFor(m, group)) : []).sort(byName);
-  const counts = Object.fromEntries(MEAL_SLOTS.map(s => [s, store.meals.filter(m => isFor(m, s)).length]));
+  const catOfMeal = new Map(store.meals.map(m => [m.id, mealCategory(m)]));
+  const counts = {};
+  for (const c of catOfMeal.values()) counts[c] = (counts[c] ?? 0) + 1;
+  const used = Object.keys(FOOD_CATEGORIES).filter(c => counts[c]);
+  const overview = !searching && !cat && used.length > 1;
+  const recent = overview ? recentMeals(slot, 5) : [];
+  const meals = store.meals.filter(m => matches(m.name, q) && (!cat || catOfMeal.get(m.id) === cat)).sort(byName);
 
   const logMeal = (m, factor) => {
     const t = mealTotals(m.items);
     logEntry({ id: 0, time: timeForDay(day), slot, name: m.name, kcal: t.kcal * factor, protein: t.protein * factor, meal: m.id, factor });
+  };
+  const row = m => {
+    const t = mealTotals(m.items);
+    // nur vorhandene Zutaten zählen; ohne Zutaten → bearbeiten statt 0 kcal eintragen
+    const count = m.items.filter(it => store.food(it.food)).length;
+    if (!count) return pickRow(m.name, tr('⚠ Keine Zutaten – antippen zum Bearbeiten', '⚠ No ingredients – tap to edit'),
+      () => openMealEditor(m.id), () => openMealEditor(m.id));
+    return pickRow(m.name, plural(count, tr('Zutat', 'ingredient'), tr('Zutaten', 'ingredients')) + ' · ' + fmtNutrients(t.kcal, t.protein),
+      () => factorDialog(m, 1, x => logMeal(m, x)), () => openMealEditor(m.id), mealRating(m.items));
   };
 
   return screen({
@@ -500,28 +526,20 @@ export function foodPickerScreen() {
         h('b', null, slotLabel(slot) + ': ' + fmtNutrients(totalsOf(added).kcal, totalsOf(added).protein)),
         added.map(e => entryRow(e, () => entryDialog(e)))) : null,
       textField({ id: 'food-search', label: tr('Suchen', 'Search'), value: q, oninput: v => { picker.query = v; rerender(); } }),
-      // Mahlzeit-Chips (wie der Kategorie-Chip bei Übungen): gewählte abwählen = Übersicht
-      !overview && !searching && store.meals.length ? h('div', { class: 'chips scroll-chips' }, MEAL_SLOTS.map(s =>
-        autoscroll(chip(`${slotFull(s)} ${counts[s]}`, group === s, () => {
-          if (group === s) Object.assign(picker, { group: null, fromOverview: false }); else picker.group = s;
-          rerender();
-        }), group === s))) : null,
-      overview ? MEAL_SLOTS.filter(s => counts[s]).map(s => overviewRow(overviewEmoji(SLOT_TEXT[s][0]), slotLabel(s),
-        plural(counts[s], tr('Vorlage', 'template'), tr('Vorlagen', 'templates')) + (s === slot ? tr(' · diese Mahlzeit', ' · this meal') : ''),
-        'var(--primary)', s === slot, () => { Object.assign(picker, { group: s, fromOverview: true }); rerender(); })) : null,
-      meals.map(m => {
-        const t = mealTotals(m.items);
-        const other = searching && m.slot && m.slot !== slot ? ' · ' + slotLabel(m.slot) : '';
-        // nur vorhandene Zutaten zählen; ohne Zutaten → bearbeiten statt 0 kcal eintragen
-        const count = m.items.filter(it => store.food(it.food)).length;
-        if (!count) return pickRow(m.name, tr('⚠ Keine Zutaten – antippen zum Bearbeiten', '⚠ No ingredients – tap to edit') + other,
-          () => openMealEditor(m.id), () => openMealEditor(m.id));
-        return pickRow(m.name, plural(count, tr('Zutat', 'ingredient'), tr('Zutaten', 'ingredients')) + ' · ' + fmtNutrients(t.kcal, t.protein) + other,
-          () => factorDialog(m, 1, x => logMeal(m, x)), () => openMealEditor(m.id), mealRating(m.items));
-      }),
-      (overview ? store.meals.length : meals.length) ? null : muted(searching ? tr('Keine Vorlage gefunden.', 'No template found.')
-        : tr(`Noch keine Vorlagen für ${slotLabel(group ?? slot)}. Tippe unten rechts auf ＋, um eine anzulegen – z. B. „Haferflocken mit Quark“. Dort kannst du auch einzelne Lebensmittel oder nur kcal eintragen.`,
-          `No templates for ${slotLabel(group ?? slot)} yet. Tap ＋ at the bottom right to create one – e.g. “Oats with quark”. There you can also log single foods or just calories.`))),
+      // Kategorie-Chips nur in der Liste (in der Übersicht stehen dafür die Karten); abwählen = zurück zur Übersicht
+      !overview && used.length > 1 ? h('div', { class: 'chips scroll-chips' },
+        chip(tr('Alle', 'All') + ' ' + store.meals.length, !cat, () => { picker.cat = null; rerender(); }),
+        used.map(c => autoscroll(chip(catLabel(c) + ' ' + counts[c], cat === c, () => { picker.cat = cat === c ? null : c; rerender(); }), cat === c))) : null,
+      recent.length ? [h('h4', { class: 'section-title' }, tr('🕘 Zuletzt verwendet', '🕘 Recently used')), recent.map(row)] : null,
+      overview ? [
+        recent.length ? h('h4', { class: 'section-title' }, tr('Kategorien', 'Categories')) : null,
+        used.map(c => overviewRow(overviewEmoji(FOOD_CATEGORIES[c][0]), tr(FOOD_CATEGORIES[c][1], FOOD_CATEGORIES[c][2]),
+          plural(counts[c], tr('Vorlage', 'template'), tr('Vorlagen', 'templates')), 'var(--primary)', false,
+          () => { Object.assign(picker, { cat: c, fromCat: true }); rerender(); })),
+      ] : meals.map(row),
+      !store.meals.length || (!overview && !meals.length) ? muted(store.meals.length ? tr('Keine Vorlage gefunden.', 'No template found.')
+        : tr(`Noch keine Vorlagen für ${slotLabel(slot)}. Tippe unten rechts auf ＋, um eine anzulegen – z. B. „Haferflocken mit Quark“. Dort kannst du auch einzelne Lebensmittel oder nur kcal eintragen.`,
+          `No templates for ${slotLabel(slot)} yet. Tap ＋ at the bottom right to create one – e.g. “Oats with quark”. There you can also log single foods or just calories.`)) : null),
     // schnell zu den eigenen Lebensmitteln (ansehen, ändern, einzeln eintragen)
     actions: [h('button', { class: 'btn text', onclick: () => { ingredientMode = 'log'; go({ ingredientPick: true }); } }, tr('🥚 Lebensmittel', '🥚 Foods'))],
     fab: roundAdd(() => addMenu(day, slot), tr('Hinzufügen', 'Add')),
@@ -570,26 +588,26 @@ function quickDialog(onConfirm) {
 }
 
 /** Beim Schließen des Bildschirms Suche leeren (app.js) */
-export function resetFoodPicker() { Object.assign(picker, { query: '', slotFor: null, group: null, fromOverview: false }); }
+export function resetFoodPicker() { Object.assign(picker, { query: '', cat: null, fromCat: false }); }
 
-/** app.js, Zurück: über eine Karte geöffnete Mahlzeit → zurück zur Übersicht (true = erledigt, Bildschirm bleibt offen) */
+/** app.js, Zurück: über eine Kategorie-Karte geöffnete Liste → zurück zur Übersicht, Filter + Suche leeren (true = erledigt) */
 export function foodGroupBack() {
-  if (!picker.fromOverview) return false;
-  picker.fromOverview = false;
-  if (!picker.group) return false; // Chip schon von Hand abgewählt → Bildschirm schließen
-  Object.assign(picker, { group: null, query: '' });
+  if (!picker.fromCat) return false;
+  picker.fromCat = false;
+  if (!picker.cat) return false; // Chip schon von Hand abgewählt → Bildschirm schließen
+  Object.assign(picker, { cat: null, query: '' });
   rerender();
   return true;
 }
 
 // ---------- Vorlage bearbeiten (wie MealEditorScreen) ----------
 
-let draft = null; // { id, name, slot, items: [{ food, grams }] } – Entwurf, erst „Speichern“ übernimmt
+let draft = null; // { id, name, slot, category, items: [{ food, grams }] } – Entwurf, erst „Speichern“ übernimmt
 let draftStart = ''; // Stand beim Öffnen (JSON) → ungespeicherte Änderungen erkennen
 let leaveOk = false;  // Verlassen ohne Nachfrage (gespeichert, gelöscht oder „Verwerfen“ bestätigt)
-const draftKey = d => JSON.stringify([d.name.trim(), d.slot ?? null, d.items]);
+const draftKey = d => JSON.stringify([d.name.trim(), d.slot ?? null, d.category ?? null, d.items]);
 function newDraft(m, slot) {
-  draft = { id: m?.id ?? 0, name: m?.name ?? '', slot: m ? m.slot ?? null : slot, items: m ? m.items.map(it => ({ ...it })) : [] };
+  draft = { id: m?.id ?? 0, name: m?.name ?? '', slot: m ? m.slot ?? null : slot, category: m?.category ?? null, items: m ? m.items.map(it => ({ ...it })) : [] };
   draftStart = draftKey(draft);
   leaveOk = false;
 }
@@ -847,6 +865,13 @@ export function mealEditorScreen() {
       textField({ id: 'meal-name', label: tr('Name der Mahlzeit', 'Meal name'), value: draft.name, oninput: v => { draft.name = v; } }),
       // Unter welcher Mahlzeit die Vorlage erscheint
       h('div', { class: 'chips scroll-chips' }, MEAL_SLOTS.map(s => chip(slotFull(s), draft.slot === s, () => { draft.slot = s; rerender(); }))),
+      // Kategorie in der Vorlagen-Auswahl (nochmal antippen = automatisch nach den Zutaten)
+      h('div', { class: 'chips scroll-chips' }, Object.keys(FOOD_CATEGORIES).map(c =>
+        chip(catLabel(c), draft.category === c, () => { draft.category = draft.category === c ? null : c; rerender(); }))),
+      draft.category ? null : muted((() => {
+        const auto = catLabel(autoMealCategory(draft.items));
+        return tr(`Kategorie automatisch nach den Zutaten: ${auto}`, `Category from the ingredients: ${auto}`);
+      })(), 'small'),
       h('h3', null, fmtNutrients(total.kcal, total.protein)),
       h('h4', { class: 'section-title' }, tr('Zutaten', 'Ingredients')),
       draft.fromLog?.skipped ? muted((() => {
@@ -867,7 +892,7 @@ export function mealEditorScreen() {
       h('button', { class: 'btn outline grow', onclick: close }, tr('Abbrechen', 'Cancel')),
       h('button', { class: 'btn grow', disabled: !canSave, onclick: () => {
         if (!draft.name.trim()) { toast(tr('Bitte einen Namen eingeben.', 'Please enter a name.')); document.getElementById('meal-name')?.focus(); return; }
-        store.saveMeal({ id: draft.id, name: draft.name.trim(), items: validItems, ...(draft.slot ? { slot: draft.slot } : {}) });
+        store.saveMeal({ id: draft.id, name: draft.name.trim(), items: validItems, ...(draft.slot ? { slot: draft.slot } : {}), ...(draft.category ? { category: draft.category } : {}) });
         closeNow();
       } }, tr('Speichern', 'Save'))),
   });

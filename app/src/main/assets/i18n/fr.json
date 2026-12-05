@@ -4641,7 +4641,7 @@
  "🥚 Lebensmittel": "🥚 Aliments",
  "Vorlage": "modèle",
  "Vorlagen": "modèles",
- " · diese Mahlzeit": " · ce repas",
  "1 Lebensmittel": "1 aliment",
- "{0} Lebensmittel": "{0} aliments"
+ "{0} Lebensmittel": "{0} aliments",
+ "Kategorie automatisch nach den Zutaten: {0}": "Catégorie selon les ingrédients : {0}"
 }

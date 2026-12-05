@@ -4641,7 +4641,7 @@
  "🥚 Lebensmittel": "🥚 Besinler",
  "Vorlage": "şablon",
  "Vorlagen": "şablon",
- " · diese Mahlzeit": " · bu öğün",
  "1 Lebensmittel": "1 besin",
- "{0} Lebensmittel": "{0} besin"
+ "{0} Lebensmittel": "{0} besin",
+ "Kategorie automatisch nach den Zutaten: {0}": "Malzemelere göre kategori: {0}"
 }

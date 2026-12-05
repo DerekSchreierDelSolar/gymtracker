@@ -138,10 +138,10 @@ data class MealItem(val food: Long, val grams: Double)
  * Mahlzeit-Vorlage: Name + Zutaten + Mahlzeit, unter der sie erscheint (null = bei allen, ältere Vorlagen).
  * Nährwerte immer aus den aktuellen Lebensmitteln berechnet (mealTotals).
  */
-data class Meal(val id: Long, val name: String, val items: List<MealItem>, val slot: MealSlot? = null) {
+data class Meal(val id: Long, val name: String, val items: List<MealItem>, val slot: MealSlot? = null, val category: FoodCategory? = null) {
     fun toJson(): JSONObject = JSONObject().put("id", id).put("name", name).put("items", JSONArray().also { arr ->
         items.forEach { arr.put(JSONObject().put("food", it.food).put("grams", it.grams)) }
-    }).apply { slot?.let { put("slot", it.name) } }
+    }).apply { slot?.let { put("slot", it.name) }; category?.let { put("category", it.name) } }
 
     companion object {
         fun fromJson(o: JSONObject): Meal? {
@@ -153,7 +153,7 @@ data class Meal(val id: Long, val name: String, val items: List<MealItem>, val s
                 val g = it.optDouble("grams", Double.NaN)
                 if (!it.has("food") || !(g > 0 && g <= NutritionLimits.MAX_GRAMS)) null else MealItem(it.getLong("food"), g)
             }
-            return Meal(o.getLong("id"), name, items, MealSlot.parse(o.optString("slot")))
+            return Meal(o.getLong("id"), name, items, MealSlot.parse(o.optString("slot")), FoodCategory.parse(o.optString("category")))
         }
     }
 }
@@ -341,3 +341,19 @@ fun recentFoods(store: GymStore, limit: Int): List<Food> {
 
 /** Neue ID: Zeitstempel, aber garantiert größer als alle vorhandenen (schnelles Anlegen hintereinander). */
 fun nextId(existing: Iterable<Long>): Long = maxOf(nowMs(), (existing.maxOrNull() ?: 0L) + 1)
+
+/** Kategorie einer Vorlage ohne eigene Wahl: die der Hauptzutaten (meiste Gramm je Kategorie), sonst Sonstiges */
+fun autoMealCategory(store: GymStore, items: List<MealItem>): FoodCategory =
+    items.mapNotNull { item -> store.food(item.food)?.let { f -> f.cat to item.grams } }
+        .groupBy({ it.first }, { it.second }).maxByOrNull { it.value.sum() }?.key ?: FoodCategory.OTHER
+
+/** Kategorie, unter der eine Vorlage in der Auswahl steht: eigene Wahl, sonst automatisch */
+fun mealCategory(store: GymStore, m: Meal): FoodCategory = m.category ?: autoMealCategory(store, m.items)
+
+/** Zuletzt in dieser Mahlzeit eingetragene Vorlagen (neueste zuerst); noch keine → Vorlagen, die zu dieser Mahlzeit gehören */
+fun recentMeals(store: GymStore, slot: MealSlot, limit: Int): List<Meal> {
+    val ids = LinkedHashSet<Long>()
+    store.foodLog.asReversed().forEach { e -> if (e.slot == slot) e.meal?.let { ids += it } }
+    val logged = ids.mapNotNull { store.meal(it) }
+    return (logged.ifEmpty { store.meals.filter { it.slot == slot }.sortedBy { it.name.lowercase(appLocale()) } }).take(limit)
+}

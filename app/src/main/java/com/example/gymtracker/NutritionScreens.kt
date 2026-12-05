@@ -576,15 +576,12 @@ private fun SectionTitle(text: String) {
     Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 12.dp, bottom = 2.dp))
 }
 
-/** Vorlage erscheint unter dieser Mahlzeit (ohne Mahlzeit = überall) */
-private fun Meal.isFor(s: MealSlot) = slot == null || slot == s
-
 /**
- * Vorlagen eintragen (vom „+“ der Mahlzeit in der Karte), gegliedert wie beim Hinzufügen von Übungen:
- * vorausgewählt die Vorlagen dieser Mahlzeit (Chip oben, abwählbar → Übersicht mit einer Karte je Mahlzeit; Zurück führt dann
- * wieder dorthin). Mit Suche alle passenden Vorlagen. Eingetragen wird immer unter `slot`, auch eine Vorlage einer anderen Mahlzeit.
- * Oben rechts „Lebensmittel“ = Zutaten-Seite (einzelnes Lebensmittel eintragen). Runder ＋ = Auswahl: neue Vorlage,
- * einzelnes Lebensmittel oder Schnelleintrag (nur kcal + Eiweiß).
+ * Vorlagen eintragen (vom „+“ der Mahlzeit in der Karte), gegliedert wie die Lebensmittel-Auswahl: ohne Suche oben
+ * „🕘 Zuletzt verwendet“ (in dieser Mahlzeit, `recentMeals`) und darunter eine Karte je Kategorie (`mealCategory`: eigene Wahl
+ * im Editor, sonst nach den Hauptzutaten); Karte antippen = Liste mit Kategorie-Chips, Zurück = Übersicht. Mit Suche alle passenden.
+ * Eingetragen wird immer unter `slot`. Oben rechts „Lebensmittel“ = Zutaten-Seite (einzelnes Lebensmittel eintragen).
+ * Runder ＋ = Auswahl: neue Vorlage, einzelnes Lebensmittel oder Schnelleintrag (nur kcal + Eiweiß).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -596,10 +593,10 @@ fun FoodPickerScreen(
     onBack: () -> Unit
 ) {
     var query by rememberSaveable { mutableStateOf("") }
-    // gezeigte Mahlzeit (null = Übersicht); fromOverview = über eine Karte geöffnet → Zurück führt zur Übersicht
-    var groupName by rememberSaveable { mutableStateOf<String?>(slot.name) }
-    var fromOverview by rememberSaveable { mutableStateOf(false) }
-    val group = MealSlot.parse(groupName)
+    // Kategorie-Filter (null = Übersicht); fromCategory = per Karte geöffnet → Zurück führt zur Übersicht
+    var catName by rememberSaveable { mutableStateOf<String?>(null) }
+    var fromCategory by rememberSaveable { mutableStateOf(false) }
+    val cat = FoodCategory.parse(catName)
     var factorFor by remember { mutableStateOf<Pair<Meal, Double>?>(null) }
     var editEntry by remember { mutableStateOf<FoodEntry?>(null) }
     var addMenu by remember { mutableStateOf(false) }
@@ -632,8 +629,11 @@ fun FoodPickerScreen(
             onPick = { pickingFood = false; amountFor = it }, onBack = { pickingFood = false })
         return
     }
-    // über eine Karte geöffnete Mahlzeit: Zurück = Übersicht
-    BackHandler(enabled = fromOverview && group != null) { groupName = null; fromOverview = false; query = "" }
+    // per Kategorie-Karte geöffnet: Zurück = Übersicht, Filter + Suche leeren (Chip schon abgewählt → Bildschirm schließen)
+    BackHandler(enabled = fromCategory) {
+        fromCategory = false
+        if (cat != null) { catName = null; query = "" } else onBack()
+    }
 
     Scaffold(
         topBar = {
@@ -652,14 +652,13 @@ fun FoodPickerScreen(
         floatingActionButton = { RoundAddButton { addMenu = true } }
     ) { padding ->
         val searching = query.isNotBlank()
-        val overview = !searching && group == null
-        // mit Suche: alle passenden (andere Mahlzeit steht dann dahinter); sonst die der gewählten Mahlzeit
-        val meals = when {
-            searching -> store.meals.filter { matchesQuery(it.name, query) }
-            group != null -> store.meals.filter { it.isFor(group) }
-            else -> emptyList()
-        }.sortedBy { it.name.lowercase(appLocale()) }
-        val counts = MealSlot.entries.associateWith { s -> store.meals.count { it.isFor(s) } }
+        val catOf = store.meals.associate { it.id to mealCategory(store, it) }
+        val counts = store.meals.groupingBy { catOf[it.id] }.eachCount()
+        val used = FoodCategory.entries.filter { counts.containsKey(it) }
+        val overview = !searching && cat == null && used.size > 1
+        val recent = if (overview) recentMeals(store, slot, 5) else emptyList()
+        val meals = store.meals.filter { matchesQuery(it.name, query) && (cat == null || catOf[it.id] == cat) }
+            .sortedBy { it.name.lowercase(appLocale()) }
         LazyColumn(
             Modifier.padding(padding).fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 8.dp, bottom = 96.dp)
@@ -675,44 +674,45 @@ fun FoodPickerScreen(
                 }
             }
             item { SearchField(query, { query = it }, Modifier.padding(top = 8.dp, end = 8.dp, bottom = 4.dp)) }
-            // Mahlzeit-Chips (wie der Kategorie-Chip bei Übungen): gewählte abwählen = Übersicht
-            if (!overview && !searching && store.meals.isNotEmpty()) item {
-                ChipRow(MealSlot.entries.map { s -> "${s.emoji} ${s.label} ${counts[s]}" to {
-                    groupName = if (group == s) null else s.name
-                    if (group == s) fromOverview = false
-                } }, group?.ordinal ?: -1)
+            // Kategorie-Chips nur in der Liste (in der Übersicht stehen dafür die Karten); abwählen = zurück zur Übersicht
+            if (!overview && used.size > 1) item {
+                ChipRow(listOf(tr("Alle", "All") + " ${store.meals.size}" to { catName = null }) +
+                    used.map { c -> "${c.emoji} ${c.label} ${counts[c]}" to { catName = if (cat == c) null else c.name } },
+                    if (cat == null) 0 else 1 + used.indexOf(cat))
             }
-            if (overview) {
-                val shown = MealSlot.entries.filter { (counts[it] ?: 0) > 0 }
-                items(shown, key = { "g" + it.name }) { s ->
-                    Box(Modifier.padding(end = 8.dp, top = 4.dp, bottom = 4.dp)) {
-                        OverviewCard(
-                            icon = { EmojiIcon(s.emoji) }, title = s.label,
-                            subtitle = plural(counts[s] ?: 0, tr("Vorlage", "template"), tr("Vorlagen", "templates")) +
-                                (if (s == slot) tr(" · diese Mahlzeit", " · this meal") else ""),
-                            tint = MaterialTheme.colorScheme.primary, accent = s == slot
-                        ) { groupName = s.name; fromOverview = true }
-                    }
-                }
-            } else items(meals, key = { it.id }) { m ->
+            val row: @Composable (Meal) -> Unit = { m ->
                 val t = mealTotals(store, m.items)
-                val other = if (searching) m.slot?.takeIf { it != slot }?.let { " · ${it.label}" } ?: "" else ""
                 // nur noch vorhandene Zutaten zählen; ohne Zutaten (alle Lebensmittel gelöscht) → bearbeiten statt 0 kcal eintragen
                 val count = m.items.count { store.food(it.food) != null }
                 if (count == 0) PickRow(
-                    m.name, tr("⚠ Keine Zutaten – antippen zum Bearbeiten", "⚠ No ingredients – tap to edit") + other,
+                    m.name, tr("⚠ Keine Zutaten – antippen zum Bearbeiten", "⚠ No ingredients – tap to edit"),
                     onClick = { onEditMeal(m.id) }, onEdit = { onEditMeal(m.id) }
                 ) else PickRow(
-                    m.name, plural(count, tr("Zutat", "ingredient"), tr("Zutaten", "ingredients")) + " · " + fmtNutrients(t.kcal, t.protein) + other,
+                    m.name, plural(count, tr("Zutat", "ingredient"), tr("Zutaten", "ingredients")) + " · " + fmtNutrients(t.kcal, t.protein),
                     onClick = { factorFor = m to 1.0 }, onEdit = { onEditMeal(m.id) }, rating = mealRating(store, m.items)
                 )
             }
-            if (if (overview) store.meals.isEmpty() else meals.isEmpty()) item {
-                val forSlot = group ?: slot
+            if (recent.isNotEmpty()) {
+                item { SectionTitle(tr("🕘 Zuletzt verwendet", "🕘 Recently used")) }
+                items(recent, key = { "r" + it.id }) { m -> row(m) }
+            }
+            if (overview) {
+                if (recent.isNotEmpty()) item { SectionTitle(tr("Kategorien", "Categories")) }
+                items(used, key = { "c" + it.name }) { c ->
+                    Box(Modifier.padding(end = 8.dp, top = 4.dp, bottom = 4.dp)) {
+                        OverviewCard(
+                            icon = { EmojiIcon(c.emoji) }, title = c.label,
+                            subtitle = plural(counts[c] ?: 0, tr("Vorlage", "template"), tr("Vorlagen", "templates")),
+                            tint = MaterialTheme.colorScheme.primary
+                        ) { catName = c.name; fromCategory = true }
+                    }
+                }
+            } else items(meals, key = { it.id }) { m -> row(m) }
+            if (store.meals.isEmpty() || (!overview && meals.isEmpty())) item {
                 Text(
-                    if (searching) tr("Keine Vorlage gefunden.", "No template found.")
-                    else tr("Noch keine Vorlagen für ${forSlot.label}. Tippe unten rechts auf ＋, um eine anzulegen – z. B. „Haferflocken mit Quark“. Dort kannst du auch einzelne Lebensmittel oder nur kcal eintragen.",
-                        "No templates for ${forSlot.label} yet. Tap ＋ at the bottom right to create one – e.g. “Oats with quark”. There you can also log single foods or just calories."),
+                    if (store.meals.isNotEmpty()) tr("Keine Vorlage gefunden.", "No template found.")
+                    else tr("Noch keine Vorlagen für ${slot.label}. Tippe unten rechts auf ＋, um eine anzulegen – z. B. „Haferflocken mit Quark“. Dort kannst du auch einzelne Lebensmittel oder nur kcal eintragen.",
+                        "No templates for ${slot.label} yet. Tap ＋ at the bottom right to create one – e.g. “Oats with quark”. There you can also log single foods or just calories."),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 16.dp, end = 8.dp)
                 )
@@ -810,6 +810,9 @@ fun MealEditorScreen(store: GymStore, mealId: Long, defaultSlot: MealSlot?, onBa
     val startItems = original?.items ?: start?.items ?: emptyList()
     var name by rememberSaveable { mutableStateOf(startName) }
     var slotName by rememberSaveable { mutableStateOf(startSlot) }
+    // Kategorie (wie bei Lebensmitteln); null = automatisch nach den Hauptzutaten
+    val startCategory = original?.category?.name
+    var categoryName by rememberSaveable { mutableStateOf(startCategory) }
     var items by rememberSaveable(stateSaver = MealItemsSaver) { mutableStateOf(startItems) }
     var picking by rememberSaveable { mutableStateOf(false) }
     // Mengen-Dialog: Lebensmittel-ID + Index (-1 = neue Zutat)
@@ -821,7 +824,7 @@ fun MealEditorScreen(store: GymStore, mealId: Long, defaultSlot: MealSlot?, onBa
     val validItems = items.filter { store.food(it.food) != null }
     val canSave = name.isNotBlank() && validItems.isNotEmpty()
     // Entwurf = noch nicht gespeichert → beim Verlassen immer nachfragen
-    val dirty = start != null || name.trim() != startName || slotName != startSlot || items != startItems
+    val dirty = start != null || name.trim() != startName || slotName != startSlot || categoryName != startCategory || items != startItems
     val leave = { if (dirty) confirmLeave = true else onBack() }
 
     // Zurück: erst die Seite „Zutat wählen“ schließen, sonst bei Änderungen nachfragen (Vorrang vor dem BackHandler in GymApp)
@@ -846,7 +849,7 @@ fun MealEditorScreen(store: GymStore, mealId: Long, defaultSlot: MealSlot?, onBa
                 Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = leave, modifier = Modifier.weight(1f)) { Text(tr("Abbrechen", "Cancel")) }
                     Button(enabled = canSave, onClick = {
-                        store.saveMeal(Meal(original?.id ?: 0L, name.trim(), validItems, MealSlot.parse(slotName)))
+                        store.saveMeal(Meal(original?.id ?: 0L, name.trim(), validItems, MealSlot.parse(slotName), FoodCategory.parse(categoryName)))
                         onBack()
                     }, modifier = Modifier.weight(1f)) { Text(tr("Speichern", "Save")) }
                 }
@@ -866,6 +869,19 @@ fun MealEditorScreen(store: GymStore, mealId: Long, defaultSlot: MealSlot?, onBa
             // Unter welcher Mahlzeit die Vorlage erscheint
             item {
                 ChipRow(MealSlot.entries.map { s -> "${s.emoji} ${s.label}" to { slotName = s.name } }, MealSlot.parse(slotName)?.ordinal ?: -1)
+            }
+            // Kategorie, unter der die Vorlage in der Auswahl steht (nochmal antippen = automatisch)
+            item {
+                val category = FoodCategory.parse(categoryName)
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    ChipRow(FoodCategory.entries.map { c -> "${c.emoji} ${c.label}" to { categoryName = if (category == c) null else c.name } },
+                        category?.ordinal ?: -1)
+                    if (category == null) {
+                        val auto = autoMealCategory(store, validItems).let { "${it.emoji} ${it.label}" }
+                        Text(tr("Kategorie automatisch nach den Zutaten: $auto", "Category from the ingredients: $auto"),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
             }
             item {
                 Text(fmtNutrients(total.kcal, total.protein), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
