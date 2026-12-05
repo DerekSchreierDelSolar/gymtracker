@@ -196,7 +196,13 @@ Offene Fragen vor Paket 2: 28 – Übungs-Pause nur im Workout oder auch im frei
     App-Icon; als PNG in `cacheDir/share/` speichern, über `FileProvider` (71) + `Intent.ACTION_SEND` teilen. Web: `<canvas>` → `toBlob` →
     `navigator.share({ files })`, sonst Download. Keine Bibliothek, kein Netz.
 
-#### 3D-Körperfigur (Entscheidung offen)
+#### 3D-Körperfigur (⏸ zurückgestellt 05.12.2026)
+**Test 05.12.2026:** Modell per Blender-Skript (Blender 5.2 ist installiert, läuft headless mit eigenem Python) aus Ellipsoiden +
+Voxel-Remesh, Muskeln als Wölbung der Oberfläche mit Region-ID je Punkt – technisch klappt das (alle Regionen aus `REGION_NAMES`,
+Heatmap-Färbung je Region), optisch aber nicht gut genug (Schaufensterpuppe bzw. Beulen). Ein von einem anderen KI-Modell
+geschriebenes Blender-Skript war noch schlechter (lose Ellipsoide). Fazit: per Skript kein schönes Modell; nur mit handmodelliertem
+oder per Text-zu-3D-Generator erzeugtem Modell sinnvoll. Vom Nutzer zurückgestellt.
+
 FitnessOnline nutzt `man.glb`/`woman.glb` (`assets/models/`; Muskeln als einzelne Meshes `id_XX L/R …`, 3 Detailstufen, Heatmap über
 Textur-Masken `assets/textures/man/Level_mask_*`) mit Google Filament – Modelle **nicht übernehmbar** (Urheberrecht, keine Lizenz),
 Filament/three.js wären große Dependencies. Unsere Figur: `BodyFigure`/`BODY_SHAPES` (BodyMap.kt), Web `bodymap.js`. Optionen:
