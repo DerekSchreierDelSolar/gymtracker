@@ -59,6 +59,7 @@ const ICONS = {
   send: '<path d="M3 11 21 3l-7 18-3-8z"/><path d="M11 13 21 3"/>',
   star: '<path d="M12 3.3L14.41 9.48L21.04 9.86L15.9 14.07L17.58 20.49L12 16.9L6.42 20.49L8.1 14.07L2.96 9.86L9.59 9.48z"/>',
   starFilled: '<path d="M12 3.3L14.41 9.48L21.04 9.86L15.9 14.07L17.58 20.49L12 16.9L6.42 20.49L8.1 14.07L2.96 9.86L9.59 9.48z" fill="currentColor"/>',
+  barcode: '<path d="M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4M7.5 8.5v7M10.5 8.5v7M13.5 8.5v7M16.5 8.5v7"/>',
 };
 export const icon = (name, size = 24) => h('span', {
   class: 'icon',
@@ -261,13 +262,19 @@ export function undoToast(msg, undo) {
 
 /** Kategorie als große Zeile (wie CategoryRow in Components.kt): Symbol, Name, Anzahl + davon ausgewählt, Pfeil */
 export function categoryRow(groupKey, label, iconHtml, color, total, added, onClick) {
+  return overviewRow(h('span', { html: iconHtml }), label,
+    plural(total, tr('Übung', 'exercise'), tr('Übungen', 'exercises')) + (added ? tr(` · ${added} ausgewählt`, ` · ${added} selected`) : ''),
+    color, added > 0, onClick);
+}
+/** Große Zeile einer Kategorie-Übersicht (wie OverviewCard): Symbol, Titel, Unterzeile (accent = hervorgehoben), Pfeil */
+export function overviewRow(iconEl, label, sub, color, accent, onClick) {
   return h('button', { class: 'card category-row', style: `--tint:${color}`, onclick: onClick },
-    h('span', { html: iconHtml }),
-    h('div', { class: 'grow' }, h('b', null, label),
-      h('small', { class: added ? 'accent' : 'muted' }, plural(total, tr('Übung', 'exercise'), tr('Übungen', 'exercises')) +
-        (added ? tr(` · ${added} ausgewählt`, ` · ${added} selected`) : ''))),
+    iconEl,
+    h('div', { class: 'grow' }, h('b', null, label), h('small', { class: accent ? 'accent' : 'muted' }, sub)),
     h('span', { class: 'muted' }, icon('chevron')));
 }
+/** Emoji als Symbol einer overviewRow (Mahlzeiten, Lebensmittel-Kategorien) */
+export const overviewEmoji = emoji => h('span', { class: 'overview-emoji' }, emoji);
 
 // ---------- Bedienhinweise nur bis zur ersten Nutzung (wie Hints.kt) ----------
 // Gemerkt im localStorage `gym_hints` (gerätegebunden, nicht im Export). Schlüssel wie in Hints.kt:

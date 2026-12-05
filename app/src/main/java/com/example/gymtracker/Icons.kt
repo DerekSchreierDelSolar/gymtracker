@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.dp
 
 // ---------- App-Icons (selbst gezeichnet, ohne Icon-Bibliothek) ----------
 
-enum class Ico { BACK, SEARCH, CLOSE, MORE, DELETE, EDIT, SETTINGS, PLAY, ADD, CALENDAR, DUMBBELL, LIST, CHECK, CHEVRON, FILTER, BODY, COPY, HOME, INFO, BOOK, CHAT, SEND, DRAG, UPLOAD, DOWNLOAD, SWAP, STAR, STAR_FILLED }
+enum class Ico { BACK, SEARCH, CLOSE, MORE, DELETE, EDIT, SETTINGS, PLAY, ADD, CALENDAR, DUMBBELL, LIST, CHECK, CHEVRON, FILTER, BODY, COPY, HOME, INFO, BOOK, CHAT, SEND, DRAG, UPLOAD, DOWNLOAD, SWAP, STAR, STAR_FILLED, BARCODE }
 
 /**
  * Einfache Linien-Icons im 24×24-Raster (wie Material Symbols „outlined“).
@@ -122,6 +122,10 @@ fun AppIcon(icon: Ico, modifier: Modifier = Modifier.size(24.dp), tint: Color = 
                 path.close()
                 if (icon == Ico.STAR_FILLED) drawPath(path, tint)
                 drawPath(path, tint, style = Stroke(sw, join = StrokeJoin.Round))
+            }
+            Ico.BARCODE -> { // Strichcode in Sucher-Ecken (Scanner)
+                l(3f, 8f, 3f, 4f, 7f, 4f); l(17f, 4f, 21f, 4f, 21f, 8f); l(21f, 16f, 21f, 20f, 17f, 20f); l(7f, 20f, 3f, 20f, 3f, 16f)
+                for (x in listOf(7.5f, 10.5f, 13.5f, 16.5f)) l(x, 8.5f, x, 15.5f)
             }
             Ico.BODY -> { // Person: Kopf + Schultern (oberer Halbkreis)
                 ring(12f, 7.5f, 3.5f)

@@ -357,24 +357,54 @@ fun FoodAmountDialog(food: Food, initialGrams: Double?, confirm: String, onConfi
     )
 }
 
-private val FACTORS = listOf(0.5, 1.0, 1.5, 2.0)
+/** Schnellwahl der Menge einer Vorlage als (Stücke, Teile) mit kurzer Beschriftung */
+private val QUICK_FRACTIONS = listOf(Triple(1, 4, "¼"), Triple(1, 2, "½"), Triple(1, 1, "1"), Triple(3, 2, "1½"), Triple(2, 1, "2"))
+/** Gewählte Menge ungekürzt: „2/16“ (so wie man den Kuchen geteilt hat), ganze Mahlzeiten „2 ד */
+private fun fractionText(n: Int, d: Int) = if (d == 1) "$n ×" else "$n/$d"
 
-/** Wie viel von der Vorlage? (Faktor, 1 = ganze Mahlzeit) */
+/** − Wert + in einer Zeile (Menge einer Vorlage) */
+@Composable
+private fun CountStepper(label: String, value: Int, min: Int, max: Int, onChange: (Int) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        FilledTonalIconButton(onClick = { onChange(value - 1) }, enabled = value > min) { Text("−", style = MaterialTheme.typography.titleLarge) }
+        Text("$value", style = MaterialTheme.typography.titleLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.width(44.dp))
+        FilledTonalIconButton(onClick = { onChange(value + 1) }, enabled = value < max) { Text("+", style = MaterialTheme.typography.titleLarge) }
+    }
+}
+
+/**
+ * Menge einer Vorlage als „Stücke von Teilen“: z. B. Kuchen in 16 Teile geteilt, davon 2 gegessen = 2/16.
+ * Teile 1–16, Stücke bis zum MAX_FACTOR-Fachen (1 Teil = ganze Mahlzeit → 1–10 ×).
+ */
+@Composable
+private fun FactorPicker(pieces: Int, parts: Int, onChange: (Int, Int) -> Unit) {
+    val maxPieces = (parts * NutritionLimits.MAX_FACTOR).toInt()
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        ChipRow(QUICK_FRACTIONS.map { (n, d, label) -> label to { onChange(n, d) } },
+            QUICK_FRACTIONS.indexOfFirst { (n, d, _) -> n * parts == pieces * d })
+        CountStepper(tr("Geteilt in", "Divided into"), parts, 1, MAX_PARTS) { p ->
+            onChange(pieces.coerceAtMost((p * NutritionLimits.MAX_FACTOR).toInt()), p)
+        }
+        CountStepper(tr("Davon gegessen", "Eaten"), pieces, 1, maxPieces) { onChange(it, parts) }
+    }
+}
+
+/** Wie viel von der Vorlage? (Faktor = Stücke / Teile, 1 = ganze Mahlzeit) */
 @Composable
 private fun MealFactorDialog(name: String, perOne: Nutrients, initial: Double, onConfirm: (Double) -> Unit, onDismiss: () -> Unit) {
-    var text by remember { mutableStateOf(fmtW(initial)) }
-    val f = parseAmount(text)?.takeIf { it > 0 && it <= NutritionLimits.MAX_FACTOR }
+    var fraction by remember { mutableStateOf(nearestFraction(initial)) }
+    val f = fraction.first.toDouble() / fraction.second
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(name) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ChipRow(FACTORS.map { "${fmtW(it)} ×" to { text = fmtW(it) } }, FACTORS.indexOf(f))
-                DecimalField(text, { text = it }, tr("Menge (1 = ganze Mahlzeit)", "Amount (1 = whole meal)"), error = f == null)
-                Text(f?.let { (perOne * it).let { n -> fmtNutrients(n.kcal, n.protein) } } ?: "–", style = MaterialTheme.typography.titleMedium)
+                FactorPicker(fraction.first, fraction.second) { n, d -> fraction = n to d }
+                Text(fractionText(fraction.first, fraction.second) + " · " + (perOne * f).let { n -> fmtNutrients(n.kcal, n.protein) }, style = MaterialTheme.typography.titleMedium)
             }
         },
-        confirmButton = { TextButton(enabled = f != null, onClick = { f?.let(onConfirm); onDismiss() }) { Text(tr("Hinzufügen", "Add")) } },
+        confirmButton = { TextButton(onClick = { onConfirm(f); onDismiss() }) { Text(tr("Hinzufügen", "Add")) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Abbrechen", "Cancel")) } }
     )
 }
@@ -389,13 +419,16 @@ private fun quickValues(kcal: String, protein: String): Nutrients? {
 /** Tagebuch-Eintrag ändern: Menge (bzw. kcal/Eiweiß beim Schnelleintrag), Mahlzeit, Löschen mit Undo */
 @Composable
 fun EntryEditDialog(store: GymStore, e: FoodEntry, onDismiss: () -> Unit) {
-    var amount by remember(e) { mutableStateOf(fmtW(e.grams ?: e.factor ?: 0.0)) }
+    var amount by remember(e) { mutableStateOf(fmtW(e.grams ?: 0.0)) }
+    // Vorlage: Stücke von Teilen; ältere Werte ohne passenden Bruch (z. B. 0,33) bleiben, bis man die Menge ändert
+    var fraction by remember(e) { mutableStateOf(nearestFraction(e.factor ?: 1.0)) }
+    var fractionTouched by remember(e) { mutableStateOf(false) }
     var kcal by remember(e) { mutableStateOf(fmtW(Math.round(e.kcal).toDouble())) }
     var protein by remember(e) { mutableStateOf(fmtW(Math.round(e.protein * 10) / 10.0)) }
     var slot by remember(e) { mutableStateOf(e.slot) }
     val updated: FoodEntry? = when {
         e.grams != null -> parseAmount(amount)?.takeIf { it > 0 && it <= NutritionLimits.MAX_GRAMS }?.let { e.withGrams(it) }
-        e.factor != null -> parseAmount(amount)?.takeIf { it > 0 && it <= NutritionLimits.MAX_FACTOR }?.let { e.withFactor(it) }
+        e.factor != null -> if (fractionTouched) e.withFactor(fraction.first.toDouble() / fraction.second) else e
         else -> quickValues(kcal, protein)?.let { e.copy(kcal = it.kcal, protein = it.protein) }
     }?.copy(slot = slot)
     AlertDialog(
@@ -406,16 +439,13 @@ fun EntryEditDialog(store: GymStore, e: FoodEntry, onDismiss: () -> Unit) {
                 ChipRow(MealSlot.entries.map { s -> "${s.emoji} ${s.label}" to { slot = s } }, slot.ordinal)
                 when {
                     e.grams != null -> DecimalField(amount, { amount = it }, tr("Menge (g)", "Amount (g)"), error = updated == null)
-                    e.factor != null -> {
-                        ChipRow(FACTORS.map { "${fmtW(it)} ×" to { amount = fmtW(it) } }, FACTORS.indexOf(parseAmount(amount)))
-                        DecimalField(amount, { amount = it }, tr("Menge (1 = ganze Mahlzeit)", "Amount (1 = whole meal)"), error = updated == null)
-                    }
+                    e.factor != null -> FactorPicker(fraction.first, fraction.second) { n, d -> fraction = n to d; fractionTouched = true }
                     else -> {
                         DecimalField(kcal, { kcal = it }, tr("Kalorien (kcal)", "Calories (kcal)"), error = updated == null)
                         DecimalField(protein, { protein = it }, tr("Eiweiß (g)", "Protein (g)"), error = updated == null)
                     }
                 }
-                if (!e.isQuick) Text(updated?.let { fmtNutrients(it.kcal, it.protein) } ?: "–", style = MaterialTheme.typography.titleMedium)
+                if (!e.isQuick) Text(updated?.let { (if (it.factor != null) (if (fractionTouched) fractionText(fraction.first, fraction.second) else fmtFactor(it.factor)) + " · " else "") + fmtNutrients(it.kcal, it.protein) } ?: "–", style = MaterialTheme.typography.titleMedium)
                 Text(fmtDateTime(e.time), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         },
@@ -535,10 +565,10 @@ private fun SearchField(query: String, onQuery: (String) -> Unit, modifier: Modi
     )
 }
 
-/** Runder ＋-Knopf unten rechts */
+/** Runder ＋-Knopf unten rechts (etwas größer als ein normaler FAB) */
 @Composable
 private fun RoundAddButton(onClick: () -> Unit) {
-    FloatingActionButton(onClick = onClick, shape = CircleShape) { AppIcon(Ico.ADD) }
+    FloatingActionButton(onClick = onClick, shape = CircleShape, modifier = Modifier.size(64.dp)) { AppIcon(Ico.ADD, Modifier.size(30.dp)) }
 }
 
 @Composable
@@ -546,10 +576,15 @@ private fun SectionTitle(text: String) {
     Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 12.dp, bottom = 2.dp))
 }
 
+/** Vorlage erscheint unter dieser Mahlzeit (ohne Mahlzeit = überall) */
+private fun Meal.isFor(s: MealSlot) = slot == null || slot == s
+
 /**
- * Vorlagen einer Mahlzeit eintragen (vom „+“ der Mahlzeit in der Karte): nur die Vorlagen dieser Mahlzeit
- * (ohne Mahlzeit = überall); mit Suche alle passenden Vorlagen. Runder ＋ = Auswahl: neue Vorlage für diese Mahlzeit,
- * einzelnes Lebensmittel (Zutaten-Seite mit Suche/Scanner → Menge → eintragen) oder Schnelleintrag (nur kcal + Eiweiß).
+ * Vorlagen eintragen (vom „+“ der Mahlzeit in der Karte), gegliedert wie beim Hinzufügen von Übungen:
+ * vorausgewählt die Vorlagen dieser Mahlzeit (Chip oben, abwählbar → Übersicht mit einer Karte je Mahlzeit; Zurück führt dann
+ * wieder dorthin). Mit Suche alle passenden Vorlagen. Eingetragen wird immer unter `slot`, auch eine Vorlage einer anderen Mahlzeit.
+ * Oben rechts „Lebensmittel“ = Zutaten-Seite (einzelnes Lebensmittel eintragen). Runder ＋ = Auswahl: neue Vorlage,
+ * einzelnes Lebensmittel oder Schnelleintrag (nur kcal + Eiweiß).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -561,6 +596,10 @@ fun FoodPickerScreen(
     onBack: () -> Unit
 ) {
     var query by rememberSaveable { mutableStateOf("") }
+    // gezeigte Mahlzeit (null = Übersicht); fromOverview = über eine Karte geöffnet → Zurück führt zur Übersicht
+    var groupName by rememberSaveable { mutableStateOf<String?>(slot.name) }
+    var fromOverview by rememberSaveable { mutableStateOf(false) }
+    val group = MealSlot.parse(groupName)
     var factorFor by remember { mutableStateOf<Pair<Meal, Double>?>(null) }
     var editEntry by remember { mutableStateOf<FoodEntry?>(null) }
     var addMenu by remember { mutableStateOf(false) }
@@ -593,6 +632,8 @@ fun FoodPickerScreen(
             onPick = { pickingFood = false; amountFor = it }, onBack = { pickingFood = false })
         return
     }
+    // über eine Karte geöffnete Mahlzeit: Zurück = Übersicht
+    BackHandler(enabled = fromOverview && group != null) { groupName = null; fromOverview = false; query = "" }
 
     Scaffold(
         topBar = {
@@ -603,18 +644,25 @@ fun FoodPickerScreen(
                         Text(dayLabel(day), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 },
-                navigationIcon = { IconAction(Ico.BACK, onClick = onBack) }
+                navigationIcon = { IconAction(Ico.BACK, onClick = onBack) },
+                // schnell zu den eigenen Lebensmitteln (ansehen, ändern, einzeln eintragen)
+                actions = { TextButton(onClick = { pickingFood = true }) { Text(tr("🥚 Lebensmittel", "🥚 Foods")) } }
             )
         },
         floatingActionButton = { RoundAddButton { addMenu = true } }
     ) { padding ->
-        // ohne Suche: Vorlagen dieser Mahlzeit; mit Suche: alle passenden (andere Mahlzeit steht dann dahinter)
-        val meals = store.meals
-            .filter { if (query.isBlank()) it.slot == null || it.slot == slot else matchesQuery(it.name, query) }
-            .sortedBy { it.name.lowercase(appLocale()) }
+        val searching = query.isNotBlank()
+        val overview = !searching && group == null
+        // mit Suche: alle passenden (andere Mahlzeit steht dann dahinter); sonst die der gewählten Mahlzeit
+        val meals = when {
+            searching -> store.meals.filter { matchesQuery(it.name, query) }
+            group != null -> store.meals.filter { it.isFor(group) }
+            else -> emptyList()
+        }.sortedBy { it.name.lowercase(appLocale()) }
+        val counts = MealSlot.entries.associateWith { s -> store.meals.count { it.isFor(s) } }
         LazyColumn(
             Modifier.padding(padding).fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 8.dp, bottom = 88.dp)
+            contentPadding = PaddingValues(start = 16.dp, end = 8.dp, bottom = 96.dp)
         ) {
             // Schon eingetragen (antippen = ändern)
             if (added.isNotEmpty()) item {
@@ -627,9 +675,28 @@ fun FoodPickerScreen(
                 }
             }
             item { SearchField(query, { query = it }, Modifier.padding(top = 8.dp, end = 8.dp, bottom = 4.dp)) }
-            items(meals, key = { it.id }) { m ->
+            // Mahlzeit-Chips (wie der Kategorie-Chip bei Übungen): gewählte abwählen = Übersicht
+            if (!overview && !searching && store.meals.isNotEmpty()) item {
+                ChipRow(MealSlot.entries.map { s -> "${s.emoji} ${s.label} ${counts[s]}" to {
+                    groupName = if (group == s) null else s.name
+                    if (group == s) fromOverview = false
+                } }, group?.ordinal ?: -1)
+            }
+            if (overview) {
+                val shown = MealSlot.entries.filter { (counts[it] ?: 0) > 0 }
+                items(shown, key = { "g" + it.name }) { s ->
+                    Box(Modifier.padding(end = 8.dp, top = 4.dp, bottom = 4.dp)) {
+                        OverviewCard(
+                            icon = { EmojiIcon(s.emoji) }, title = s.label,
+                            subtitle = plural(counts[s] ?: 0, tr("Vorlage", "template"), tr("Vorlagen", "templates")) +
+                                (if (s == slot) tr(" · diese Mahlzeit", " · this meal") else ""),
+                            tint = MaterialTheme.colorScheme.primary, accent = s == slot
+                        ) { groupName = s.name; fromOverview = true }
+                    }
+                }
+            } else items(meals, key = { it.id }) { m ->
                 val t = mealTotals(store, m.items)
-                val other = m.slot?.takeIf { it != slot }?.let { " · ${it.label}" } ?: ""
+                val other = if (searching) m.slot?.takeIf { it != slot }?.let { " · ${it.label}" } ?: "" else ""
                 // nur noch vorhandene Zutaten zählen; ohne Zutaten (alle Lebensmittel gelöscht) → bearbeiten statt 0 kcal eintragen
                 val count = m.items.count { store.food(it.food) != null }
                 if (count == 0) PickRow(
@@ -640,11 +707,12 @@ fun FoodPickerScreen(
                     onClick = { factorFor = m to 1.0 }, onEdit = { onEditMeal(m.id) }, rating = mealRating(store, m.items)
                 )
             }
-            if (meals.isEmpty()) item {
+            if (if (overview) store.meals.isEmpty() else meals.isEmpty()) item {
+                val forSlot = group ?: slot
                 Text(
-                    if (query.isNotBlank()) tr("Keine Vorlage gefunden.", "No template found.")
-                    else tr("Noch keine Vorlagen für ${slot.label}. Tippe unten rechts auf ＋, um eine anzulegen – z. B. „Haferflocken mit Quark“. Dort kannst du auch einzelne Lebensmittel oder nur kcal eintragen.",
-                        "No templates for ${slot.label} yet. Tap ＋ at the bottom right to create one – e.g. “Oats with quark”. There you can also log single foods or just calories."),
+                    if (searching) tr("Keine Vorlage gefunden.", "No template found.")
+                    else tr("Noch keine Vorlagen für ${forSlot.label}. Tippe unten rechts auf ＋, um eine anzulegen – z. B. „Haferflocken mit Quark“. Dort kannst du auch einzelne Lebensmittel oder nur kcal eintragen.",
+                        "No templates for ${forSlot.label} yet. Tap ＋ at the bottom right to create one – e.g. “Oats with quark”. There you can also log single foods or just calories."),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 16.dp, end = 8.dp)
                 )
@@ -856,7 +924,8 @@ fun MealEditorScreen(store: GymStore, mealId: Long, defaultSlot: MealSlot?, onBa
 
 /**
  * Seite „Zutat wählen“: alle bisher angelegten Lebensmittel (Suche, ✎ = Nährwerte ändern), runder ＋ = neues Lebensmittel.
- * Mit Suchbegriff zusätzlich „In Open Food Facts suchen“ (erst auf Knopfdruck), oben „📷 Scannen“ (BarcodeScan.kt) und „🔢 EAN eingeben“.
+ * Ohne Suche: „Zuletzt verwendet“ + eine Karte je Kategorie (antippen = Liste mit Kategorie-Chip, Zurück = Übersicht).
+ * Mit Suchbegriff zusätzlich „In Open Food Facts suchen“ (erst auf Knopfdruck); kleiner Kreis über dem ＋ = Barcode scannen (BarcodeScan.kt).
  * Treffer → FoodDialog vorausgefüllt → speichern → onPick (im Editor folgt die Menge).
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -866,7 +935,6 @@ private fun IngredientPage(store: GymStore, title: String = tr("Zutat wählen", 
     var newFood by remember { mutableStateOf(false) }
     var foodEdit by remember { mutableStateOf<Food?>(null) }
     var prefill by remember { mutableStateOf<OffProduct?>(null) }
-    var eanDialog by remember { mutableStateOf(false) }
     // Barcode nicht in Open Food Facts (Wert = EAN) bzw. Fehlermeldung (keine Verbindung, Scanner fehlt)
     var notFound by remember { mutableStateOf<String?>(null) }
     var barcodeError by remember { mutableStateOf<String?>(null) }
@@ -880,13 +948,19 @@ private fun IngredientPage(store: GymStore, title: String = tr("Zutat wählen", 
     val focus = androidx.compose.ui.platform.LocalFocusManager.current
     // Kategorie-Filter (null = alle); Chips nur für Kategorien, in denen es Lebensmittel gibt
     var catName by rememberSaveable { mutableStateOf<String?>(null) }
+    // per Kategorie-Karte geöffnet → Zurück führt zur Übersicht und leert Filter + Suche (wie beim Hinzufügen von Übungen)
+    var fromCategory by rememberSaveable { mutableStateOf(false) }
     val cat = FoodCategory.parse(catName)
     val foods = store.foods.filter { matchesQuery(it.name, query) && (cat == null || it.cat == cat) }.sortedBy { it.name.lowercase(appLocale()) }
     val counts = store.foods.groupingBy { it.cat }.eachCount()
-    // ohne Suche/Filter: zuletzt benutzte Lebensmittel (Tagebuch + Vorlagen) oben, darunter nach Kategorien gegliedert
-    val grouped = query.isBlank() && cat == null
-    val recent = if (grouped && store.foods.size > 6) recentFoods(store, 5) else emptyList()
+    // ohne Suche/Filter: zuletzt benutzte Lebensmittel (Tagebuch + Vorlagen) oben, darunter eine Karte je Kategorie
+    val overview = query.isBlank() && cat == null && counts.size > 1
+    val recent = if (query.isBlank() && cat == null && store.foods.size > 6) recentFoods(store, 5) else emptyList()
     val showOff = offQuery != null && offQuery == query.trim()
+    BackHandler(enabled = fromCategory) {
+        fromCategory = false
+        if (cat != null) { catName = null; query = "" } else onBack() // Chip schon abgewählt → Seite schließen
+    }
 
     var detailLoading by remember { mutableStateOf(false) }
     // laufende Abfrage für einen Treffer/Barcode – „Abbrechen“ im Lade-Dialog beendet sie, danach öffnet sich nichts mehr
@@ -917,7 +991,7 @@ private fun IngredientPage(store: GymStore, title: String = tr("Zutat wählen", 
     }
 
     /**
-     * Barcode (gescannt oder eingetippt) nachschlagen: erst eigene Lebensmittel (geht offline), dann Open Food Facts;
+     * Barcode (gescannt) nachschlagen: erst eigene Lebensmittel (geht offline), dann Open Food Facts;
      * unbekannt → anbieten, es mit diesem Barcode selbst anzulegen (dann findet der nächste Scan es sofort).
      */
     fun lookupCode(code: String) {
@@ -964,44 +1038,52 @@ private fun IngredientPage(store: GymStore, title: String = tr("Zutat wählen", 
                 navigationIcon = { IconAction(Ico.BACK, onClick = onBack) }
             )
         },
-        floatingActionButton = { RoundAddButton { newFood = true } }
-    ) { padding ->
-        LazyColumn(
-            Modifier.padding(padding).fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 8.dp, bottom = 88.dp)
-        ) {
-            item { SearchField(query, { query = it }, Modifier.padding(end = 8.dp, bottom = 4.dp)) }
-            item {
-                Row {
-                    TextButton(onClick = {
+        // kleiner Kreis = Barcode scannen (BarcodeScan.kt), darunter der große ＋ = neues Lebensmittel
+        floatingActionButton = {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                SmallFloatingActionButton(
+                    onClick = {
                         focus.clearFocus()
                         BarcodeScan.start(context, onResult = { lookupCode(it) }, onError = { barcodeError = it })
-                    }) { Text(tr("📷 Barcode scannen", "📷 Scan barcode")) }
-                    TextButton(onClick = { eanDialog = true }) { Text(tr("🔢 EAN eingeben", "🔢 Enter EAN")) }
-                }
+                    },
+                    shape = CircleShape, containerColor = MaterialTheme.colorScheme.secondaryContainer
+                ) { AppIcon(Ico.BARCODE, Modifier.size(22.dp)) }
+                RoundAddButton { newFood = true }
             }
-            if (counts.size > 1) item {
+        }
+    ) { padding ->
+        val row: @Composable (Food) -> Unit = { f ->
+            PickRow(f.name, tr("pro 100 g: ", "per 100 g: ") + fmtNutrients(f.kcal, f.protein), onClick = { onPick(f) }, onEdit = { foodEdit = f }, rating = f.rating())
+        }
+        LazyColumn(
+            Modifier.padding(padding).fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 8.dp, bottom = 150.dp)
+        ) {
+            item { SearchField(query, { query = it }, Modifier.padding(end = 8.dp, bottom = 4.dp)) }
+            // Kategorie-Chips nur in der Liste (in der Übersicht stehen dafür die Karten); abwählen = zurück zur Übersicht
+            if (!overview && counts.size > 1) item {
+                val used = FoodCategory.entries.filter { counts.containsKey(it) }
                 ChipRow(listOf(tr("Alle", "All") + " ${store.foods.size}" to { catName = null }) +
-                    FoodCategory.entries.filter { counts.containsKey(it) }.map { c -> "${c.emoji} ${c.label} ${counts[c]}" to { catName = if (cat == c) null else c.name } },
-                    if (cat == null) 0 else 1 + FoodCategory.entries.filter { counts.containsKey(it) }.indexOf(cat))
+                    used.map { c -> "${c.emoji} ${c.label} ${counts[c]}" to { catName = if (cat == c) null else c.name } },
+                    if (cat == null) 0 else 1 + used.indexOf(cat))
             }
             if (recent.isNotEmpty()) {
                 item { SectionTitle(tr("🕘 Zuletzt verwendet", "🕘 Recently used")) }
-                items(recent, key = { "r" + it.id }) { f ->
-                    PickRow(f.name, tr("pro 100 g: ", "per 100 g: ") + fmtNutrients(f.kcal, f.protein), onClick = { onPick(f) }, onEdit = { foodEdit = f }, rating = f.rating())
-                }
+                items(recent, key = { "r" + it.id }) { f -> row(f) }
             }
-            if (grouped && counts.size > 1) {
-                foods.groupBy { it.cat }.toSortedMap().forEach { (c, list) ->
-                    item(key = "h" + c.name) { SectionTitle("${c.emoji} ${c.label}") }
-                    items(list, key = { it.id }) { f ->
-                        PickRow(f.name, tr("pro 100 g: ", "per 100 g: ") + fmtNutrients(f.kcal, f.protein), onClick = { onPick(f) }, onEdit = { foodEdit = f }, rating = f.rating())
+            if (overview) {
+                if (recent.isNotEmpty()) item { SectionTitle(tr("Kategorien", "Categories")) }
+                items(FoodCategory.entries.filter { counts.containsKey(it) }, key = { "c" + it.name }) { c ->
+                    Box(Modifier.padding(end = 8.dp, top = 4.dp, bottom = 4.dp)) {
+                        OverviewCard(
+                            icon = { EmojiIcon(c.emoji) }, title = c.label,
+                            // eigene Texte für 1 (sonst wäre „Lebensmittel“ Einzahl und Mehrzahl derselbe Schlüssel)
+                            subtitle = (counts[c] ?: 0).let { n -> if (n == 1) tr("1 Lebensmittel", "1 food") else tr("$n Lebensmittel", "$n foods") },
+                            tint = MaterialTheme.colorScheme.primary
+                        ) { catName = c.name; fromCategory = true }
                     }
                 }
-            } else items(foods, key = { it.id }) { f ->
-                PickRow(f.name, tr("pro 100 g: ", "per 100 g: ") + fmtNutrients(f.kcal, f.protein),
-                    onClick = { onPick(f) }, onEdit = { foodEdit = f }, rating = f.rating())
-            }
+            } else items(foods, key = { it.id }) { f -> row(f) }
             if (foods.isEmpty() && query.isBlank()) item {
                 Text(
                     tr("Noch keine Zutaten. Tippe unten rechts auf ＋ und leg ein Lebensmittel mit den Nährwerten pro 100 g von der Packung an.",
@@ -1060,7 +1142,6 @@ private fun IngredientPage(store: GymStore, title: String = tr("Zutat wählen", 
     if (newFood) FoodDialog(store, null, initialName = query.trim(), initialCategory = cat, onSaved = { onPick(it) }, onDismiss = { newFood = false })
     prefill?.let { p -> FoodDialog(store, null, prefill = p, onSaved = { onPick(it) }, onDismiss = { prefill = null }) }
     foodEdit?.let { f -> FoodDialog(store, f, onSaved = {}, onDismiss = { foodEdit = null }) }
-    if (eanDialog) BarcodeDialog(onCode = { eanDialog = false; lookupCode(it) }, onDismiss = { eanDialog = false })
     notFound?.let { code ->
         AlertDialog(
             onDismissRequest = { notFound = null },
@@ -1096,22 +1177,3 @@ private fun IngredientPage(store: GymStore, title: String = tr("Zutat wählen", 
     )
 }
 
-/** EAN eintippen (8–14 Ziffern, steht unter dem Strichcode); nachschlagen übernimmt die Zutaten-Seite (lookupCode) */
-@Composable
-private fun BarcodeDialog(onCode: (String) -> Unit, onDismiss: () -> Unit) {
-    var code by remember { mutableStateOf("") }
-    val valid = code.length in 8..14
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(tr("Barcode eingeben", "Enter barcode")) },
-        text = {
-            OutlinedTextField(
-                code, { code = it.filter(Char::isDigit).take(14) }, singleLine = true,
-                label = { Text(tr("EAN (Zahl unter dem Strichcode)", "EAN (number below the barcode)")) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth()
-            )
-        },
-        confirmButton = { TextButton(enabled = valid, onClick = { onCode(code) }) { Text(tr("Suchen", "Search")) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Abbrechen", "Cancel")) } }
-    )
-}

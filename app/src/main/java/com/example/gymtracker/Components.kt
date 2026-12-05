@@ -326,25 +326,42 @@ fun SegmentChip(label: String, selected: Boolean, onClick: () -> Unit, modifier:
  */
 @Composable
 fun CategoryRow(group: MuscleGroup, total: Int, added: Int, onClick: () -> Unit) {
+    OverviewCard(
+        icon = { MuscleIcon(group, Modifier.size(44.dp)) },
+        title = group.label,
+        subtitle = plural(total, tr("Übung", "exercise"), tr("Übungen", "exercises")) +
+            (if (added > 0) tr(" · $added ausgewählt", " · $added selected") else ""),
+        tint = group.color, accent = added > 0, onClick = onClick
+    )
+}
+
+/** Emoji statt Symbol in einer OverviewCard (Mahlzeiten, Lebensmittel-Kategorien) */
+@Composable
+fun EmojiIcon(emoji: String) {
+    Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) { Text(emoji, style = MaterialTheme.typography.headlineSmall) }
+}
+
+/** Große Zeile einer Kategorie-Übersicht: Symbol, Titel, Unterzeile (accent = hervorgehoben), Pfeil; leicht eingefärbt mit tint */
+@Composable
+fun OverviewCard(icon: @Composable () -> Unit, title: String, subtitle: String, tint: androidx.compose.ui.graphics.Color, accent: Boolean = false, onClick: () -> Unit) {
     Card(
         Modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.medium)
             .clickable(onClick = onClick),
         colors = CardDefaults.cardColors(
-            containerColor = group.color.copy(alpha = 0.14f).compositeOver(MaterialTheme.colorScheme.surfaceContainerHighest)
+            containerColor = tint.copy(alpha = 0.14f).compositeOver(MaterialTheme.colorScheme.surfaceContainerHighest)
         )
     ) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            MuscleIcon(group, Modifier.size(44.dp))
+            icon()
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(group.label, style = MaterialTheme.typography.titleMedium)
+                Text(title, style = MaterialTheme.typography.titleMedium)
                 Text(
-                    plural(total, tr("Übung", "exercise"), tr("Übungen", "exercises")) +
-                        (if (added > 0) tr(" · $added ausgewählt", " · $added selected") else ""),
+                    subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (added > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                    color = if (accent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             AppIcon(Ico.CHEVRON, tint = MaterialTheme.colorScheme.onSurfaceVariant)

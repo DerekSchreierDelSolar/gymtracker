@@ -849,7 +849,16 @@ button.card:active, .card[onclick]:active { filter: brightness(.97); }
 .bottom-actions.safe { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
 .scroll-chips { scrollbar-width: none; }
 .scroll-chips::-webkit-scrollbar { display: none; }
-.fab.round { width: 56px; height: 56px; padding: 0; border-radius: 50%; justify-content: center; }
+.fab.round { width: 64px; height: 64px; padding: 0; border-radius: 50%; justify-content: center; }
+/* kleiner Kreis über dem ＋ (Barcode) – gleiche Grundposition wie .fab, nach oben versetzt */
+.fab.mini { width: 44px; height: 44px; padding: 0; border-radius: 50%; justify-content: center; right: 26px; transform: translateY(-80px);
+  background: var(--container-high); color: var(--text); }
+.overview-emoji { width: 44px; font-size: 30px; text-align: center; line-height: 44px; }
+.fraction-picker { display: flex; flex-direction: column; gap: 4px; }
+.fraction-picker .stepper { justify-content: space-between; }
+.fraction-picker .step { background: var(--container-high); width: 44px; height: 44px; }
+.fraction-picker .step:disabled { opacity: .4; }
+.fraction-picker .step-value { width: 48px; font-size: 20px; }
 .error-text { color: var(--error); margin: 0; }
 .loading-veil { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .45); }
 .loading-veil .veil-box { display: flex; flex-direction: column; align-items: center; gap: 8px; background: var(--card); padding: 16px 22px 8px; border-radius: 16px; box-shadow: var(--shadow); }

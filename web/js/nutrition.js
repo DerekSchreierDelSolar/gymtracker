@@ -6,7 +6,7 @@
 import { nowMs } from './core.js';
 import { store, MEAL_SLOTS, NUTRITION_LIMITS as L, FOOD_CATEGORIES } from './store.js';
 import { tr, fmtW, fmtKcal, fmtDate, fmtDateTime, plural, parseNum, dayKey, appLocale } from './core.js';
-import { h, icon, iconBtn, chip, dialog, textField, muted, undoToast, toast } from './ui.js';
+import { h, icon, iconBtn, chip, dialog, textField, muted, undoToast, toast, overviewRow, overviewEmoji } from './ui.js';
 import { nav, go, update, rerender, openDialog, closeDialog, goBack } from './nav.js';
 import { screen } from './layout.js';
 import { bmrKcalPerDay } from './stats.js';
@@ -65,7 +65,58 @@ export function fmtNutrients(kcal, protein) {
   const k = fmtKcal(kcal), p = fmtProtein(protein);
   return tr(`${k} kcal · ${p} g Eiweiß`, `${k} kcal · ${p} g protein`);
 }
-const entryAmount = e => (e.grams != null ? `${fmtW(e.grams)} g` : e.factor != null ? `${fmtW(e.factor)} ×` : '');
+const entryAmount = e => (e.grams != null ? `${fmtW(e.grams)} g` : e.factor != null ? fmtFactor(e.factor) : '');
+
+// ---------- Menge einer Vorlage als Bruch (wie factorFraction/fmtFactor in Nutrition.kt) ----------
+const MAX_PARTS = 16; // Vorlagen teilen: höchstens in so viele Stücke (z. B. ein Kuchen in 16)
+/** [Stücke, Teile] mit Nenner 1–16; null, wenn keiner genau passt (ältere Einträge wie 0,33) */
+function factorFraction(f) {
+  for (let d = 1; d <= MAX_PARTS; d++) {
+    const n = Math.round(f * d);
+    if (n > 0 && Math.abs(f * d - n) < 1e-6) return [n, d];
+  }
+  return null;
+}
+/** Nächster Bruch mit Nenner 1–16 */
+function nearestFraction(f) {
+  const exact = factorFraction(f);
+  if (exact) return exact;
+  let best = null;
+  for (let d = 1; d <= MAX_PARTS; d++) {
+    const n = Math.max(1, Math.round(f * d));
+    if (!best || Math.abs(n / d - f) < Math.abs(best[0] / best[1] - f)) best = [n, d];
+  }
+  return best;
+}
+/** „2 ד (ganze Mahlzeiten), „3/16“, „1 1/2“; ohne passenden Bruch „0,3 ד */
+function fmtFactor(f) {
+  const fr = factorFraction(f);
+  if (!fr) return `${fmtW(f)} ×`;
+  const [n, d] = fr;
+  if (d === 1) return `${n} ×`;
+  const whole = Math.floor(n / d);
+  return whole > 0 ? `${whole} ${n % d}/${d}` : `${n}/${d}`;
+}
+/** Gewählte Menge ungekürzt: „2/16“ (so wie man den Kuchen geteilt hat), ganze Mahlzeiten „2 ד */
+const fractionText = (n, d) => (d === 1 ? `${n} ×` : `${n}/${d}`);
+const QUICK_FRACTIONS = [[1, 4, '¼'], [1, 2, '½'], [1, 1, '1'], [3, 2, '1½'], [2, 1, '2']];
+
+/**
+ * Menge einer Vorlage als „Stücke von Teilen“ (wie FactorPicker): z. B. Kuchen in 16 Teile geteilt, davon 2 gegessen = 2/16.
+ * st = { n: Stücke, d: Teile }; Teile 1–16, Stücke bis zum L.factor-Fachen.
+ */
+function fractionPicker(st, onChange) {
+  const stepper = (label, value, min, max, set) => h('div', { class: 'stepper' },
+    h('span', { class: 'grow' }, label),
+    h('button', { class: 'step', disabled: value <= min, onclick: () => set(value - 1) }, '−'),
+    h('span', { class: 'step-value' }, String(value)),
+    h('button', { class: 'step', disabled: value >= max, onclick: () => set(value + 1) }, '+'));
+  return h('div', { class: 'fraction-picker' },
+    h('div', { class: 'chips scroll-chips' }, QUICK_FRACTIONS.map(([n, d, label]) =>
+      chip(label, n * st.d === st.n * d, () => { st.n = n; st.d = d; onChange(); }))),
+    stepper(tr('Geteilt in', 'Divided into'), st.d, 1, MAX_PARTS, v => { st.d = v; st.n = Math.min(st.n, v * L.factor); onChange(); }),
+    stepper(tr('Davon gegessen', 'Eaten'), st.n, 1, st.d * L.factor, v => { st.n = v; onChange(); }));
+}
 const shortNutrients = (kcal, protein) => `${fmtKcal(kcal)} kcal · ${fmtProtein(protein)} g`;
 
 /** „Heute“, „Gestern“ oder Datum */
@@ -232,7 +283,6 @@ function goalDialog() {
   });
 }
 
-const FACTORS = [0.5, 1, 1.5, 2];
 
 /** Menge eines Lebensmittels in g mit Live-Nährwerten (wie FoodAmountDialog) */
 function amountDialog(food, grams, confirm, onConfirm) {
@@ -256,21 +306,19 @@ function amountDialog(food, grams, confirm, onConfirm) {
   });
 }
 
-/** Wie viel von der Vorlage? (wie MealFactorDialog) */
+/** Wie viel von der Vorlage? Stücke von Teilen, 1/1 = ganze Mahlzeit (wie MealFactorDialog) */
 function factorDialog(meal, initial, onConfirm) {
-  const st = { text: fmtW(initial) };
+  const [n, d] = nearestFraction(initial);
+  const st = { n, d };
   const per = mealTotals(meal.items);
   openDialog(() => {
-    const f = num(st.text);
-    const ok = inRange(f, 0, L.factor, true);
+    const f = st.n / st.d;
     return dialog(meal.name, [
-      h('div', { class: 'chips scroll-chips' }, FACTORS.map(x => chip(`${fmtW(x)} ×`, f === x, () => { st.text = fmtW(x); rerender(); }))),
-      textField({ id: 'meal-factor', label: tr('Menge (1 = ganze Mahlzeit)', 'Amount (1 = whole meal)'), value: st.text, inputmode: 'decimal',
-        error: ok ? null : ' ', oninput: v => { st.text = v; rerender(); } }),
-      h('h3', null, ok ? fmtNutrients(per.kcal * f, per.protein * f) : '–'),
+      fractionPicker(st, rerender),
+      h('h3', null, fractionText(st.n, st.d) + ' · ' + fmtNutrients(per.kcal * f, per.protein * f)),
     ], [
       { label: tr('Abbrechen', 'Cancel'), onClick: closeDialog },
-      { label: tr('Hinzufügen', 'Add'), disabled: !ok, onClick: () => { closeDialog(); onConfirm(f); } },
+      { label: tr('Hinzufügen', 'Add'), onClick: () => { closeDialog(); onConfirm(f); } },
     ], closeDialog);
   });
 }
@@ -283,23 +331,25 @@ function quickValues(kcal, protein) {
 
 /** Tagebuch-Eintrag ändern: Menge bzw. kcal/Eiweiß, Mahlzeit, Löschen mit Undo (wie EntryEditDialog) */
 function entryDialog(e) {
-  const st = { amount: fmtW(e.grams ?? e.factor ?? 0), kcal: fmtW(Math.round(e.kcal)), protein: fmtW(Math.round(e.protein * 10) / 10), slot: e.slot };
+  const st = { amount: fmtW(e.grams ?? 0), kcal: fmtW(Math.round(e.kcal)), protein: fmtW(Math.round(e.protein * 10) / 10), slot: e.slot };
+  // Vorlage: Stücke von Teilen; ältere Werte ohne passenden Bruch (z. B. 0,33) bleiben, bis man die Menge ändert
+  const [n0, d0] = nearestFraction(e.factor ?? 1);
+  const frac = { n: n0, d: d0, touched: false };
   openDialog(() => {
     const a = num(st.amount);
     let upd = null;
     if (e.grams != null) upd = inRange(a, 0, L.grams, true) ? withGrams(e, a) : null;
-    else if (e.factor != null) upd = inRange(a, 0, L.factor, true) ? withFactor(e, a) : null;
+    else if (e.factor != null) upd = frac.touched ? withFactor(e, frac.n / frac.d) : { ...e };
     else { const v = quickValues(st.kcal, st.protein); upd = v ? { ...e, ...v } : null; }
     if (upd) upd = { ...upd, slot: st.slot };
     const field = (id, label, key) => textField({ id, label, value: st[key], inputmode: 'decimal', error: upd ? null : ' ', oninput: x => { st[key] = x; rerender(); } });
     return dialog(e.name, [
       h('div', { class: 'chips scroll-chips' }, MEAL_SLOTS.map(s => chip(slotFull(s), st.slot === s, () => { st.slot = s; rerender(); }))),
       e.grams != null ? field('entry-amount', tr('Menge (g)', 'Amount (g)'), 'amount')
-        : e.factor != null ? [
-          h('div', { class: 'chips scroll-chips' }, FACTORS.map(x => chip(`${fmtW(x)} ×`, a === x, () => { st.amount = fmtW(x); rerender(); }))),
-          field('entry-amount', tr('Menge (1 = ganze Mahlzeit)', 'Amount (1 = whole meal)'), 'amount')]
+        : e.factor != null ? fractionPicker(frac, () => { frac.touched = true; rerender(); })
           : [field('entry-kcal', tr('Kalorien (kcal)', 'Calories (kcal)'), 'kcal'), field('entry-protein', tr('Eiweiß (g)', 'Protein (g)'), 'protein')],
-      e.grams != null || e.factor != null ? h('h3', null, upd ? fmtNutrients(upd.kcal, upd.protein) : '–') : null,
+      e.grams != null || e.factor != null ? h('h3', null, upd
+        ? (e.factor != null ? (frac.touched ? fractionText(frac.n, frac.d) : fmtFactor(e.factor)) + ' · ' : '') + fmtNutrients(upd.kcal, upd.protein) : '–') : null,
       muted(fmtDateTime(e.time), 'small'),
     ], [
       { label: tr('Löschen', 'Delete'), danger: true, onClick: () => {
@@ -366,7 +416,7 @@ function foodDialog(food, onSaved = () => {}, initialName = '', prefill = null, 
 // ---------- Bildschirm „Hinzufügen“ einer Mahlzeit (wie FoodPickerScreen) ----------
 // Nur die Vorlagen dieser Mahlzeit (ohne Mahlzeit = überall); mit Suche alle passenden. Runder ＋ = neue Vorlage für diese Mahlzeit.
 
-const picker = { query: '' };
+const picker = { query: '', slotFor: null, group: null, fromOverview: false };
 
 function pickRow(title, subtitle, onClick, onEdit = null, rating = null) {
   return h('div', { class: 'pick-row' },
@@ -421,14 +471,22 @@ function ratingLine(r, st) {
 }
 
 /** Runder ＋-Knopf unten rechts */
-const roundAdd = (onClick, label) => h('button', { class: 'fab round', onclick: onClick, 'aria-label': label }, icon('add'));
+const roundAdd = (onClick, label) => h('button', { class: 'fab round', onclick: onClick, 'aria-label': label }, icon('add', 30));
 
 export function foodPickerScreen() {
   const day = nav.nutritionDay ?? dayKey(nowMs());
   const slot = MEAL_SLOTS.includes(nav.foodSlot) ? nav.foodSlot : 'SNACK';
   const added = dayEntries(day).filter(e => e.slot === slot);
   const q = picker.query;
-  const meals = store.meals.filter(m => (q.trim() ? matches(m.name, q) : !m.slot || m.slot === slot)).sort(byName);
+  // gezeigte Mahlzeit: beim Öffnen die aktuelle; null = Übersicht (eine Karte je Mahlzeit, wie die Kategorien beim Hinzufügen von Übungen)
+  if (picker.slotFor !== slot) Object.assign(picker, { slotFor: slot, group: slot, fromOverview: false });
+  const group = MEAL_SLOTS.includes(picker.group) ? picker.group : null;
+  const searching = !!q.trim();
+  const overview = !searching && !group;
+  const isFor = (m, s) => !m.slot || m.slot === s;
+  // mit Suche alle passenden (andere Mahlzeit steht dann dahinter), sonst die der gewählten Mahlzeit
+  const meals = (searching ? store.meals.filter(m => matches(m.name, q)) : group ? store.meals.filter(m => isFor(m, group)) : []).sort(byName);
+  const counts = Object.fromEntries(MEAL_SLOTS.map(s => [s, store.meals.filter(m => isFor(m, s)).length]));
 
   const logMeal = (m, factor) => {
     const t = mealTotals(m.items);
@@ -442,9 +500,18 @@ export function foodPickerScreen() {
         h('b', null, slotLabel(slot) + ': ' + fmtNutrients(totalsOf(added).kcal, totalsOf(added).protein)),
         added.map(e => entryRow(e, () => entryDialog(e)))) : null,
       textField({ id: 'food-search', label: tr('Suchen', 'Search'), value: q, oninput: v => { picker.query = v; rerender(); } }),
+      // Mahlzeit-Chips (wie der Kategorie-Chip bei Übungen): gewählte abwählen = Übersicht
+      !overview && !searching && store.meals.length ? h('div', { class: 'chips scroll-chips' }, MEAL_SLOTS.map(s =>
+        autoscroll(chip(`${slotFull(s)} ${counts[s]}`, group === s, () => {
+          if (group === s) Object.assign(picker, { group: null, fromOverview: false }); else picker.group = s;
+          rerender();
+        }), group === s))) : null,
+      overview ? MEAL_SLOTS.filter(s => counts[s]).map(s => overviewRow(overviewEmoji(SLOT_TEXT[s][0]), slotLabel(s),
+        plural(counts[s], tr('Vorlage', 'template'), tr('Vorlagen', 'templates')) + (s === slot ? tr(' · diese Mahlzeit', ' · this meal') : ''),
+        'var(--primary)', s === slot, () => { Object.assign(picker, { group: s, fromOverview: true }); rerender(); })) : null,
       meals.map(m => {
         const t = mealTotals(m.items);
-        const other = m.slot && m.slot !== slot ? ' · ' + slotLabel(m.slot) : '';
+        const other = searching && m.slot && m.slot !== slot ? ' · ' + slotLabel(m.slot) : '';
         // nur vorhandene Zutaten zählen; ohne Zutaten → bearbeiten statt 0 kcal eintragen
         const count = m.items.filter(it => store.food(it.food)).length;
         if (!count) return pickRow(m.name, tr('⚠ Keine Zutaten – antippen zum Bearbeiten', '⚠ No ingredients – tap to edit') + other,
@@ -452,9 +519,11 @@ export function foodPickerScreen() {
         return pickRow(m.name, plural(count, tr('Zutat', 'ingredient'), tr('Zutaten', 'ingredients')) + ' · ' + fmtNutrients(t.kcal, t.protein) + other,
           () => factorDialog(m, 1, x => logMeal(m, x)), () => openMealEditor(m.id), mealRating(m.items));
       }),
-      meals.length ? null : muted(q.trim() ? tr('Keine Vorlage gefunden.', 'No template found.')
-        : tr(`Noch keine Vorlagen für ${slotLabel(slot)}. Tippe unten rechts auf ＋, um eine anzulegen – z. B. „Haferflocken mit Quark“. Dort kannst du auch einzelne Lebensmittel oder nur kcal eintragen.`,
-          `No templates for ${slotLabel(slot)} yet. Tap ＋ at the bottom right to create one – e.g. “Oats with quark”. There you can also log single foods or just calories.`))),
+      (overview ? store.meals.length : meals.length) ? null : muted(searching ? tr('Keine Vorlage gefunden.', 'No template found.')
+        : tr(`Noch keine Vorlagen für ${slotLabel(group ?? slot)}. Tippe unten rechts auf ＋, um eine anzulegen – z. B. „Haferflocken mit Quark“. Dort kannst du auch einzelne Lebensmittel oder nur kcal eintragen.`,
+          `No templates for ${slotLabel(group ?? slot)} yet. Tap ＋ at the bottom right to create one – e.g. “Oats with quark”. There you can also log single foods or just calories.`))),
+    // schnell zu den eigenen Lebensmitteln (ansehen, ändern, einzeln eintragen)
+    actions: [h('button', { class: 'btn text', onclick: () => { ingredientMode = 'log'; go({ ingredientPick: true }); } }, tr('🥚 Lebensmittel', '🥚 Foods'))],
     fab: roundAdd(() => addMenu(day, slot), tr('Hinzufügen', 'Add')),
   });
 }
@@ -501,7 +570,17 @@ function quickDialog(onConfirm) {
 }
 
 /** Beim Schließen des Bildschirms Suche leeren (app.js) */
-export function resetFoodPicker() { picker.query = ''; }
+export function resetFoodPicker() { Object.assign(picker, { query: '', slotFor: null, group: null, fromOverview: false }); }
+
+/** app.js, Zurück: über eine Karte geöffnete Mahlzeit → zurück zur Übersicht (true = erledigt, Bildschirm bleibt offen) */
+export function foodGroupBack() {
+  if (!picker.fromOverview) return false;
+  picker.fromOverview = false;
+  if (!picker.group) return false; // Chip schon von Hand abgewählt → Bildschirm schließen
+  Object.assign(picker, { group: null, query: '' });
+  rerender();
+  return true;
+}
 
 // ---------- Vorlage bearbeiten (wie MealEditorScreen) ----------
 
@@ -544,7 +623,7 @@ function openMealEditorFrom(day, slot) {
   leaveOk = false;
   go({ mealEdit: 0 });
 }
-const ingredientUi = { query: '', cat: null };
+const ingredientUi = { query: '', cat: null, fromCat: false }; // fromCat = per Kategorie-Karte geöffnet (Zurück = Übersicht)
 
 /** Zuletzt benutzte Lebensmittel: aus dem Tagebuch (neueste zuerst), danach Zutaten der zuletzt angelegten Vorlagen (wie recentFoods) */
 function recentFoods(limit) {
@@ -667,16 +746,19 @@ function offSection(q, pick) {
   return [h('h4', { class: 'section-title' }, '🌍 Open Food Facts'), body];
 }
 
-/** Seite „Zutat wählen“: alle angelegten Lebensmittel, ✎ = Nährwerte ändern, runder ＋ = neues Lebensmittel, Online-Suche + Barcode (wie IngredientPage) */
+/**
+ * Seite „Zutat wählen“ (wie IngredientPage): ohne Suche „Zuletzt verwendet“ + eine Karte je Kategorie (antippen = Liste mit
+ * Kategorie-Chip, Zurück = Übersicht); ✎ = Nährwerte ändern, Online-Suche; runder ＋ = neues Lebensmittel, kleiner Kreis darüber
+ * = Barcode (im Web ohne Kamera: EAN eintippen).
+ */
 export function ingredientScreen() {
   const q = ingredientUi.query;
-  // Kategorie-Filter (null = alle); ohne Suche/Filter zuerst „Zuletzt verwendet“, darunter nach Kategorien gegliedert
   const cat = FOOD_CATEGORIES[ingredientUi.cat] ? ingredientUi.cat : null;
   const foods = store.foods.filter(f => matches(f.name, q) && (!cat || catOf(f) === cat)).sort(byName);
   const counts = {};
   for (const f of store.foods) counts[catOf(f)] = (counts[catOf(f)] ?? 0) + 1;
   const used = Object.keys(FOOD_CATEGORIES).filter(c => counts[c]);
-  const grouped = !q.trim() && !cat && used.length > 1;
+  const overview = !q.trim() && !cat && used.length > 1;
   const recent = !q.trim() && !cat && store.foods.length > 6 ? recentFoods(5) : [];
   const row = f => pickRow(f.name, tr('pro 100 g: ', 'per 100 g: ') + fmtNutrients(f.kcal, f.protein), () => pick(f), () => foodDialog(f), ratingOfFood(f));
   // gewählt → zurück in den Editor, dort die Menge
@@ -692,12 +774,17 @@ export function ingredientScreen() {
     content: h('div', { class: 'stack pad' },
       textField({ id: 'ingredient-search', label: tr('Suchen', 'Search'), value: q, oninput: v => { ingredientUi.query = v; rerender(); },
         onenter: () => searchOnline(ingredientUi.query) }),
-      h('button', { class: 'btn text self-start', onclick: () => barcodeDialog(pick) }, tr('🔢 Barcode (EAN) eingeben', '🔢 Enter barcode (EAN)')),
-      used.length > 1 ? h('div', { class: 'chips scroll-chips' },
+      // Kategorie-Chips nur in der Liste (in der Übersicht stehen dafür die Karten); abwählen = zurück zur Übersicht
+      !overview && used.length > 1 ? h('div', { class: 'chips scroll-chips' },
         chip(tr('Alle', 'All') + ' ' + store.foods.length, !cat, () => { ingredientUi.cat = null; rerender(); }),
         used.map(c => autoscroll(chip(catLabel(c) + ' ' + counts[c], cat === c, () => { ingredientUi.cat = cat === c ? null : c; rerender(); }), cat === c))) : null,
       recent.length ? [h('h4', { class: 'section-title' }, tr('🕘 Zuletzt verwendet', '🕘 Recently used')), recent.map(row)] : null,
-      grouped ? used.map(c => [h('h4', { class: 'section-title' }, catLabel(c)), foods.filter(f => catOf(f) === c).map(row)]) : foods.map(row),
+      overview ? [
+        recent.length ? h('h4', { class: 'section-title' }, tr('Kategorien', 'Categories')) : null,
+        used.map(c => overviewRow(overviewEmoji(FOOD_CATEGORIES[c][0]), tr(FOOD_CATEGORIES[c][1], FOOD_CATEGORIES[c][2]),
+          counts[c] === 1 ? tr('1 Lebensmittel', '1 food') : tr(`${counts[c]} Lebensmittel`, `${counts[c]} foods`), 'var(--primary)', false,
+          () => { Object.assign(ingredientUi, { cat: c, fromCat: true }); rerender(); })),
+      ] : foods.map(row),
       foods.length || q.trim() ? null : muted(tr('Noch keine Zutaten. Tippe unten rechts auf ＋ und leg ein Lebensmittel mit den Nährwerten pro 100 g von der Packung an.',
         'No ingredients yet. Tap ＋ at the bottom right and create a food with the nutrition per 100 g from the package.')),
       offSection(q, pick),
@@ -705,20 +792,34 @@ export function ingredientScreen() {
         h('span', null, tr('Lade Nährwerte …', 'Loading nutrition …')),
         h('button', { class: 'btn text', onclick: cancelDetail }, tr('Abbrechen', 'Cancel')))) : null),
     // Name aus der Suche vorbelegen, danach direkt als Zutat übernehmen
-    fab: roundAdd(() => foodDialog(null, pick, q.trim(), null, cat), tr('Neues Lebensmittel', 'New food')),
+    fab: h('div', { style: 'display:contents' },
+      h('button', { class: 'fab mini', onclick: () => barcodeDialog(pick), 'aria-label': tr('Barcode eingeben', 'Enter barcode') }, icon('barcode', 22)),
+      roundAdd(() => foodDialog(null, pick, q.trim(), null, cat), tr('Neues Lebensmittel', 'New food'))),
   });
+}
+
+/** app.js, Zurück: über eine Kategorie-Karte geöffnete Liste → zurück zur Übersicht, Filter + Suche leeren (true = erledigt) */
+export function ingredientGroupBack() {
+  if (!ingredientUi.fromCat) return false;
+  ingredientUi.fromCat = false;
+  if (!ingredientUi.cat) return false; // Chip schon von Hand abgewählt → Seite schließen
+  Object.assign(ingredientUi, { cat: null, query: '' });
+  rerender();
+  return true;
 }
 
 let afterClose = null;
 /** „Zutat wählen“ schließen; `then` läuft erst danach (nach dem Zurück der History, sonst schlösse das den neuen Dialog) */
 function closeIngredients(then = null) {
   afterClose = then;
+  ingredientUi.fromCat = false; // sonst führte das Zurück nur zur Kategorie-Übersicht
   if (nav.ingredientPick) goBack();
 }
 /** app.js: Zutatenseite wurde per Zurück geschlossen */
 export function ingredientsClosed() {
   ingredientUi.query = '';
   ingredientUi.cat = null;
+  ingredientUi.fromCat = false;
   Object.assign(off, { query: null, results: [], loading: false, error: null, detail: false, gen: off.gen + 1 });
   const fn = afterClose;
   afterClose = null;

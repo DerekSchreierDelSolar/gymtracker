@@ -286,11 +286,36 @@ fun suggestedNutritionGoal(store: GymStore): NutritionGoal? {
     return NutritionGoal(kcalGoalFor(store, burn), protein)
 }
 
-/** Menge eines Eintrags als Text: „150 g“, „1,5 ×“ bzw. leer (Schnelleintrag). */
+/** Menge eines Eintrags als Text: „150 g“, „2 ×“, „3/16“, „1 1/2“ bzw. leer (Schnelleintrag). */
 fun entryAmount(e: FoodEntry): String = when {
     e.grams != null -> "${fmtW(e.grams)} g"
-    e.factor != null -> "${fmtW(e.factor)} ×"
+    e.factor != null -> fmtFactor(e.factor)
     else -> ""
+}
+
+/** Vorlagen teilen: höchstens in so viele Stücke (z. B. ein Kuchen in 16) */
+const val MAX_PARTS = 16
+
+/** Menge einer Vorlage als Bruch (Stücke, Teile) mit Nenner 1–16; null, wenn keiner genau passt (ältere Einträge wie 0,33) */
+fun factorFraction(f: Double): Pair<Int, Int>? {
+    for (d in 1..MAX_PARTS) {
+        val n = Math.round(f * d)
+        if (n > 0 && kotlin.math.abs(f * d - n) < 1e-6) return n.toInt() to d
+    }
+    return null
+}
+
+/** Nächster Bruch mit Nenner 1–16 (für Werte, die factorFraction nicht genau trifft) */
+fun nearestFraction(f: Double): Pair<Int, Int> = factorFraction(f) ?: (1..MAX_PARTS)
+    .map { d -> maxOf(1L, Math.round(f * d)).toInt() to d }
+    .minBy { (n, d) -> kotlin.math.abs(n.toDouble() / d - f) }
+
+/** „2 ×“ (ganze Mahlzeiten), „3/16“, „1 1/2“; ohne passenden Bruch „0,3 ×“ */
+fun fmtFactor(f: Double): String {
+    val (n, d) = factorFraction(f) ?: return "${fmtW(f)} ×"
+    if (d == 1) return "$n ×"
+    val whole = n / d
+    return if (whole > 0) "$whole ${n % d}/$d" else "$n/$d"
 }
 
 /** „520 kcal · 32 g Eiweiß“ */

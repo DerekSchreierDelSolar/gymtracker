@@ -15,7 +15,7 @@ import { debugScreen, debugClockBadge } from './screens/debug.js';
 import { trainingScreen, summaryScreen, trainingBar, restWatch, keepScreenOn, unlockAudio } from './screens/training.js';
 import { isDeload, deloadTarget } from './cycle.js';
 import { FREE_WORKOUT_ID, freeWorkout, addFree, resetFreePage } from './free.js';
-import { foodPickerScreen, mealEditorScreen, ingredientScreen, ingredientsClosed, resetFoodPicker, mealDraftCanLeave } from './nutrition.js';
+import { foodPickerScreen, mealEditorScreen, ingredientScreen, ingredientsClosed, resetFoodPicker, mealDraftCanLeave, ingredientGroupBack, foodGroupBack } from './nutrition.js';
 
 const root = document.getElementById('app');
 
@@ -128,8 +128,11 @@ setBackHandler(() => {
   if (closeCategory('pick')) return true;
   if (nav.pick) { update({ pick: false, pickDetail: null, pickGroup: null }); return true; }
   if (nav.workoutId != null) { update({ workoutId: null }); return true; }
+  // über eine Kategorie-Karte geöffnete Liste: Zurück = Übersicht (Seite bleibt offen, History-Eintrag wird wiederhergestellt)
+  if (nav.ingredientPick && ingredientGroupBack()) return false;
   if (nav.ingredientPick) { update({ ingredientPick: false }); ingredientsClosed(); return true; }
   if (nav.mealEdit != null) { if (!mealDraftCanLeave()) return false; update({ mealEdit: null }); return true; }
+  if (nav.foodSlot != null && foodGroupBack()) return false;
   if (nav.foodSlot != null) { resetFoodPicker(); update({ foodSlot: null }); return true; }
   if (closeCategory('catalog')) return true;
   if (nav.catalog) { update({ catalog: false }); return true; }
