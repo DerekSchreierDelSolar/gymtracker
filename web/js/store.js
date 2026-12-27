@@ -15,6 +15,8 @@ const KEY = 'gym_data';
 /** Körpermaße: Typ → [Einheit, min, max, de, en] (wie MeasureType in Measures.kt) */
 /** Pausenlänge: höchstens 10 min, Schritte 15 s (wie MAX_REST_SECONDS/REST_STEP in Model.kt) */
 export const MAX_REST_SECONDS = 600;
+/** Größtes erlaubtes Standardgewicht in kg (wie DefaultWeight.kt) */
+export const MAX_DEFAULT_WEIGHT = 2000;
 export const REST_STEP = 15;
 // [Einheit, min, max, de, en, Gruppe (0 Rumpf / 1 Arme / 2 Beine), immer sichtbar] – wie MeasureType in Measures.kt (Roadmap 15 + 42)
 export const MEASURE_TYPES = {
@@ -286,6 +288,9 @@ class GymStore {
       reps: Object.fromEntries(entries(o.reps).map(([k, v]) => [migrateName(k), v]).filter(([, v]) => parseRepScheme(v))),
       // % vom 1RM (wie Workout.load, Roadmap 76)
       load: Object.fromEntries(entries(o.load).map(([k, v]) => [migrateName(k), v]).filter(([, v]) => parseLoad(v))),
+      // Standardgewicht in kg (wie Workout.defaultWeights): nur echte Zahlen
+      defaultWeights: Object.fromEntries(entries(o.defaultWeights).filter(([, v]) => typeof v === 'number' && v >= 0 && v <= MAX_DEFAULT_WEIGHT)
+        .map(([k, v]) => [migrateName(k), v])),
     }));
     const s = obj(root.settings);
     this.weeklyGoal = num(s.weeklyGoal) ?? 3;
@@ -378,13 +383,14 @@ class GymStore {
       customEquipment: CustomMeta.equipment,
       customTimed: [...CustomMeta.timed],
       customMuscles: CustomMeta.muscles,
-      workouts: this.workouts.map(({ days, links, rests, reps, load, ...w }) => {
+      workouts: this.workouts.map(({ days, links, rests, reps, load, defaultWeights, ...w }) => {
         const l = (links ?? []).filter(e => w.exercises.includes(e));
         const r = Object.fromEntries(Object.entries(rests ?? {}).filter(([e]) => w.exercises.includes(e)));
         const rp = Object.fromEntries(Object.entries(reps ?? {}).filter(([e]) => w.exercises.includes(e)));
         const ld = Object.fromEntries(Object.entries(load ?? {}).filter(([e]) => w.exercises.includes(e)));
+        const dw = Object.fromEntries(Object.entries(defaultWeights ?? {}).filter(([e]) => w.exercises.includes(e)));
         return { ...w, ...(days?.length ? { days } : {}), ...(l.length ? { links: l } : {}), ...(Object.keys(r).length ? { rests: r } : {}),
-          ...(Object.keys(rp).length ? { reps: rp } : {}), ...(Object.keys(ld).length ? { load: ld } : {}) };
+          ...(Object.keys(rp).length ? { reps: rp } : {}), ...(Object.keys(ld).length ? { load: ld } : {}), ...(Object.keys(dw).length ? { defaultWeights: dw } : {}) };
       }),
       sessions: this.sessions,
       weights: this.weights,
@@ -601,6 +607,7 @@ class GymStore {
       if (w.rests) delete w.rests[name];
       if (w.reps) delete w.reps[name];
       if (w.load) delete w.load[name];
+      if (w.defaultWeights) delete w.defaultWeights[name];
     }
     this.#save();
   }
@@ -665,6 +672,16 @@ class GymStore {
     if (!values?.length) delete l[exercise];
     else l[exercise] = encodeLoad(values);
     w.load = l;
+    this.#save();
+  }
+
+  /** Standardgewicht (kg) einer Übung im Workout setzen; null = keins (wie GymStore.setDefaultWeight) */
+  setDefaultWeight(workoutId, exercise, kg) {
+    const w = this.workout(workoutId);
+    if (!w || (w.defaultWeights?.[exercise] ?? null) === kg) return;
+    const d = { ...(w.defaultWeights ?? {}) };
+    if (kg == null) delete d[exercise]; else d[exercise] = kg;
+    w.defaultWeights = d;
     this.#save();
   }
 

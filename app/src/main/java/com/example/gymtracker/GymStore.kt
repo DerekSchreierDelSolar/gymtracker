@@ -383,7 +383,9 @@ class GymStore(context: Context) {
                         // Wdh.-Schema (Roadmap 29): Ungültiges fällt weg
                         reps = o.optJSONObject("reps").toStringMap().mapKeys { migrateName(it.key) }.filterValues { parseRepScheme(it) != null },
                         // % vom 1RM (Roadmap 76)
-                        load = o.optJSONObject("load").toStringMap().mapKeys { migrateName(it.key) }.filterValues { parseLoad(it) != null }
+                        load = o.optJSONObject("load").toStringMap().mapKeys { migrateName(it.key) }.filterValues { parseLoad(it) != null },
+                        // Standardgewicht in kg: nur echte Zahlen
+                        defaultWeights = o.optJSONObject("defaultWeights")?.let { r -> r.keys().asSequence().mapNotNull { k -> (r.opt(k) as? Number)?.toDouble()?.takeIf { it in 0.0..MAX_DEFAULT_WEIGHT }?.let { migrateName(k) to it } }.toMap() }.orEmpty()
                     )
                 )
             }
@@ -484,6 +486,7 @@ class GymStore(context: Context) {
             w.rests.filterKeys { it in w.exercises }.takeIf { it.isNotEmpty() }?.let { o.put("rests", it.toJson()) }
             w.reps.filterKeys { it in w.exercises }.takeIf { it.isNotEmpty() }?.let { r -> o.put("reps", JSONObject().also { j -> r.forEach { (k, v) -> j.put(k, v) } }) }
             w.load.filterKeys { it in w.exercises }.takeIf { it.isNotEmpty() }?.let { r -> o.put("load", JSONObject().also { j -> r.forEach { (k, v) -> j.put(k, v) } }) }
+            w.defaultWeights.filterKeys { it in w.exercises }.takeIf { it.isNotEmpty() }?.let { r -> o.put("defaultWeights", JSONObject().also { j -> r.forEach { (k, v) -> j.put(k, v) } }) }
             wo.put(o)
         }
         root.put("workouts", wo)
@@ -677,6 +680,7 @@ class GymStore(context: Context) {
                 rests = workouts[i].rests - name,
                 reps = workouts[i].reps - name,
                 load = workouts[i].load - name,
+                defaultWeights = workouts[i].defaultWeights - name,
                 links = workouts[i].links - name
             )
         }
@@ -720,6 +724,16 @@ class GymStore(context: Context) {
         if (i < 0) return
         val w = workouts[i]
         workouts[i] = w.copy(load = if (values.isNullOrEmpty()) w.load - exercise else w.load + (exercise to encodeLoad(values)))
+        save()
+    }
+
+    /** Standardgewicht (kg) einer Übung im Workout setzen; null = keins (DefaultWeight.kt) */
+    fun setDefaultWeight(workoutId: Long, exercise: String, kg: Double?) {
+        val i = workouts.indexOfFirst { it.id == workoutId }
+        if (i < 0) return
+        val w = workouts[i]
+        if (w.defaultWeights[exercise] == kg) return
+        workouts[i] = w.copy(defaultWeights = if (kg == null) w.defaultWeights - exercise else w.defaultWeights + (exercise to kg))
         save()
     }
 

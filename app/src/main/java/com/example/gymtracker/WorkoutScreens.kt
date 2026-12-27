@@ -767,6 +767,7 @@ fun WorkoutExerciseRow(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 TargetStepper(target, group, onChange = { store.setTarget(workout.id, name, it) })
+                DefaultWeightEditor(store, workout, name)
                 RepSchemeEditor(store, workout, name) // Wdh.-Schema (Roadmap 29)
                 RestStepper(store, workout, name) // Pause pro Übung (Roadmap 28)
             }
@@ -811,6 +812,8 @@ fun WorkoutExerciseRow(
                     Text(
                         tr("Ziel: ", "Goal: ") + (store.repSchemeFor(workout, name)?.let { schemeLabel(it, target) }
                             ?: if (target == 0) "–" else targetLabel(target, group)) +
+                            // Standardgewicht (DefaultWeight.kt)
+                            (workout.defaultWeights[name]?.takeIf { store.hasWeightField(name) }?.let { " · " + fmtKg(it) } ?: "") +
                             // % vom 1RM (Roadmap 76)
                             (store.loadFor(workout, name)?.let { " · " + loadShort(it) } ?: "") +
                             // eigene Pause (Roadmap 28) nur anzeigen, wenn sie vom Standard abweicht
@@ -1108,9 +1111,12 @@ fun WorkoutExercisePage(store: GymStore, workout: Workout, name: String, onBack:
             bottomBar = {
                 // Feste Leiste: Ziel-Sätze bzw. Hinzufügen
                 Surface(tonalElevation = 3.dp, shadowElevation = 8.dp) {
-                    Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp)) {
+                    // imePadding + scrollbar: Gewichtsfeld bleibt über der Tastatur sichtbar
+                    Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(16.dp)) {
                         if (added) {
                             TargetStepper(target, group, onChange = { store.setTarget(workout.id, name, it) })
+                            Spacer(Modifier.height(8.dp))
+                            DefaultWeightEditor(store, workout, name)
                             Spacer(Modifier.height(8.dp))
                             RepSchemeEditor(store, workout, name)
                             Spacer(Modifier.height(8.dp))
@@ -1120,8 +1126,16 @@ fun WorkoutExercisePage(store: GymStore, workout: Workout, name: String, onBack:
                                 modifier = Modifier.align(Alignment.End)
                             ) { Text(tr("Aus dem Workout entfernen", "Remove from workout"), color = MaterialTheme.colorScheme.error) }
                         } else {
-                            Button(onClick = {
+                            // Optional gleich ein Standardgewicht mitgeben (DefaultWeight.kt)
+                            val withWeight = store.hasWeightField(name)
+                            var weight by rememberSaveable(name) { mutableStateOf("") }
+                            if (withWeight) {
+                                DefaultWeightField(weight) { weight = it }
+                                Spacer(Modifier.height(8.dp))
+                            }
+                            Button(enabled = weight.isBlank() || parseDefaultWeight(weight) != null, onClick = {
                                 store.toggleInWorkout(workout.id, name)
+                                store.setDefaultWeight(workout.id, name, if (withWeight) parseDefaultWeight(weight) else null)
                                 // Standard-Ziel beim Hinzufügen: 3 Sätze (Cardio 1×) – lässt sich direkt danach ändern
                                 store.setTarget(workout.id, name, if (group.isCardio) 1 else 3)
                             }, modifier = Modifier.fillMaxWidth().height(52.dp)) {

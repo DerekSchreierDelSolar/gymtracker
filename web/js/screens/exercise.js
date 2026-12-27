@@ -6,7 +6,7 @@ import { rirLabel, rirChips, rirPrompt, oneRmTable } from '../effort.js';
 import { wikiFor, wikiContent, knowledgeLink } from '../wiki.js';
 import { musclesOf, muscleEditDialog, muscleSideCard, levelsOf } from '../bodymap.js';
 import { store } from '../store.js';
-import { fmtKg, fmtVol, fmtWU, wUnit, toUnit, parseW, isLb,
+import { fmtKg, fmtVol, fmtWU, wUnit, hasWeightField, toUnit, parseW, isLb,
   tr, exName, fmtSet, fmtW, fmtVolume, fmtDate, fmtDateTime, fmtTime, fmtSeconds, plural, isCardio, isTimed, equipmentOf,
   oneRepMax, parseNum, parseIntStrict, startOfToday, groupColor, catalogGroup, dayKey, monthIndex, startOfWeek,
   fmtShortDate, completionColor, SET_TYPES, setTypeOf, setTypeLabel, setTypeShort, setLabels, isWork, isTop,
@@ -148,8 +148,9 @@ const mmss = sec => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')
  * „Aufwärmen“ (wie startWithWarmup in ExerciseDetail.kt); einmal je Training, danach bleibt die Auswahl des Nutzers.
  * Im Übungsdetail (freies Training) = „day-JJJJMMTT“, solange die Übung heute noch keinen Satz hat.
  * since: ab wann Sätze zu „jetzt“ zählen (Trainingsstart) – davor ist „letztes Mal“.
+ * defaultWeight: Standardgewicht (kg) aus dem Workout – steht im Gewichtsfeld, „Wie letztes Mal“ entfällt.
  */
-export function setInput(name, onAdded = () => {}, warmupKey = null, since = startOfToday()) {
+export function setInput(name, onAdded = () => {}, warmupKey = null, since = startOfToday(), defaultWeight = null) {
   const cardio = isCardio(store.groupOf(name));
   const timed = isTimed(name);
   const st = inputState(name);
@@ -158,7 +159,20 @@ export function setInput(name, onAdded = () => {}, warmupKey = null, since = sta
     st.type = 'WARMUP'; st.warmupKey = warmupKey;
     Object.assign(st, lastWarmupText(name));
   }
-  const changeType = t => { st.type = t; };
+  // Standardgewicht einmal je Training (bzw. nach Änderung) ins leere Feld; ein altes, unverändertes vorher entfernen
+  const defText = defaultWeight != null && hasWeightField(name, store.groupOf(name)) ? fmtWU(defaultWeight) : null;
+  const defKey = defText != null ? since + '|' + defText : null;
+  if ((st.defKey ?? null) !== defKey) {
+    if (st.defText != null && st.weight === st.defText && !st.reps.trim()) st.weight = '';
+    st.defKey = defKey; st.defText = defText;
+    if (defText != null && !st.weight.trim() && !st.reps.trim()) st.weight = defText;
+  }
+  const changeType = t => {
+    // unverändert vorbelegter Aufwärmsatz → Arbeitssatz: Standardgewicht einsetzen
+    const wu = lastWarmupText(name);
+    if (defText != null && st.type === 'WARMUP' && st.weight === wu.weight && st.reps === wu.reps) { st.weight = defText; st.reps = ''; }
+    st.type = t;
+  };
   // Chip „Wie eben“ nur bei leeren Feldern: beim Wechsel leer ↔ nicht leer neu zeichnen
   let wasBlank = !st.weight.trim() && !st.reps.trim();
   const syncRepeat = () => {
@@ -195,7 +209,7 @@ export function setInput(name, onAdded = () => {}, warmupKey = null, since = sta
     const added = store.addSet(name, w, r, st.type ?? 'NORMAL');
     // Nach einem Arbeitssatz: freiwillige Abfrage „Wdh. in Reserve“ (effort.js)
     st.rirFor = (st.type ?? 'NORMAL') !== 'WARMUP' && !cardio && !timed ? added.id : null; // Speichern hat schon neu gezeichnet → unten erneut
-    st.weight = ''; st.reps = ''; st.filled = false; // nach jedem Satz leeren
+    st.weight = defText ?? ''; st.reps = ''; st.filled = false; // nach jedem Satz leeren (bzw. wieder Standardgewicht)
     st.type = 'NORMAL'; // nach jedem Satz wieder „Normal“
     onAdded();
     rerender();
@@ -227,7 +241,8 @@ export function setInput(name, onAdded = () => {}, warmupKey = null, since = sta
     // Drop-Satz / Versagen gewählt → Artikel dazu (Roadmap 43)
     st.type === 'DROP' ? knowledgeLink('dropset') : st.type === 'FAILURE' ? knowledgeLink('rir') : null,
     // ↻ Wie letztes Mal, passend zum aktuellen Satz (Roadmap 30) – nur bei leeren Feldern; der Platz bleibt, damit beim Tippen nichts springt
-    repeatSlot(name, st, cardio, since),
+    // mit Standardgewicht entfällt er
+    defText == null ? repeatSlot(name, st, cardio, since) : null,
     h('div', { class: 'row', id: idBase + '-row', onanimationend: e => e.currentTarget.classList.remove('shake') },
       // Satz-Typ: antippen = nächster Typ (N → A → D → V); bei Cardio nicht sinnvoll
       cardio ? null : setTypeButton(st.type ?? 'NORMAL', () => {

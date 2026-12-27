@@ -42,7 +42,9 @@ fun SetInput(
     /** hochzählen, damit dasselbe Gewicht erneut eingetragen wird (z. B. 🎯 je Satz antippen) */
     weightApplyKey: Int = 0,
     /** ab wann Sätze zu „jetzt“ zählen (Trainingsstart) – davor ist „letztes Mal“ */
-    since: Long = startOfToday()
+    since: Long = startOfToday(),
+    /** Standardgewicht (kg) aus dem Workout: steht im Gewichtsfeld, „Wie letztes Mal“ entfällt (DefaultWeight.kt) */
+    defaultWeight: Double? = null
 ) {
     Column { // Stoppuhr, Eingabezeile und −/+ untereinander
     val cardio = store.groupOf(exercise).isCardio
@@ -50,12 +52,14 @@ fun SetInput(
     // Satz-Typ des nächsten Satzes; springt nach jedem Satz auf Normal zurück (erster Satz im Training ggf. Aufwärmen)
     var type by remember(exercise) { mutableStateOf(if (startWithWarmup) SetType.WARMUP else SetType.NORMAL) }
     // Leer; nur der erste Satz als Aufwärmen bekommt den letzten Aufwärmsatz der Übung (falls es einen gibt)
-    val initial = remember(exercise) {
-        if (!startWithWarmup) "" to "" else store.setsFor(exercise).firstOrNull { it.type == SetType.WARMUP }
-            ?.let { fmtWU(it.weight) to it.reps.toString() } ?: ("" to "")
+    // Mit Standardgewicht steht dieses im Feld (nur ein früherer Aufwärmsatz geht vor)
+    val defaultText = defaultWeight?.takeIf { store.hasWeightField(exercise) }?.let(::fmtWU) ?: ""
+    val initial = remember(exercise, defaultText) {
+        if (!startWithWarmup) defaultText to "" else store.setsFor(exercise).firstOrNull { it.type == SetType.WARMUP }
+            ?.let { fmtWU(it.weight) to it.reps.toString() } ?: (defaultText to "")
     }
-    var weightText by remember(exercise) { mutableStateOf(initial.first) }
-    var repsText by remember(exercise) { mutableStateOf(initial.second) }
+    var weightText by remember(exercise, defaultText) { mutableStateOf(initial.first) }
+    var repsText by remember(exercise, defaultText) { mutableStateOf(initial.second) }
     // „+“ mit ungültiger Eingabe getippt → Felder rot markieren (bis zum nächsten gültigen Satz)
     var tried by remember(exercise) { mutableStateOf(false) }
     // Ungewöhnlicher Wert (Tippfehler?) → Nachfrage: Gewicht, Wdh. und Hinweistext
@@ -139,7 +143,7 @@ fun SetInput(
     fun add(w: Double, r: Int) {
         val added = store.addSet(exercise, w, r, type)
         rirFor = added.id.takeIf { type != SetType.WARMUP && !cardio && !timed }
-        weightText = ""; repsText = "" // nach jedem Satz leeren
+        weightText = defaultText; repsText = "" // nach jedem Satz leeren (bzw. wieder Standardgewicht)
         type = SetType.NORMAL
         setWatch(null)
         tried = false
@@ -157,7 +161,8 @@ fun SetInput(
     }
     // ↻ Wie letztes Mal, passend zum aktuellen Satz – nur bei leeren Feldern, damit nichts Getipptes überschrieben wird.
     // Der Platz bleibt stehen (danach „✓ Übernommen“ bzw. leer), damit die Felder beim Tippen nicht springen.
-    repeatCandidate(store, exercise, type == SetType.WARMUP, since)?.let { s ->
+    // Mit Standardgewicht entfällt er.
+    (if (defaultText.isEmpty()) repeatCandidate(store, exercise, type == SetType.WARMUP, since) else null)?.let { s ->
         val blank = weightText.isBlank() && repsText.isBlank()
         RepeatSlot {
             if (blank && watchStart == null) RepeatChip(s, cardio) { fill(s.set) }
@@ -167,7 +172,13 @@ fun SetInput(
     Row(verticalAlignment = Alignment.CenterVertically) {
         // Satz-Typ: antippen = nächster Typ (N → A → D → V); bei Cardio nicht sinnvoll
         if (!cardio) {
-            SetTypeButton(type) { type = SetType.entries[(type.ordinal + 1) % SetType.entries.size] }
+            SetTypeButton(type) {
+                // unverändert vorbelegter Aufwärmsatz → Arbeitssatz: Standardgewicht einsetzen
+                if (type == SetType.WARMUP && defaultText.isNotEmpty() && weightText == initial.first && repsText == initial.second) {
+                    weightText = defaultText; repsText = ""
+                }
+                type = SetType.entries[(type.ordinal + 1) % SetType.entries.size]
+            }
             Spacer(Modifier.width(8.dp))
         }
         // Gewicht: bei Kraftübungen immer, bei Zeitübungen nur, wenn ein Gerät im Spiel ist

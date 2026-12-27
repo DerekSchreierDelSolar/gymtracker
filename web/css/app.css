@@ -961,6 +961,8 @@ button.card:active, .card[onclick]:active { filter: brightness(.97); }
 .duration-icon { font-size: 24px; }
 .block { display: block; }
 /* Früheren Satz übernehmen (Roadmap 30) */
+.default-weight { display: flex; flex-direction: column; gap: 4px; margin: 6px 0 10px; }
+.default-weight .field { width: 100%; }
 .swap-variants { padding-left: 52px; }
 .cat-row[aria-disabled] { opacity: .6; cursor: default; }
 .repeat-slot { min-height: 44px; display: flex; align-items: center; margin-bottom: 4px; }

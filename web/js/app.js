@@ -244,6 +244,8 @@ function sessionWorkout(w, swaps = {}, deload = isDeload()) {
     // Wdh.-Schema (Roadmap 29) ebenso
     reps: Object.fromEntries(Object.entries(w.reps ?? {}).map(([k, v]) => [swaps[k] ?? k, v])),
     load: Object.fromEntries(Object.entries(w.load ?? {}).map(([k, v]) => [swaps[k] ?? k, v])),
+    // Standardgewicht gilt nur für die Übung selbst, nicht für die Alternative
+    defaultWeights: Object.fromEntries(Object.entries(w.defaultWeights ?? {}).filter(([k]) => !(k in swaps))),
   };
 }
 

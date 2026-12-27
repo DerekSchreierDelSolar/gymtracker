@@ -481,7 +481,8 @@ fun TrainingExercisePage(
                 store, name, onAdded = onAdded,
                 startWithWarmup = today.isEmpty() && strength,
                 weightOverride = applied, weightApplyKey = applyKey,
-                since = start
+                since = start,
+                defaultWeight = workout.defaultWeights[name]
             )
         }
         item { NoteButton(store, name) }

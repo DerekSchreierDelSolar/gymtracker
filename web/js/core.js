@@ -178,6 +178,8 @@ export const toBig = kg => toUnit(kg) / 1000;
 export const bigUnit = () => (isLb() ? 'k lbs' : 't');
 /** Eingabefeld (angezeigte Einheit) → kg, null wenn keine Zahl. */
 export const parseW = text => { const n = parseNum(text); return n == null ? null : fromUnit(n); };
+/** Hat die Übung (Gruppe g) ein Gewichtsfeld? Nicht Cardio, nicht Zeitübungen mit Körpergewicht (wie hasWeightField in DefaultWeight.kt) */
+export const hasWeightField = (name, g) => !isCardio(g) && (!isTimed(name) || equipmentOf(name) !== 'KOERPER');
 /** Kleinster Gewichtsschritt in kg: 2,5 kg bzw. 5 lbs. */
 export const plateStep = () => (isLb() ? 5 / LB_PER_KG : 2.5);
 export const roundPlate = kg => Math.round(kg / plateStep()) * plateStep();

@@ -464,7 +464,9 @@ fun sessionWorkout(w: Workout, swaps: Map<String, String>, deload: Boolean = fal
         rests = w.rests.mapKeys { (k, _) -> swaps[k] ?: k },
         // Wdh.-Schema (Roadmap 29) ebenso
         reps = w.reps.mapKeys { (k, _) -> swaps[k] ?: k },
-        load = w.load.mapKeys { (k, _) -> swaps[k] ?: k }
+        load = w.load.mapKeys { (k, _) -> swaps[k] ?: k },
+        // Standardgewicht gilt nur für die Übung selbst, nicht für die Alternative (anderes Gerät, anderes Gewicht)
+        defaultWeights = w.defaultWeights - swaps.keys
     )
 }
 

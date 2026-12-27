@@ -425,7 +425,7 @@ function exercisePage(w, start, name, index, onFinish) {
       if (target) startAutoNext(w, index, target, next != null);
       // Letztes Ziel erreicht → einmal fragen, ob Schluss ist (am selben Schalter wie der Auto-Wechsel)
       if (!warmup && store.autoNextOn && allGoalsJustDone(w, name, start)) { cancelAutoNext(); allGoalsDialog(onFinish); }
-    }, today.length ? null : start, start),
+    }, today.length ? null : start, start, w.defaultWeights?.[name] ?? null),
     noteButton(name),
     today.length ? [h('h2', { class: 'section' }, tr('Heute', 'Today')),
       setRows(today, cardio)] : null,

@@ -3,10 +3,10 @@
 import { wikiButton, wikiFor, wikiContent, compoundMix } from '../wiki.js';
 import { FREE_WORKOUT_ID, lastFreeSession } from '../free.js';
 import { musclePicker, musclesOf, muscleSideCard, levelsOf, heatCard, workoutRegionScore } from '../bodymap.js';
-import { store, TEMPLATES, MAX_REST_SECONDS, REST_STEP } from '../store.js';
+import { store, TEMPLATES, MAX_DEFAULT_WEIGHT, MAX_REST_SECONDS, REST_STEP } from '../store.js';
 import { CATALOG } from '../data.js';
 import { switchMark } from '../pause.js';
-import { fmtVol, fmtKg, roundPlate, nowMs,
+import { fmtVol, fmtKg, fmtWU, wUnit, parseW, hasWeightField, roundPlate, nowMs,
   tr, exName, sortByName, favoritesFirst, fmtDate, fmtDateTime, fmtDuration, fmtW, fmtVolume, fmtKcal, plural, isCardio, isTimed, equipmentOf, catalogEntry,
   catalogGroup, GROUP_KEYS, EQUIPMENT_KEYS, groupLabel, equipmentLabel, groupColor, fmtSet,
 } from '../core.js';
@@ -262,6 +262,8 @@ function exerciseRow(w, name, groups, sel, sortMode = false) {
     // Ziel-Sätze immer sichtbar („Ziel: –“ = optional) und direkt antippbar (span, da die Zeile selbst ein button ist)
     h('span', { class: 'target-pill', role: 'button' }, tr('Ziel: ', 'Goal: ') +
       ((s => (s ? schemeLabel(s, target) : target === 0 ? '–' : targetLabel(target, g)))(repSchemeFor(store, w, name))) +
+      // Standardgewicht
+      (w.defaultWeights?.[name] != null && hasWeightField(name, g) ? ' · ' + fmtKg(w.defaultWeights[name]) : '') +
       // % vom 1RM (Roadmap 76)
       ((l => (l ? ' · ' + loadShort(l) : ''))(loadFor(store, w, name))) +
       // eigene Pause (Roadmap 28) nur, wenn sie vom Standard abweicht
@@ -274,8 +276,40 @@ function exerciseRow(w, name, groups, sel, sortMode = false) {
 function targetDialog(w, name) {
   openDialog(() => {
     const g = store.groupOf(name), target = store.targetFor(w, name);
-    return dialog(exName(name), h('div', { class: 'stack' }, targetStepper(w, name, target, g), repSchemeEditor(w, name), restStepper(w, name)), [{ label: 'OK', onClick: closeDialog }], closeDialog);
+    return dialog(exName(name), h('div', { class: 'stack' }, targetStepper(w, name, target, g), defaultWeightField(w, name), repSchemeEditor(w, name), restStepper(w, name)), [{ label: 'OK', onClick: closeDialog }], closeDialog);
   });
+}
+
+// Getippter Text des Standardgewichts (sonst ginge beim Neuzeichnen z. B. das Komma von „62,“ verloren)
+let weightDraft = { key: null, text: '' };
+/** Text → kg; null = leer oder ungültig (wie parseDefaultWeight in DefaultWeight.kt) */
+const parseDefaultWeight = text => (v => (v != null && v >= 0 && v <= MAX_DEFAULT_WEIGHT ? v : null))(parseW(text.trim()));
+const weightKey = (w, name) => w.id + '|' + name;
+const draftText = (w, name) => (weightDraft.key === weightKey(w, name) ? weightDraft.text : '');
+
+/**
+ * Feld „Standardgewicht (kg, optional)“ (wie DefaultWeight.kt): steht im Training im Gewichtsfeld, „Wie letztes Mal“ entfällt.
+ * Übung schon im Workout → speichert bei jeder Änderung; sonst übernimmt „Zum Workout hinzufügen“ den Text.
+ */
+function defaultWeightField(w, name) {
+  if (!hasWeightField(name, store.groupOf(name))) return null;
+  const added = w.exercises.includes(name), stored = w.defaultWeights?.[name] ?? null;
+  const draft = weightDraft.key === weightKey(w, name) && (!added || parseDefaultWeight(weightDraft.text) === stored);
+  const text = draft ? weightDraft.text : added && stored != null ? fmtWU(stored) : '';
+  const bad = t => t.trim() !== '' && parseDefaultWeight(t) == null;
+  const unit = wUnit();
+  let wasBad = bad(text);
+  return h('div', { class: 'default-weight' },
+    textField({
+      id: 'default-weight', label: tr(`Standardgewicht (${unit}, optional)`, `Default weight (${unit}, optional)`), value: text, inputmode: 'decimal',
+      error: wasBad ? tr('Bitte eine gültige Zahl eintragen.', 'Please enter a valid number.') : null,
+      oninput: v => {
+        weightDraft = { key: weightKey(w, name), text: v };
+        if (added) store.setDefaultWeight(w.id, name, parseDefaultWeight(v));
+        if (bad(v) !== wasBad) { wasBad = !wasBad; rerender(); }
+      },
+    }),
+    muted(tr('Steht im Training schon im Gewichtsfeld.', 'Pre-filled in the weight field during workouts.'), 'small'));
 }
 
 /** Kleines −/+ mit Zahl in der Mitte (Wdh.-Schema) */
@@ -546,14 +580,21 @@ export function workoutExercisePage(w, name) {
   const bar = added
     ? h('div', { class: 'pick-bar' },
       targetStepper(w, name, target, g),
+      defaultWeightField(w, name),
       repSchemeEditor(w, name),
       restStepper(w, name),
       h('button', { class: 'btn text danger pick-remove', onclick: () => store.toggleInWorkout(w.id, name) }, tr('Aus dem Workout entfernen', 'Remove from workout')))
     : h('div', { class: 'pick-bar' },
+      defaultWeightField(w, name),
       h('button', {
-        class: 'btn wide',
+        class: 'btn wide', disabled: draftText(w, name).trim() !== '' && parseDefaultWeight(draftText(w, name)) == null,
         // Standard-Ziel beim Hinzufügen: 3 Sätze (Cardio 1×) – lässt sich direkt danach ändern
-        onclick: () => { store.toggleInWorkout(w.id, name); store.setTarget(w.id, name, isCardio(g) ? 1 : 3); },
+        onclick: () => {
+          const kg = hasWeightField(name, g) ? parseDefaultWeight(draftText(w, name)) : null; // optional
+          store.toggleInWorkout(w.id, name);
+          store.setDefaultWeight(w.id, name, kg);
+          store.setTarget(w.id, name, isCardio(g) ? 1 : 3);
+        },
       }, icon('add'), tr('Zum Workout hinzufügen', 'Add to workout')));
   return screen({
     title: exName(name), back: true, key: `pickex-${name}`, backdrop: exerciseImageUrl(name),
