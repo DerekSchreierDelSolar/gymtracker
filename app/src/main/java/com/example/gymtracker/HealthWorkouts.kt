@@ -63,7 +63,7 @@ object HealthWorkouts {
         "Australische Klimmzüge" to Seg.EXERCISE_SEGMENT_TYPE_PULL_UP,
         "Einarmiges Rudern" to Seg.EXERCISE_SEGMENT_TYPE_DUMBBELL_ROW,
         "Renegade Row" to Seg.EXERCISE_SEGMENT_TYPE_DUMBBELL_ROW,
-        "Hyperextensions" to Seg.EXERCISE_SEGMENT_TYPE_BACK_EXTENSION,
+        "Rückenstrecker" to Seg.EXERCISE_SEGMENT_TYPE_BACK_EXTENSION,
         "Good Mornings" to Seg.EXERCISE_SEGMENT_TYPE_BACK_EXTENSION,
         "Schulterdrücken" to Seg.EXERCISE_SEGMENT_TYPE_SHOULDER_PRESS,
         "Arnold-Press" to Seg.EXERCISE_SEGMENT_TYPE_SHOULDER_PRESS,

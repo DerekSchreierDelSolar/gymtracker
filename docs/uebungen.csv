@@ -66,8 +66,8 @@ Klimmzüge (Körpergewicht, Untergriff);Klimmzüge;Rücken;Körpergewicht;Chin-u
 Klimmzüge (Maschine / unterstützt);Klimmzüge;Rücken;Maschine;Assisted Pull-up Machine;;
 Klimmzüge (Widerstandsband);Klimmzüge;Rücken;Widerstandsband;Band-Assisted Pull-ups;;
 Australische Klimmzüge (Körpergewicht);Australische Klimmzüge;Rücken;Körpergewicht;Inverted Rows;;
-Hyperextensions (Körpergewicht);Hyperextensions;Rücken;Körpergewicht;Back Extensions;;
-Hyperextensions (Maschine);Hyperextensions;Rücken;Maschine;Back Extension Machine;;
+Rückenstrecker (Körpergewicht);Rückenstrecker;Rücken;Körpergewicht;Back Extensions;;
+Rückenstrecker (Maschine);Rückenstrecker;Rücken;Maschine;Back Extension Machine;;
 Superman (Körpergewicht);Superman;Rücken;Körpergewicht;Superman;;
 Bird-Dog (Körpergewicht);Bird-Dog;Rücken;Körpergewicht;Bird Dog;;
 Kniebeugen (Langhantel);Kniebeugen;Beine;Langhantel;Squat;;
@@ -412,7 +412,7 @@ Seitliches Oberkörperbeugen (Kurzhantel);Seitliches Oberkörperbeugen;Bauch;Kur
 Seitliches Oberkörperbeugen (Langhantel);Seitliches Oberkörperbeugen;Bauch;Langhantel;Barbell Side Bend;;
 Seitliches Oberkörperbeugen (Kabelzug);Seitliches Oberkörperbeugen;Bauch;Kabelzug;Cable Side Bend;;
 Seitliches Oberkörperbeugen (Körpergewicht);Seitliches Oberkörperbeugen;Bauch;Körpergewicht;Bodyweight Side Bend;;
-Seitliches Oberkörperbeugen (Hyperextension-Bank);Seitliches Oberkörperbeugen;Bauch;Körpergewicht;Side Hyperextensions;;
+Seitliches Oberkörperbeugen (Rückenstrecker-Bank);Seitliches Oberkörperbeugen;Bauch;Körpergewicht;Side Hyperextensions;;
 Pallof Press (Kabelzug);Pallof Press;Bauch;Kabelzug;Pallof Press;;
 Pallof Press (Widerstandsband);Pallof Press;Bauch;Widerstandsband;Band Pallof Press;;
 Swing (Kettlebell);Swing;Ganzkörper;Kettlebell;Kettlebell Swing;;

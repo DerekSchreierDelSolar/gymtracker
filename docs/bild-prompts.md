@@ -168,7 +168,7 @@ Next exercise, same character and style. The guinea pig, pull-up: hanging from a
 Next exercise, same character and style. The guinea pig, inverted row: hanging underneath a bar set at hip height, body straight, heels on the floor, pulling the chest up to the bar (side view).
 ```
 
-**025 · Hyperextensions** (Back Extensions) → `hyperextensions.png`
+**025 · Rückenstrecker** (Back Extensions) → `rueckenstrecker.png`
 ```
 Next exercise, same character and style. The guinea pig, back extension: on a 45-degree hyperextension bench, hips on the pad, feet locked, body straight, arms crossed over the chest (side view).
 ```

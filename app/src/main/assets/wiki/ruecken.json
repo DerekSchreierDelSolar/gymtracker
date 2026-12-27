@@ -345,7 +345,7 @@
       ["Je flacher der Körper, desto schwerer.", "The more horizontal your body, the harder it is."]
     ]
   },
-  "Hyperextensions": {
+  "Rückenstrecker": {
     "compound": false,
     "muscles": ["Gesäß, unterer Rücken, Beinbeuger", "Glutes, lower back, hamstrings"],
     "primary": ["glutes"],
