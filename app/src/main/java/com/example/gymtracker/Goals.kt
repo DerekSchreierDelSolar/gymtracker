@@ -365,7 +365,7 @@ fun GoalDialog(store: GymStore, goal: Goal?, onDismiss: () -> Unit) {
                             (store.favorites.filter { fitsType(store, t, it) }.sortedByName { exName(it) } + // Favoriten (★) zuerst
                                 trained.entries.filter { fitsType(store, t, it.key) }.sortedByDescending { it.value }.map { it.key }.take(30)).distinct()
                         else (CATALOG.map { it.name } + store.customNames).distinct()
-                            .filter { fitsType(store, t, it) && (q.isEmpty() || q in exName(it).lowercase() || q in it.lowercase()) }
+                            .filter { fitsType(store, t, it) && (nameMatches(it, q) || Machines.hits(q).containsKey(it)) }
                             .sortedByName { exName(it) }.favoritesFirst(store) { it }
                         // häufigste Übungen einzeln, Suchtreffer nach Grundübung zusammengefasst (ExerciseVariants.kt)
                         val frequent = q.isEmpty() && trained.keys.any { fitsType(store, t, it) }
@@ -389,7 +389,10 @@ fun GoalDialog(store: GymStore, goal: Goal?, onDismiss: () -> Unit) {
                                 ) {
                                     ExerciseIcon(name, store.groupOf(name), Modifier.size(32.dp))
                                     Spacer(Modifier.width(12.dp))
-                                    ProvideTextStyle(MaterialTheme.typography.bodyMedium) { NameWithStar(store, name) }
+                                    Column {
+                                        ProvideTextStyle(MaterialTheme.typography.bodyMedium) { NameWithStar(store, name) }
+                                        MachineHint(name, q)
+                                    }
                                 }
                             }
                         }

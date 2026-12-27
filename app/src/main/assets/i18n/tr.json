@@ -382,7 +382,7 @@
  "Muskeln (optional)": "Kaslar (isteğe bağlı)",
  "Anlegen": "Oluştur",
  "Übungskatalog": "Egzersiz kataloğu",
- "Wähle eine Kategorie – oder suche oben direkt nach einer Übung.": "Bir kategori seç – ya da üstten doğrudan bir egzersiz ara.",
+ "Wähle eine Kategorie – oder suche oben nach einer Übung oder einem Gerät, z. B. „Technogym Low Row“.": "Bir kategori seç – ya da üstten bir egzersiz veya alet ara, örn. “Technogym Low Row”.",
  "Tippe auf eine Übung, um sie zu deiner Liste hinzuzufügen – nochmal tippen entfernt sie wieder. Fehlt etwas? Oben mit + eine eigene Übung anlegen.": "Listene eklemek için bir egzersize dokun – tekrar dokunmak onu kaldırır. Eksik bir şey mi var? Üstteki + ile kendi egzersizini oluştur.",
  "Eigene Übungen": "Kendi egzersizlerin",
  "Zeit": "Süre",
@@ -4647,5 +4647,6 @@
  "↻ Einen Satz wiederholen, ohne alles neu zu tippen: Über den Feldern kg/Wdh. steht „↻ Wie letztes Mal (Satz 2): 80 kg × 8“ – immer der gleiche Satz wie am letzten Trainingstag: Bist du bei Satz 2, siehst du Satz 2 vom letzten Mal (hattest du damals weniger Sätze, den letzten; Aufwärmsätze zählen getrennt). Antippen füllt nur die Felder – gespeichert wird erst mit ＋. Der Chip erscheint nur bei leeren Feldern und nicht, wenn die Übung im Workout ein Standardgewicht hat (Workout → Ziel antippen → „Standardgewicht“) – dann steht das Gewicht schon im Feld. Im Verlauf früherer Tage holt ↻ neben einem Satz genau diesen Satz in die Felder.": "↻ Bir seti yeniden yazmadan tekrarla: kg/tekrar alanlarının üstünde “↻ Geçen seferki gibi (set 2): 80 kg × 8” görünür – her zaman son antrenman günündeki aynı set: 2. setteysen geçen seferki 2. seti görürsün (o zaman daha az set yaptıysan sonuncusunu; ısınma setleri ayrı sayılır). Dokunmak yalnızca alanları doldurur – ＋ ile kaydedilir. Çip yalnızca alanlar boşken görünür; egzersizin programda varsayılan ağırlığı varsa görünmez (program → hedefe dokun → “Varsayılan ağırlık”) – o zaman ağırlık zaten alanda yazılıdır. Önceki günlerin geçmişinde bir setin yanındaki ↻ tam olarak o seti alanlara kopyalar.",
  "Standardgewicht ({0}, optional)": "Varsayılan ağırlık ({0}, isteğe bağlı)",
  "Bitte eine gültige Zahl eintragen.": "Lütfen geçerli bir sayı gir.",
- "Steht im Training schon im Gewichtsfeld.": "Antrenmanda ağırlık alanına önceden yazılır."
+ "Steht im Training schon im Gewichtsfeld.": "Antrenmanda ağırlık alanına önceden yazılır.",
+ "Such einfach nach dem Namen, der auf dem Gerät steht, z. B. „Technogym Low Row“ oder „Hammer Strength Incline“. Du bekommst die passende Übung aus dem Katalog, darunter steht das gefundene Gerät. Nur „Technogym“ zeigt alle Übungen, für die Geräte dieser Marke hinterlegt sind. Bisher gibt es Technogym und Hammer Strength. Gespeichert wird immer die normale Übung, nicht das Gerät.": "Aletin üzerinde yazan adı ara, örn. “Technogym Low Row” veya “Hammer Strength Incline”. Katalogdaki uygun egzersizi görürsün, altında da bulunan alet yazar. Yalnızca “Technogym” yazarsan bu markanın aleti kayıtlı olan tüm egzersizler listelenir. Şimdilik Technogym ve Hammer Strength var. Her zaman normal egzersiz kaydedilir, alet değil."
 }

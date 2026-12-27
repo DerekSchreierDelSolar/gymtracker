@@ -927,7 +927,7 @@ fun WorkoutPickerScreen(store: GymStore, workout: Workout, onBack: () -> Unit) {
                         Column(Modifier.padding(top = if (workout.exercises.isEmpty()) 0.dp else 16.dp, bottom = 8.dp)) {
                             Text(tr("Übung hinzufügen", "Add exercise"), style = MaterialTheme.typography.titleMedium)
                             Text(
-                                tr("Wähle eine Kategorie – oder suche oben direkt nach einer Übung.", "Pick a category – or search for an exercise at the top."),
+                                tr("Wähle eine Kategorie – oder suche oben nach einer Übung oder einem Gerät, z. B. „Technogym Low Row“.", "Pick a category – or search at the top for an exercise or a machine, e.g. \"Technogym Low Row\"."),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -963,7 +963,7 @@ fun WorkoutPickerScreen(store: GymStore, workout: Workout, onBack: () -> Unit) {
                         if (group == null) item(key = "h_${g.name}") { GroupHeader(g) }
                         items(groupVariants(names, filter.query), key = { it.key }) { pick ->
                             val single = pick.single
-                            if (single != null) PickerRow(store, workout, single, onClick = { detail = single })
+                            if (single != null) PickerRow(store, workout, single, query = filter.query, onClick = { detail = single })
                             else {
                                 val n = pick.names.count { it in workout.exercises }
                                 VariantGroupRow(store, pick, if (n > 0) tr("✓ $n im Workout", "✓ $n in workout") else null, onClick = { sheetBase = pick.base })
@@ -978,7 +978,7 @@ fun WorkoutPickerScreen(store: GymStore, workout: Workout, onBack: () -> Unit) {
 
 /** Zeile der Auswahlliste: Bild, Name, bei Übungen im Workout das Ziel („✓ 3 Sätze“), Pfeil. */
 @Composable
-private fun PickerRow(store: GymStore, workout: Workout, name: String, onClick: () -> Unit) {
+private fun PickerRow(store: GymStore, workout: Workout, name: String, query: String = "", onClick: () -> Unit) {
     val group = store.groupOf(name)
     Row(
         Modifier
@@ -992,6 +992,7 @@ private fun PickerRow(store: GymStore, workout: Workout, name: String, onClick: 
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             NameWithStar(store, name)
+            MachineHint(name, query)
             if (name in workout.exercises) Text(
                 "✓ " + targetLabel(store.targetFor(workout, name), group),
                 style = MaterialTheme.typography.labelMedium,

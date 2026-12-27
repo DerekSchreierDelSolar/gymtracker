@@ -382,7 +382,7 @@
  "Muskeln (optional)": "Muscles (facultatif)",
  "Anlegen": "Créer",
  "Übungskatalog": "Catalogue d'exercices",
- "Wähle eine Kategorie – oder suche oben direkt nach einer Übung.": "Choisis une catégorie – ou cherche directement un exercice en haut.",
+ "Wähle eine Kategorie – oder suche oben nach einer Übung oder einem Gerät, z. B. „Technogym Low Row“.": "Choisis une catégorie – ou cherche en haut un exercice ou une machine, p. ex. « Technogym Low Row ».",
  "Tippe auf eine Übung, um sie zu deiner Liste hinzuzufügen – nochmal tippen entfernt sie wieder. Fehlt etwas? Oben mit + eine eigene Übung anlegen.": "Touche un exercice pour l'ajouter à ta liste – un nouveau toucher le retire. Il en manque un ? Crée ton propre exercice avec + en haut.",
  "Eigene Übungen": "Exercices personnalisés",
  "Zeit": "Temps",
@@ -4647,5 +4647,6 @@
  "↻ Einen Satz wiederholen, ohne alles neu zu tippen: Über den Feldern kg/Wdh. steht „↻ Wie letztes Mal (Satz 2): 80 kg × 8“ – immer der gleiche Satz wie am letzten Trainingstag: Bist du bei Satz 2, siehst du Satz 2 vom letzten Mal (hattest du damals weniger Sätze, den letzten; Aufwärmsätze zählen getrennt). Antippen füllt nur die Felder – gespeichert wird erst mit ＋. Der Chip erscheint nur bei leeren Feldern und nicht, wenn die Übung im Workout ein Standardgewicht hat (Workout → Ziel antippen → „Standardgewicht“) – dann steht das Gewicht schon im Feld. Im Verlauf früherer Tage holt ↻ neben einem Satz genau diesen Satz in die Felder.": "↻ Refaire une série sans tout retaper : au-dessus des champs kg/répétitions apparaît « ↻ Comme la dernière fois (série 2) : 80 kg × 8 » – toujours la même série que lors de ta dernière séance : à la série 2, tu vois la série 2 de la dernière fois (si tu avais fait moins de séries, la dernière ; les séries d’échauffement sont comptées à part). Un appui remplit seulement les champs – l’enregistrement se fait avec ＋. La puce n’apparaît que si les champs sont vides et pas si l’exercice a un poids par défaut dans le workout (workout → touche l’objectif → « Poids par défaut ») – le poids est alors déjà dans le champ. Dans l’historique des jours précédents, ↻ à côté d’une série copie exactement cette série dans les champs.",
  "Standardgewicht ({0}, optional)": "Poids par défaut ({0}, facultatif)",
  "Bitte eine gültige Zahl eintragen.": "Saisis un nombre valide.",
- "Steht im Training schon im Gewichtsfeld.": "Déjà rempli dans le champ du poids pendant la séance."
+ "Steht im Training schon im Gewichtsfeld.": "Déjà rempli dans le champ du poids pendant la séance.",
+ "Such einfach nach dem Namen, der auf dem Gerät steht, z. B. „Technogym Low Row“ oder „Hammer Strength Incline“. Du bekommst die passende Übung aus dem Katalog, darunter steht das gefundene Gerät. Nur „Technogym“ zeigt alle Übungen, für die Geräte dieser Marke hinterlegt sind. Bisher gibt es Technogym und Hammer Strength. Gespeichert wird immer die normale Übung, nicht das Gerät.": "Cherche simplement le nom inscrit sur la machine, p. ex. « Technogym Low Row » ou « Hammer Strength Incline ». Tu obtiens l'exercice correspondant du catalogue, avec la machine trouvée en dessous. « Technogym » seul affiche tous les exercices pour lesquels une machine de cette marque est enregistrée. Pour l'instant, il y a Technogym et Hammer Strength. L'app enregistre toujours l'exercice normal, pas la machine."
 }

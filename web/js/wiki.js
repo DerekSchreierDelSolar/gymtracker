@@ -1,6 +1,7 @@
 // Übungs-Wiki – entspricht Wiki.kt. Inhalte: wiki-data.js (erzeugt aus app/src/main/assets/wiki/*.json).
 
 import { WIKI } from './wiki-data.js';
+import { nameMatches, machineHits } from './machines.js';
 import { MUSCLE_INFO } from './muscle-data.js';
 import { SUPPLEMENTS } from './supplement-data.js';
 import { KNOWLEDGE } from './knowledge-data.js';
@@ -306,7 +307,7 @@ export function wikiScreen() {
   for (const c of CATALOG) {
     if (seen.has(c.base) || !WIKI[c.base]) continue;
     seen.add(c.base);
-    if (!q || CATALOG.some(v => v.base === c.base && (v.name.toLowerCase().includes(q) || v.en.toLowerCase().includes(q) || exName(v.name).toLowerCase().includes(q)))) bases.push(c);
+    if (!q || CATALOG.some(v => v.base === c.base && (nameMatches(v.name, q) || machineHits(q).has(v.name)))) bases.push(c);
   }
   const byGroup = GROUP_KEYS.map(g => [g, sortByName(bases.filter(c => c.group === g), c => baseName(c.base))]).filter(([, l]) => l.length);
 

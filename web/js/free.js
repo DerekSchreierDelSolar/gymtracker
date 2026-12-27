@@ -11,6 +11,7 @@ import { h, icon, chip, dialog, textField, muted, categoryRow } from './ui.js';
 import { nav, update, rerender, openDialog, closeDialog, emptyFilter } from './nav.js';
 import { isFav, nameWithStar } from './favorites.js';
 import { matches } from './filter.js';
+import { machineHint } from './machines.js';
 import { groupVariants, variantGroupRow, openVariantSheet } from './variants.js';
 
 export const FREE_WORKOUT_ID = -1;
@@ -58,7 +59,7 @@ export function freeAddPage(w, start) {
     : h('button', { class: 'chip', onclick: () => add([n]) }, '＋ ' + exName(n))));
   const line = n => h('button', { class: 'pick-row', onclick: () => (inTraining(n) ? open(n) : add([n])) },
     h('span', { html: exerciseIconHtml(n, store.groupOf(n), 36) }),
-    h('span', { class: 'grow' }, nameWithStar(n)),
+    h('span', { class: 'grow' }, nameWithStar(n), machineHint(n, query)),
     h('span', { class: inTraining(n) ? 'accent' : 'muted' }, inTraining(n) ? icon('check') : '+'));
   const header = text => h('h2', { class: 'section' }, text);
   // nach Grundübung zusammengefasst (variants.js), Ausführung im Blatt wählen
@@ -72,7 +73,7 @@ export function freeAddPage(w, start) {
   let rest;
   if (query.trim()) {
     const f = { ...emptyFilter(), query };
-    const hits = favoritesFirst(sortByName(all.filter(n => matches(f, n, store.groupOf(n))), exName), isFav).slice(0, 40);
+    const hits = favoritesFirst(sortByName(all.filter(n => matches(f, n, store.groupOf(n))), exName), isFav).slice(0, 60);
     rest = hits.length ? lines(hits, query) : muted(tr('Keine Übung gefunden.', 'No exercise found.'));
   } else {
     rest = h('div', { class: 'category-list' }, GROUP_KEYS.map(g => {

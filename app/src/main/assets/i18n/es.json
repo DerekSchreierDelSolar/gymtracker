@@ -382,7 +382,7 @@
  "Muskeln (optional)": "Músculos (opcional)",
  "Anlegen": "Crear",
  "Übungskatalog": "Catálogo de ejercicios",
- "Wähle eine Kategorie – oder suche oben direkt nach einer Übung.": "Elige una categoría – o busca un ejercicio directamente arriba.",
+ "Wähle eine Kategorie – oder suche oben nach einer Übung oder einem Gerät, z. B. „Technogym Low Row“.": "Elige una categoría – o busca arriba un ejercicio o una máquina, p. ej. «Technogym Low Row».",
  "Tippe auf eine Übung, um sie zu deiner Liste hinzuzufügen – nochmal tippen entfernt sie wieder. Fehlt etwas? Oben mit + eine eigene Übung anlegen.": "Toca un ejercicio para añadirlo a tu lista – otro toque lo quita. ¿Falta algo? Crea un ejercicio propio arriba con +.",
  "Eigene Übungen": "Ejercicios propios",
  "Zeit": "Tiempo",
@@ -4647,5 +4647,6 @@
  "↻ Einen Satz wiederholen, ohne alles neu zu tippen: Über den Feldern kg/Wdh. steht „↻ Wie letztes Mal (Satz 2): 80 kg × 8“ – immer der gleiche Satz wie am letzten Trainingstag: Bist du bei Satz 2, siehst du Satz 2 vom letzten Mal (hattest du damals weniger Sätze, den letzten; Aufwärmsätze zählen getrennt). Antippen füllt nur die Felder – gespeichert wird erst mit ＋. Der Chip erscheint nur bei leeren Feldern und nicht, wenn die Übung im Workout ein Standardgewicht hat (Workout → Ziel antippen → „Standardgewicht“) – dann steht das Gewicht schon im Feld. Im Verlauf früherer Tage holt ↻ neben einem Satz genau diesen Satz in die Felder.": "↻ Repetir una serie sin volver a escribirla: encima de los campos kg/repeticiones aparece «↻ Como la última vez (serie 2): 80 kg × 8» – siempre la misma serie que en tu último día de entrenamiento: en la serie 2 ves la serie 2 de la última vez (si entonces hiciste menos series, la última; las series de calentamiento se cuentan aparte). Al tocarlo solo se rellenan los campos – se guarda con ＋. El chip solo aparece con los campos vacíos y no si el ejercicio tiene un peso predeterminado en la rutina (rutina → toca el objetivo → «Peso predeterminado»): entonces el peso ya está en el campo. En el historial de días anteriores, ↻ junto a una serie copia exactamente esa serie en los campos.",
  "Standardgewicht ({0}, optional)": "Peso predeterminado ({0}, opcional)",
  "Bitte eine gültige Zahl eintragen.": "Introduce un número válido.",
- "Steht im Training schon im Gewichtsfeld.": "Ya aparece en el campo de peso durante el entrenamiento."
+ "Steht im Training schon im Gewichtsfeld.": "Ya aparece en el campo de peso durante el entrenamiento.",
+ "Such einfach nach dem Namen, der auf dem Gerät steht, z. B. „Technogym Low Row“ oder „Hammer Strength Incline“. Du bekommst die passende Übung aus dem Katalog, darunter steht das gefundene Gerät. Nur „Technogym“ zeigt alle Übungen, für die Geräte dieser Marke hinterlegt sind. Bisher gibt es Technogym und Hammer Strength. Gespeichert wird immer die normale Übung, nicht das Gerät.": "Busca simplemente el nombre que pone en la máquina, p. ej. «Technogym Low Row» o «Hammer Strength Incline». Obtienes el ejercicio correspondiente del catálogo, con la máquina encontrada debajo. Solo «Technogym» muestra todos los ejercicios que tienen una máquina de esa marca. Por ahora están Technogym y Hammer Strength. Siempre se guarda el ejercicio normal, no la máquina."
 }

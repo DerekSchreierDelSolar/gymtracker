@@ -84,7 +84,10 @@ fun FreeAddPage(
         ) {
             ExerciseIcon(n, g, Modifier.size(36.dp))
             Spacer(Modifier.width(12.dp))
-            Box(Modifier.weight(1f)) { NameWithStar(store, n) }
+            Column(Modifier.weight(1f)) {
+                NameWithStar(store, n)
+                MachineHint(n, query)
+            }
             Text(
                 if (inTraining(n)) "✓" else "+",
                 style = MaterialTheme.typography.titleLarge,
@@ -157,7 +160,7 @@ fun FreeAddPage(
         val all = allExerciseNames(store)
         if (query.isNotBlank()) {
             val f = ExerciseFilter(query = query)
-            val hits = all.filter { f.matches(it, store.groupOf(it)) }.sortedByName { exName(it) }.favoritesFirst(store) { it }.take(40)
+            val hits = all.filter { f.matches(it, store.groupOf(it)) }.sortedByName { exName(it) }.favoritesFirst(store) { it }.take(60)
             if (hits.isEmpty()) item { Text(tr("Keine Übung gefunden.", "No exercise found."), color = MaterialTheme.colorScheme.onSurfaceVariant) }
             items(groupVariants(hits, query), key = { "q_" + it.key }) { PickLine(it) }
         } else {

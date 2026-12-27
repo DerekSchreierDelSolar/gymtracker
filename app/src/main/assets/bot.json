@@ -129,6 +129,11 @@
             "In the exercise catalog tap ＋ at the top. Enter name, muscle group, equipment, timing and the muscles involved."]
     },
     {
+      "keys": ["technogym", "hammer strength", "hersteller", "geraetename", "geraetehersteller", "manufacturer", "machine brand", "fabricant", "produttore", "fabricante", "uretici"],
+      "a": ["Such einfach nach dem Namen, der auf dem Gerät steht, z. B. „Technogym Low Row“ oder „Hammer Strength Incline“. Du bekommst die passende Übung aus dem Katalog, darunter steht das gefundene Gerät. Nur „Technogym“ zeigt alle Übungen, für die Geräte dieser Marke hinterlegt sind. Bisher gibt es Technogym und Hammer Strength. Gespeichert wird immer die normale Übung, nicht das Gerät.",
+            "Just search for the name on the machine, e.g. \"Technogym Low Row\" or \"Hammer Strength Incline\". You get the matching catalog exercise with the machine shown below it. Searching only \"Technogym\" lists every exercise that has a machine of that brand. So far Technogym and Hammer Strength are included. The app always saves the normal exercise, not the machine."]
+    },
+    {
       "keys": ["katalog", "uebungskatalog", "uebung hinzufuegen", "catalog", "add exercise", "catalogue", "ajouter exercice", "catalogo", "aggiungere esercizio", "anadir ejercicio", "egzersiz ekle"],
       "a": ["Der Katalog hat 177 Übungen. Unter „Workouts“ → „Freies Training“ unten rechts auf „＋ Übung“ – dann Übungen antippen, um sie zu deiner Liste hinzuzufügen. Suche und Filter (Muskelgruppe, Gerät) helfen beim Finden.",
             "The catalog has 177 exercises. Under \"Workouts\" → \"Free workout\" tap \"＋ Exercise\" – then tap exercises to add them to your list. Search and filters (muscle group, equipment) help you find them."]

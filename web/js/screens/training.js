@@ -17,6 +17,7 @@ import {
 } from '../ui.js';
 import { nav, update, go, openDialog, closeDialog, onSwipe, rerender, emptyFilter } from '../nav.js';
 import { matches } from '../filter.js';
+import { machineHint } from '../machines.js';
 import { groupVariants, variantGroupRow, variantLabel } from '../variants.js';
 import { isFav, nameWithStar } from '../favorites.js';
 import { FREE_WORKOUT_ID, allExerciseNames, freeAddPage, saveAsWorkoutButton } from '../free.js';
@@ -586,7 +587,7 @@ function swapSheet(w, start, name) {
     const sub = [used ? tr('schon im Training', 'already in this workout') : note, last ? tr('zuletzt ', 'last ') + fmtSet(last, isCardio(g)) : null].filter(Boolean);
     return h('div', { class: ['cat-row', label && 'variant-row'], role: 'button', 'aria-disabled': used ? 'true' : null, onclick: () => { if (!used) pick(n); } },
       label ? null : h('span', { html: exerciseIconHtml(n, g, 40) }),
-      h('div', { class: 'grow' }, h('span', null, nameWithStar(n, label ?? exName(n))), sub.length ? h('small', { class: 'muted' }, sub.join(' · ')) : null),
+      h('div', { class: 'grow' }, h('span', null, nameWithStar(n, label ?? exName(n))), label ? null : machineHint(n, st.query), sub.length ? h('small', { class: 'muted' }, sub.join(' · ')) : null),
       wikiButton(n),
       used ? h('span', { class: 'accent' }, icon('check')) : null);
   };

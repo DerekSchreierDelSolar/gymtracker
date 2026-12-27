@@ -826,6 +826,7 @@ fun SwapSheet(
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 NameWithStar(store, n)
+                MachineHint(n, query)
                 val sub = listOfNotNull(
                     if (used) tr("schon im Training", "already in this workout") else note,
                     last?.let { tr("zuletzt ", "last ") + fmtSet(it, g.isCardio) }

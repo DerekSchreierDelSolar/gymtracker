@@ -143,6 +143,17 @@ writeFileSync(join(root, 'web/js/wiki-data.js'),
   `export const WIKI = ${JSON.stringify(wiki)};\n`);
 console.log(`wiki-data.js: ${Object.keys(wiki).length} Einträge`);
 
+// ----- Studio-Geräte von Herstellern (nur für die Suche): app/src/main/assets/machines.json → web/js/machine-data.js -----
+const machines = JSON.parse(readFileSync(join(root, 'app/src/main/assets/machines.json'), 'utf8'));
+for (const [brand, list] of Object.entries(machines)) for (const [m, ex] of Object.entries(list)) {
+  if (!Array.isArray(ex) || !ex.length) throw new Error(`machines.json: Übungen fehlen bei ${brand} ${m}`);
+  for (const e of ex) if (!names.has(e)) throw new Error(`machines.json: unbekannte Übung ${e} bei ${brand} ${m}`);
+}
+writeFileSync(join(root, 'web/js/machine-data.js'),
+  `// AUTOMATISCH ERZEUGT von web/tools/gen-data.mjs aus app/src/main/assets/machines.json – nicht von Hand ändern!\n` +
+  `export const MACHINES = ${JSON.stringify(machines)};\n`);
+console.log(`machine-data.js: ${Object.values(machines).reduce((n, l) => n + Object.keys(l).length, 0)} Geräte, ${Object.keys(machines).length} Hersteller`);
+
 // ----- Körperdiagramm (Meerschweinchen): Formen und Muskelnamen aus BodyMap.kt → web/js/body-data.js -----
 const bodyKt = read('BodyMap.kt');
 const muscles = Object.fromEntries([...block(bodyKt, 'val MUSCLES: Map<String, WikiText> = linkedMapOf(').matchAll(

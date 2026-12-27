@@ -5,6 +5,7 @@ import { nowMs, catalogEntry } from './core.js';
 import { store, GOAL_NEEDS_EXERCISE } from './store.js';
 import { fmtKg, fmtWU, wUnit, fromUnit, isLb, tr, exName, fmtW, fmtDate, isTimed, isCardio, isTop, isWork, startOfWeek, addDays, parseNum, sortByName, favoritesFirst } from './core.js';
 import { nameWithStar, isFav } from './favorites.js';
+import { nameMatches, machineHits, machineHint } from './machines.js';
 import { groupVariants, variantGroupRow, variantLabel } from './variants.js';
 import { baseName } from './wiki.js';
 import { CATALOG } from './data.js';
@@ -216,7 +217,7 @@ export function goalDialog(goal) {
     // Schritt 2a: Übung wählen. Suchtreffer nach Grundübung zusammengefasst (variants.js); die Ausführungen klappen hier
     // in der Liste auf (st.base) statt im Blatt, weil der Ziel-Dialog schon offen ist (Android: VariantSheet)
     const pickRow = (n, label) => h('button', { class: 'pick-row', onclick: () => { st.exercise = n; st.text = ''; st.base = null; rerender(); } },
-      h('span', { html: exerciseIconHtml(n, store.groupOf(n), 32) }), h('span', { class: 'grow' }, nameWithStar(n, label)));
+      h('span', { html: exerciseIconHtml(n, store.groupOf(n), 32) }), h('span', { class: 'grow' }, nameWithStar(n, label), label ? null : machineHint(n, st.query)));
     const pickList = (list, single) => {
       if (st.base) {
         const names = list.filter(n => catalogEntry(n)?.base === st.base);
@@ -236,7 +237,7 @@ export function goalDialog(goal) {
       // Favoriten (★) zuerst (wie GoalDialog)
       const list = showTrained ? [...new Set([...sortByName(store.favorites.filter(n => fitsType(t, n)), exName), ...trained.slice(0, 30)])]
         : favoritesFirst(sortByName([...new Set([...CATALOG.map(c => c.name), ...store.customNames])]
-          .filter(n => fitsType(t, n) && (!q || exName(n).toLowerCase().includes(q) || n.toLowerCase().includes(q))), exName), isFav);
+          .filter(n => fitsType(t, n) && (nameMatches(n, q) || machineHits(q).has(n))), exName), isFav);
       return [head,
         textField({ id: 'goal-search', label: tr('Übung suchen', 'Search exercise'), value: st.query, oninput: v => { st.query = v; st.base = null; rerender(); } }),
         showTrained ? muted(tr('Deine häufigsten Übungen – oder oben suchen', 'Your most frequent exercises – or search above'), 'small') : null,

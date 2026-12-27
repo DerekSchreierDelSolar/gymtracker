@@ -174,7 +174,7 @@ fun CatalogScreen(
                 ) {
                     item {
                         Text(
-                            tr("Wähle eine Kategorie – oder suche oben direkt nach einer Übung.", "Pick a category – or search for an exercise at the top."),
+                            tr("Wähle eine Kategorie – oder suche oben nach einer Übung oder einem Gerät, z. B. „Technogym Low Row“.", "Pick a category – or search at the top for an exercise or a machine, e.g. \"Technogym Low Row\"."),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -269,6 +269,7 @@ fun CatalogScreen(
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
+                                MachineHint(entry.name, filter.query)
                             }
                             WikiButton(entry.name)
                             Text(

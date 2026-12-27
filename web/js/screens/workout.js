@@ -23,6 +23,7 @@ import { groupVariants, variantGroupRow, openVariantSheet } from '../variants.js
 
 let pickFavsOpen = false; // Favoriten-Abschnitt beim Workout-Bearbeiten aufgeklappt
 
+import { machineHint } from '../machines.js';
 import { filterActions, filterBar, matches, noFilterResults, filterActive } from '../filter.js';
 
 const sortedGroups = names => [...new Set(names.map(n => store.groupOf(n)))].sort((a, b) => GROUP_KEYS.indexOf(a) - GROUP_KEYS.indexOf(b));
@@ -523,7 +524,7 @@ export function workoutPickerScreen(w) {
     const g = store.groupOf(name);
     return h('button', { class: 'pick-row', onclick: () => go({ pickDetail: name }) },
       h('span', { html: exerciseIconHtml(name, g, 40) }),
-      h('span', { class: 'grow' }, h('span', null, nameWithStar(name)),
+      h('span', { class: 'grow' }, h('span', null, nameWithStar(name)), machineHint(name, f.query),
         w.exercises.includes(name) ? h('small', { class: 'accent pick-target' }, '✓ ' + targetLabel(store.targetFor(w, name), g)) : null),
       h('span', { class: 'muted' }, icon('chevron')));
   };
@@ -533,7 +534,7 @@ export function workoutPickerScreen(w) {
     content = h('div', { class: 'pad' },
       w.exercises.length ? [h('h2', { class: 'section' }, tr('In diesem Workout', 'In this workout') + ` (${w.exercises.length})`), w.exercises.map(row)] : null,
       h('h2', { class: 'section' }, tr('Übung hinzufügen', 'Add exercise')),
-      muted(tr('Wähle eine Kategorie – oder suche oben direkt nach einer Übung.', 'Pick a category – or search for an exercise at the top.'), 'small'),
+      muted(tr('Wähle eine Kategorie – oder suche oben nach einer Übung oder einem Gerät, z. B. „Technogym Low Row“.', 'Pick a category – or search at the top for an exercise or a machine, e.g. "Technogym Low Row".'), 'small'),
       // Favoriten (★) vor den Kategorien – aufklappbar, standardmäßig zu (wie WorkoutPickerScreen)
       (() => {
         const favs = sortByName(visible.filter(n => isFav(n) && !w.exercises.includes(n)), exName); // schon im Workout → steht oben
@@ -623,7 +624,7 @@ export function catalogScreen() {
   if (!visible.length && !custom.length) content = noFilterResults('catalog');
   else if (overview) {
     content = h('div', { class: 'pad' },
-      muted(tr('Wähle eine Kategorie – oder suche oben direkt nach einer Übung.', 'Pick a category – or search for an exercise at the top.'), 'small'),
+      muted(tr('Wähle eine Kategorie – oder suche oben nach einer Übung oder einem Gerät, z. B. „Technogym Low Row“.', 'Pick a category – or search at the top for an exercise or a machine, e.g. "Technogym Low Row".'), 'small'),
       h('div', { class: 'category-list' }, GROUP_KEYS.map(g => {
         const names = [...visible.filter(c => c.group === g).map(c => c.name), ...custom.filter(n => store.groupOf(n) === g)];
         return names.length ? categoryRow(g, groupLabel(g), muscleIconHtml(g, 44), groupColor(g), names.length,
@@ -656,7 +657,7 @@ export function catalogScreen() {
         const added = store.hasExercise(c.name);
         return h('div', { class: 'cat-row', role: 'button', onclick: () => (added ? removeAgain(c.name) : store.addExercise(c.name, c.group)) }, // nochmal tippen = entfernen
           h('span', { html: exerciseIconHtml(c.name, g, 40) }),
-          h('div', { class: 'grow' }, h('span', null, nameWithStar(c.name)), h('small', { class: 'muted' }, equipmentLabel(c.equipment))),
+          h('div', { class: 'grow' }, h('span', null, nameWithStar(c.name)), h('small', { class: 'muted' }, equipmentLabel(c.equipment)), machineHint(c.name, f.query)),
           wikiButton(c.name),
           h('span', { class: ['add-mark', added && 'accent'] }, added ? '✓' : '+'));
       })]));

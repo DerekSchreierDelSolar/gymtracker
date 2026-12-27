@@ -39,15 +39,15 @@ data class ExerciseFilter(
     fun matches(name: String, group: MuscleGroup): Boolean =
         (groups.isEmpty() || group in groups) &&
             (equipment.isEmpty() || equipmentOf(name) in equipment) &&
-            matchesQuery(name)
+            (nameMatches(name, query) || Machines.hits(query).containsKey(name)) // „Technogym Low Row“
+}
 
-    /** Sucht im gespeicherten (deutschen), im englischen und im angezeigten Namen (andere Sprachen), Groß-/Kleinschreibung egal. */
-    private fun matchesQuery(name: String): Boolean {
-        val q = query.trim()
-        if (q.isEmpty()) return true
-        val en = catalogOf(name)?.en ?: ""
-        return name.contains(q, ignoreCase = true) || en.contains(q, ignoreCase = true) || exName(name).contains(q, ignoreCase = true)
-    }
+/** Sucht im gespeicherten (deutschen), im englischen und im angezeigten Namen (andere Sprachen), Groß-/Kleinschreibung egal. */
+fun nameMatches(name: String, query: String): Boolean {
+    val q = query.trim()
+    if (q.isEmpty()) return true
+    val en = catalogOf(name)?.en ?: ""
+    return name.contains(q, ignoreCase = true) || en.contains(q, ignoreCase = true) || exName(name).contains(q, ignoreCase = true)
 }
 
 /** Element hinzufügen, falls nicht enthalten – sonst entfernen. */

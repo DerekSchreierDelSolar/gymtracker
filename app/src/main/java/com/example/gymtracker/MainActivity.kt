@@ -32,6 +32,7 @@ class MainActivity : ComponentActivity() {
         store.onWeightChange = { old, new -> HealthSync.onWeightChange(applicationContext, old, new) }
         store.onTrainingFinished = { if (HealthSync.enabled) HealthSync.sync(applicationContext, store) }
         Wiki.load(applicationContext)
+        Machines.load(applicationContext)
         MuscleWiki.load(applicationContext)
         SupplementWiki.load(applicationContext)
         Knowledge.load(applicationContext)

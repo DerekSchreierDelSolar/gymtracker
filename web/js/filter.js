@@ -1,20 +1,18 @@
 // Filter für Übungslisten (Kategorie / Gerät / Suche) – entspricht Filter.kt.
 // Innerhalb einer Dimension ODER (Brust oder Rücken), zwischen den Dimensionen UND.
 
-import { equipmentOf, catalogEntry, groupLabel, equipmentLabel, tr, exName } from './core.js';
+import { equipmentOf, groupLabel, equipmentLabel, tr } from './core.js';
 import { muscleIconHtml } from './pictograms.js';
 import { h, iconBtn, icon, chip } from './ui.js';
 import { nav, rerender, emptyFilter } from './nav.js';
+import { nameMatches, machineHits } from './machines.js';
 
 export const filterActive = f => f.groups.size > 0 || f.equipment.size > 0 || f.query.trim() !== '';
 
 export function matches(f, name, group) {
   if (f.groups.size && !f.groups.has(group)) return false;
   if (f.equipment.size && !f.equipment.has(equipmentOf(name))) return false;
-  const q = f.query.trim().toLowerCase();
-  if (!q) return true;
-  const en = catalogEntry(name)?.en ?? '';
-  return name.toLowerCase().includes(q) || en.toLowerCase().includes(q) || exName(name).toLowerCase().includes(q);
+  return nameMatches(name, f.query) || machineHits(f.query).has(name); // „Technogym Low Row“
 }
 
 const toggle = (set, x) => (set.has(x) ? set.delete(x) : set.add(x));
