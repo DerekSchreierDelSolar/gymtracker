@@ -13,38 +13,42 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 
 // ---------- Früheren Satz übernehmen (Roadmap 30) ----------
-// Chip „↻ Wie eben / Wie letztes Mal“ über den Eingabefeldern (nur wenn die Felder leer sind) und ↻ je Satz in den
+// Chip „↻ Wie letztes Mal (Satz n)“ über den Eingabefeldern (nur wenn die Felder leer sind) und ↻ je Satz in den
 // früheren Tagen des Verlaufs. Übernehmen füllt nur die Felder – gespeichert wird wie immer mit ＋.
-// Web: repeatCandidate / repeatChip in screens/exercise.js.
+// Web: repeatCandidate / repeatSlot in screens/exercise.js.
 
 /** Übernahme aus dem Verlauf: Übung → Satz; `SetInput` liest den Eintrag, füllt die Felder und entfernt ihn wieder. */
 object RepeatFill {
     val requests = mutableStateMapOf<String, GymSet>()
 }
 
+/** Vorschlag: [number] = Nummer des Arbeitssatzes vom letzten Mal (Aufwärmen: null), [now] = Satz von eben (noch kein „letztes Mal“) */
+data class RepeatSuggestion(val set: GymSet, val number: Int?, val now: Boolean)
+
 /**
- * Vorschlag für die Felder: (Satz, heute?) oder null.
- * Heute schon trainiert → letzter passender Satz von heute („Wie eben“); sonst vom letzten Trainingstag der beste
- * Arbeitssatz (höchstes Gewicht, dann mehr Wdh.; ohne Aufwärmen/Drop, falls möglich). Aufwärmen gewählt → letzter Aufwärmsatz.
+ * Vorschlag für die Felder oder null. Immer der gleiche Satz wie am letzten Trainingstag vor [since] (Trainingsstart bzw.
+ * heute 0 Uhr): 2. Arbeitssatz heute → 2. Arbeitssatz vom letzten Mal; damals weniger Sätze → der letzte.
+ * Aufwärmsätze werden getrennt gezählt. Noch nie vorher trainiert → letzter Satz von eben.
  */
-fun repeatCandidate(store: GymStore, exercise: String, warmup: Boolean): Pair<GymSet, Boolean>? {
+fun repeatCandidate(store: GymStore, exercise: String, warmup: Boolean, since: Long): RepeatSuggestion? {
     val sets = store.setsFor(exercise).filter { if (warmup) it.type == SetType.WARMUP else it.isWork } // neueste zuerst
-    val today = dayKey(nowMs())
-    sets.firstOrNull { dayKey(it.time) == today }?.let { return it to true }
-    val last = sets.firstOrNull() ?: return null
-    if (warmup) return last to false
-    val day = sets.filter { dayKey(it.time) == dayKey(last.time) }
-    val pool = day.filter { it.isTop }.ifEmpty { day }
-    return pool.maxWith(compareBy<GymSet>({ it.weight }, { it.reps })) to false
+    val (current, before) = sets.partition { it.time >= since }
+    val last = before.firstOrNull() ?: return current.firstOrNull()?.let { RepeatSuggestion(it, null, true) }
+    val day = before.filter { dayKey(it.time) == dayKey(last.time) }.reversed() // in Trainings-Reihenfolge
+    val i = current.size.coerceAtMost(day.size - 1)
+    return RepeatSuggestion(day[i], if (warmup) null else i + 1, false)
 }
 
 /** Chip über den Eingabefeldern */
 @Composable
-fun RepeatChip(set: GymSet, today: Boolean, cardio: Boolean, onClick: () -> Unit) {
-    AssistChip(
-        onClick = onClick,
-        label = { Text((if (today) tr("↻ Wie eben: ", "↻ Same as before: ") else tr("↻ Wie letztes Mal: ", "↻ Like last time: ")) + fmtSet(set, cardio)) }
-    )
+fun RepeatChip(s: RepeatSuggestion, cardio: Boolean, onClick: () -> Unit) {
+    val n = s.number
+    val label = when {
+        s.now -> tr("↻ Wie eben: ", "↻ Same as before: ")
+        n != null -> tr("↻ Wie letztes Mal (Satz $n): ", "↻ Like last time (set $n): ")
+        else -> tr("↻ Wie letztes Mal: ", "↻ Like last time: ")
+    }
+    AssistChip(onClick = onClick, label = { Text(label + fmtSet(s.set, cardio)) })
 }
 
 /** Fester Platz für Chip bzw. Hinweis über den Feldern (gleich hoch, damit nichts springt) */

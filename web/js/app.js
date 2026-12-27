@@ -149,6 +149,7 @@ setBackHandler(() => {
 
 const scrollPositions = new Map();
 let rendering = false, again = false;
+let shownDialog = null; // zuletzt gezeichneter Dialog (nav.dialog)
 
 function render() {
   if (rendering) { again = true; return; } // Änderung während des Zeichnens → danach nochmal
@@ -168,7 +169,16 @@ function render() {
       document.documentElement.lang = appLanguage;
       const view = currentScreen();
       addTrainingBar(view);
-      root.replaceChildren(view, nav.dialog ? nav.dialog() : '', debugClockBadge());
+      // Derselbe Dialog wird nur neu gezeichnet: Einblend-Animation nicht wiederholen (flackert sonst bei jedem
+      // Buchstaben) und seine Scroll-Position behalten
+      const scroller = '.dialog-body, .sheet-body';
+      const sameDialog = nav.dialog != null && nav.dialog === shownDialog;
+      const dialogScroll = sameDialog ? root.querySelector(scroller)?.scrollTop ?? 0 : 0;
+      const dialogView = nav.dialog ? nav.dialog() : '';
+      if (sameDialog) dialogView.classList?.add('still');
+      shownDialog = nav.dialog;
+      root.replaceChildren(view, dialogView, debugClockBadge());
+      if (dialogScroll) { const el = root.querySelector(scroller); if (el) el.scrollTop = dialogScroll; }
 
       const main = root.querySelector('main.content');
       if (main) main.scrollTop = scrollPositions.get(main.dataset.scroll) ?? 0;

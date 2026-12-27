@@ -25,7 +25,7 @@ export const freeSessions = () => allSessions(store).filter(t => t.workoutId ===
 export const lastFreeSession = (before = Infinity) => freeSessions().find(t => t.start < before) ?? null;
 
 /** Alle Übungen, die man hinzufügen kann: Katalog + eigene. */
-const allExerciseNames = () => [...CATALOG.map(c => c.name), ...store.customNames.filter(n => !catalogEntry(n))];
+export const allExerciseNames = () => [...CATALOG.map(c => c.name), ...store.customNames.filter(n => !catalogEntry(n))];
 
 /** Übungen ins laufende freie Training (auch in „Meine Übungen“) und zur ersten davon springen. */
 export function addFree(names, extra = {}) {
@@ -118,7 +118,7 @@ export function saveAsWorkoutButton(t, onOpenWorkout) {
   const ask = () => {
     const st = { name: tr('Freies Training', 'Free workout') + ' ' + fmtDate(t.start) };
     openDialog(() => dialog(tr('Als Workout speichern', 'Save as workout'), [
-      textField({ id: 'save-workout', label: tr('Name', 'Name'), value: st.name, oninput: v => { st.name = v; rerender(); } }),
+      textField({ id: 'save-workout', label: tr('Name', 'Name'), value: st.name, oninput: v => { const was = !st.name.trim(); st.name = v; if (was !== !v.trim()) rerender(); } }),
       muted(exercises.map(exName).join(' · '), 'small'),
     ], [
       { label: tr('Abbrechen', 'Cancel'), onClick: closeDialog },

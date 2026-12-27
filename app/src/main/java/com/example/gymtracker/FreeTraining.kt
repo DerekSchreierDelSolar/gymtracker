@@ -29,7 +29,7 @@ fun lastFreeSession(store: GymStore, before: Long = Long.MAX_VALUE): TrainingSes
     freeSessions(store).firstOrNull { it.start < before }
 
 /** Alle Übungen, die man hinzufügen kann: Katalog + eigene. */
-private fun allExerciseNames(store: GymStore): List<String> =
+fun allExerciseNames(store: GymStore): List<String> =
     CATALOG.map { it.name } + store.customNames.filter { n -> CATALOG.none { it.name.equals(n, ignoreCase = true) } }
 
 /**

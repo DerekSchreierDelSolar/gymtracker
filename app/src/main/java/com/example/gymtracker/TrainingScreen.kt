@@ -413,11 +413,11 @@ fun TrainingExercisePage(
     val target = store.targetFor(workout, name)
     // Frühere Trainings dieser Übung (vor diesem Training), nach Tag gruppiert, neuester zuerst
     val previousDays = store.setsFor(name).filter { it.time < start }.groupBy { fmtDate(it.time) }
-    var showAlternatives by remember { mutableStateOf(false) }
+    var showSwap by remember { mutableStateOf(false) }
     // 🎯-Zeile antippen → Gewicht ins kg-Feld (Roadmap 76)
     var applied by remember(name) { mutableStateOf<Double?>(null) }
     var applyKey by remember(name) { mutableIntStateOf(0) }
-    if (showAlternatives) AlternativesSheet(store, workout, start, name, original, onPick = { showAlternatives = false; onSwap(it) }, onDismiss = { showAlternatives = false })
+    if (showSwap) SwapSheet(store, workout, start, name, original, onPick = { showSwap = false; onSwap(it) }, onDismiss = { showSwap = false })
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().onFocusChanged { if (it.hasFocus) onFocusInput() },
@@ -429,8 +429,8 @@ fun TrainingExercisePage(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(exName(name), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                 WikiButton(name)
-                // ⇄ = für heute eine ähnliche Übung machen (Workout bleibt unverändert)
-                IconAction(Ico.SWAP, onClick = { showAlternatives = true }, tint = MaterialTheme.colorScheme.primary)
+                // ⇄ = für heute eine andere Übung machen (Workout bleibt unverändert)
+                IconAction(Ico.SWAP, onClick = { showSwap = true }, tint = MaterialTheme.colorScheme.primary)
             }
             if (original != null) Text(
                 tr("Heute statt „${exName(original)}“", "Today instead of \"${exName(original)}\""),
@@ -480,7 +480,8 @@ fun TrainingExercisePage(
             SetInput(
                 store, name, onAdded = onAdded,
                 startWithWarmup = today.isEmpty() && strength,
-                weightOverride = applied, weightApplyKey = applyKey
+                weightOverride = applied, weightApplyKey = applyKey,
+                since = start
             )
         }
         item { NoteButton(store, name) }
@@ -781,12 +782,13 @@ fun vibrate(context: Context) {
 }
 
 /**
- * Blatt „Alternative für heute“: ähnliche Übungen (gleiche Muskeln) mit Übereinstimmung in %,
- * ⓘ öffnet das Wiki. Ist schon getauscht, steht oben „Zurück zu …“.
+ * Blatt „Übung austauschen“: Suche über alle Übungen, ohne Suche die 3 ähnlichsten und alle Kategorien (antippen klappt auf).
+ * Übungen, die schon im Training sind, tragen ✓ und sind nicht wählbar. Ist schon getauscht, steht oben „Zurück zu …“.
+ * Web: swapSheet in training.js.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AlternativesSheet(
+fun SwapSheet(
     store: GymStore,
     workout: Workout,
     start: Long,
@@ -795,20 +797,69 @@ fun AlternativesSheet(
     onPick: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    // Übungen, die schon im Training sind, nicht anbieten (außer dem Original zum Zurücktauschen)
-    val list = remember(name) { similarExercises(store, original ?: name, exclude = workout.exercises + listOfNotNull(original)) }
-        .filter { it.first != name }
+    var query by rememberSaveable { mutableStateOf("") }
+    var openGroup by rememberSaveable { mutableStateOf<String?>(null) }
+    // Grundübung, deren Ausführungen gerade im Blatt stehen (ExerciseVariants.kt)
+    var variants by remember { mutableStateOf<PickItem?>(null) }
+    val similar = remember(name) {
+        similarExercises(store, original ?: name, exclude = workout.exercises + listOfNotNull(original)).filter { it.first != name }.take(3)
+    }
+    val all = remember(store.revision) { allExerciseNames(store) }
     val hasSets = store.setsBetween(name, start, Long.MAX_VALUE).isNotEmpty()
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    val inTraining = { n: String -> n in workout.exercises }
+
+    @Composable
+    fun Line(n: String, note: String? = null) {
+        val g = store.groupOf(n)
+        val used = inTraining(n)
+        val last = store.setsFor(n).firstOrNull()
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(MaterialTheme.shapes.medium)
+                .clickable(enabled = !used) { onPick(n) }
+                .padding(vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ExerciseIcon(n, g, Modifier.size(40.dp))
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                NameWithStar(store, n)
+                val sub = listOfNotNull(
+                    if (used) tr("schon im Training", "already in this workout") else note,
+                    last?.let { tr("zuletzt ", "last ") + fmtSet(it, g.isCardio) }
+                )
+                if (sub.isNotEmpty()) Text(
+                    sub.joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            WikiButton(n)
+            if (used) AppIcon(Ico.CHECK, tint = MaterialTheme.colorScheme.primary)
+        }
+    }
+
+    @Composable
+    fun PickLine(p: PickItem) {
+        val single = p.single
+        if (single != null) Line(single)
+        else {
+            val n = p.names.count(inTraining)
+            VariantGroupRow(store, p, if (n > 0) tr("✓ $n im Training", "✓ $n in this workout") else null, onClick = { variants = p })
+        }
+    }
+
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         LazyColumn(
+            Modifier.fillMaxHeight(0.92f), // feste Höhe: springt beim Tippen nicht
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            item {
-                Text(tr("Alternative für heute", "Alternative for today"), style = MaterialTheme.typography.titleLarge)
+            item(key = "head") {
+                Text(tr("Übung austauschen", "Swap exercise"), style = MaterialTheme.typography.titleLarge)
                 Text(
-                    tr("Gleiche Muskeln wie „${exName(original ?: name)}“. Gilt nur für dieses Training – dein Workout bleibt gleich.",
-                        "Same muscles as \"${exName(original ?: name)}\". Only for this session – your workout stays the same."),
+                    tr("Gilt nur für dieses Training – dein Workout bleibt gleich.", "Only for this session – your workout stays the same."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -818,46 +869,48 @@ fun AlternativesSheet(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 4.dp)
                 )
-                Spacer(Modifier.height(8.dp))
-            }
-            if (original != null) item {
-                OutlinedButton(onClick = { onPick(original) }, modifier = Modifier.fillMaxWidth()) {
+                if (original != null) OutlinedButton(onClick = { onPick(original) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
                     Text(tr("Zurück zu „${exName(original)}“", "Back to \"${exName(original)}\""))
                 }
-                Spacer(Modifier.height(8.dp))
             }
-            if (list.isEmpty()) item {
-                Text(
-                    tr("Keine ähnlichen Übungen gefunden (für diese Übung sind keine Muskeln hinterlegt).",
-                        "No similar exercises found (no muscles are set for this exercise)."),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+            item(key = "search") {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = { Text(tr("Übung suchen …", "Search exercises …")) },
+                    leadingIcon = { AppIcon(Ico.SEARCH) },
+                    trailingIcon = if (query.isNotEmpty()) { { IconAction(Ico.CLOSE, onClick = { query = "" }) } } else null,
+                    singleLine = true,
+                    shape = RoundedCornerShape(24.dp),
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
                 )
             }
-            items(list, key = { it.first }) { (alt, percent) ->
-                val g = store.groupOf(alt)
-                val last = store.setsFor(alt).firstOrNull()
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(MaterialTheme.shapes.medium)
-                        .clickable { onPick(alt) }
-                        .padding(vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    ExerciseIcon(alt, g, Modifier.size(40.dp))
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(exName(alt))
-                        Text(
-                            tr("$percent\u00A0% ähnlich", "$percent\u00A0% similar") + (last?.let { " · " + tr("zuletzt ", "last ") + fmtSet(it, g.isCardio) } ?: ""),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+            if (query.isNotBlank()) {
+                val f = ExerciseFilter(query = query)
+                val hits = all.filter { f.matches(it, store.groupOf(it)) }.sortedByName { exName(it) }.favoritesFirst(store) { it }
+                if (hits.isEmpty()) item { Text(tr("Keine Übung gefunden.", "No exercise found."), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                items(groupVariants(hits, query), key = { "q_" + it.key }) { PickLine(it) }
+            } else {
+                if (similar.isNotEmpty()) {
+                    item(key = "similar") { Text(tr("Ähnliche Übungen", "Similar exercises"), style = MaterialTheme.typography.titleMedium) }
+                    items(similar, key = { "s_" + it.first }) { (alt, percent) -> Line(alt, tr("$percent\u00A0% ähnlich", "$percent\u00A0% similar")) }
+                }
+                item(key = "all") {
+                    Text(tr("Alle Übungen", "All exercises"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
+                }
+                MuscleGroup.entries.forEach { g ->
+                    val names = all.filter { store.groupOf(it) == g }
+                    if (names.isEmpty()) return@forEach
+                    item(key = "g_${g.name}") {
+                        CategoryRow(g, names.size, 0, onClick = { openGroup = if (openGroup == g.name) null else g.name })
                     }
-                    WikiButton(alt)
+                    if (openGroup == g.name) items(groupVariants(names.sortedByName { exName(it) }.favoritesFirst(store) { it }), key = { "e_" + it.key }) { PickLine(it) }
                 }
             }
         }
+    }
+    variants?.let { p ->
+        VariantSheet(store, p, chosen = inTraining, onPick = { n -> if (!inTraining(n)) onPick(n) }, onDismiss = { variants = null })
     }
 }
 

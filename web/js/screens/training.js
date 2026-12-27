@@ -8,14 +8,18 @@ import { store } from '../store.js';
 import { fmtVol, fmtKg,
   tr, exName, fmtSet, fmtW, fmtVolume, fmtKcal, fmtDate, fmtDateTime, fmtDuration, fmtTime, fmtShortDate, plural, isCardio, isTimed,
   goalCompletion, completionColor, dayKey, fmtSeconds, isWork, isTop, setTypeShort,
+  sortByName, favoritesFirst, GROUP_KEYS, groupLabel, groupColor,
 } from '../core.js';
 import { sessionStats, maxHeartRate, heartZoneMinutes, heartZoneNames, setHeartRates } from '../stats.js';
-import { exerciseIconHtml, exerciseImageUrl } from '../pictograms.js';
+import { exerciseIconHtml, exerciseImageUrl, muscleIconHtml } from '../pictograms.js';
 import {
-  h, chip, dialog, statBox, chartCard, horizontalBars, historyBars, lineChart, percentRing, onTick, muted, icon, iconBtn, showHint, hintUsed, toast, restSoundOn,
+  h, chip, dialog, statBox, chartCard, horizontalBars, historyBars, lineChart, percentRing, onTick, muted, icon, iconBtn, showHint, hintUsed, toast, restSoundOn, textField, categoryRow,
 } from '../ui.js';
-import { nav, update, go, openDialog, closeDialog, onSwipe, rerender } from '../nav.js';
-import { FREE_WORKOUT_ID, freeAddPage, saveAsWorkoutButton } from '../free.js';
+import { nav, update, go, openDialog, closeDialog, onSwipe, rerender, emptyFilter } from '../nav.js';
+import { matches } from '../filter.js';
+import { groupVariants, variantGroupRow, variantLabel } from '../variants.js';
+import { isFav, nameWithStar } from '../favorites.js';
+import { FREE_WORKOUT_ID, allExerciseNames, freeAddPage, saveAsWorkoutButton } from '../free.js';
 import { screen } from '../layout.js';
 import { setInput, setRows, historyDayCard, recordLine, noteButton } from './exercise.js';
 import { achievements } from '../achievements.js';
@@ -401,7 +405,7 @@ function exercisePage(w, start, name, index, onFinish) {
     // Übungsname, rechts ⓘ fürs Wiki
     // ⓘ fürs Wiki, ⇄ = für heute eine ähnliche Übung (Workout bleibt unverändert)
     h('div', { class: 'training-title' }, h('h2', { class: 'grow training-name' }, exName(name)), wikiButton(name),
-      iconBtn('swap', () => alternativesSheet(w, start, name), { label: tr('Alternative', 'Alternative'), cls: 'accent' })),
+      iconBtn('swap', () => swapSheet(w, start, name), { label: tr('Übung austauschen', 'Swap exercise'), cls: 'accent' })),
     originalOf(name) ? h('div', { class: 'accent swap-note' }, tr(`Heute statt „${exName(originalOf(name))}“`, `Today instead of "${exName(originalOf(name))}"`)) : null,
     // Sicherheitshinweis bei riskanten Übungen, nur in den ersten Sätzen (Roadmap 44)
     store.setsOf(name).filter(s => s.type !== 'WARMUP').length < HINT_UNTIL_SETS ? safetyLine(name) : null,
@@ -421,7 +425,7 @@ function exercisePage(w, start, name, index, onFinish) {
       if (target) startAutoNext(w, index, target, next != null);
       // Letztes Ziel erreicht → einmal fragen, ob Schluss ist (am selben Schalter wie der Auto-Wechsel)
       if (!warmup && store.autoNextOn && allGoalsJustDone(w, name, start)) { cancelAutoNext(); allGoalsDialog(onFinish); }
-    }, today.length ? null : start),
+    }, today.length ? null : start, start),
     noteButton(name),
     today.length ? [h('h2', { class: 'section' }, tr('Heute', 'Today')),
       setRows(today, cardio)] : null,
@@ -550,7 +554,7 @@ export function summaryScreen(t, onDone, onOpenWorkout = () => {}) {
 
 export { keepScreenOn };
 
-// ---------- Alternative für heute (wie AlternativesSheet in TrainingScreen.kt) ----------
+// ---------- Übung für heute austauschen (wie SwapSheet in TrainingScreen.kt) ----------
 
 /** Original-Übung, falls `name` im laufenden Training eine Alternative ist */
 const originalOf = name => Object.entries(nav.swaps ?? {}).find(([, v]) => v === name)?.[0] ?? null;
@@ -563,29 +567,68 @@ function swapTo(from, to) {
   update({ swaps });
 }
 
-function alternativesSheet(w, start, name) {
+/**
+ * Blatt „Übung austauschen“ (wie SwapSheet in TrainingScreen.kt): Suche über alle Übungen, ohne Suche die 3 ähnlichsten
+ * und alle Kategorien. Ausführungen klappen in der Liste auf. Übungen, die schon im Training sind, tragen ✓ (nicht wählbar).
+ */
+function swapSheet(w, start, name) {
   const original = originalOf(name);
   const base = original ?? name;
-  const list = similarExercises(store, base, [...w.exercises, ...(original ? [original] : [])]).filter(([n]) => n !== name);
+  const similar = similarExercises(store, base, [...w.exercises, ...(original ? [original] : [])]).filter(([n]) => n !== name).slice(0, 3);
   const hasSets = store.setsBetween(name, start, Infinity).length > 0;
+  const all = allExerciseNames();
+  const inTraining = n => w.exercises.includes(n);
   const pick = to => { closeDialog(); swapTo(name, to); };
+  const st = { query: '', group: null, base: null }; // Suche, aufgeklappte Kategorie, aufgeklappte Grundübung
+
+  const line = (n, label = null, note = null) => {
+    const g = store.groupOf(n), last = store.setsFor(n)[0], used = inTraining(n);
+    const sub = [used ? tr('schon im Training', 'already in this workout') : note, last ? tr('zuletzt ', 'last ') + fmtSet(last, isCardio(g)) : null].filter(Boolean);
+    return h('div', { class: ['cat-row', label && 'variant-row'], role: 'button', 'aria-disabled': used ? 'true' : null, onclick: () => { if (!used) pick(n); } },
+      label ? null : h('span', { html: exerciseIconHtml(n, g, 40) }),
+      h('div', { class: 'grow' }, h('span', null, nameWithStar(n, label ?? exName(n))), sub.length ? h('small', { class: 'muted' }, sub.join(' · ')) : null),
+      wikiButton(n),
+      used ? h('span', { class: 'accent' }, icon('check')) : null);
+  };
+  const lines = (names, q = '') => groupVariants(favoritesFirst(sortByName(names, exName), isFav), q).map(item => {
+    if (!item.base) return line(item.names[0]);
+    const n = item.names.filter(inTraining).length;
+    return [
+      variantGroupRow(item, n ? tr(`✓ ${n} im Training`, `✓ ${n} in this workout`) : null, () => { st.base = st.base === item.base ? null : item.base; rerender(); }),
+      st.base === item.base ? h('div', { class: 'swap-variants' }, favoritesFirst(sortByName(item.names, variantLabel), isFav).map(v => line(v, variantLabel(v)))) : null,
+    ];
+  });
+  const results = () => {
+    if (st.query.trim()) {
+      const f = { ...emptyFilter(), query: st.query };
+      const hits = all.filter(n => matches(f, n, store.groupOf(n)));
+      return hits.length ? lines(hits, st.query) : muted(tr('Keine Übung gefunden.', 'No exercise found.'));
+    }
+    return [
+      similar.length ? [h('h3', null, tr('Ähnliche Übungen', 'Similar exercises')),
+        similar.map(([n, pct]) => line(n, null, tr(`${pct}\u00A0% ähnlich`, `${pct}\u00A0% similar`)))] : null,
+      h('h3', null, tr('Alle Übungen', 'All exercises')),
+      h('div', { class: 'category-list' }, GROUP_KEYS.map(g => {
+        const names = all.filter(n => store.groupOf(n) === g);
+        if (!names.length) return null;
+        return [
+          categoryRow(g, groupLabel(g), muscleIconHtml(g, 44), groupColor(g), names.length, 0, () => { st.group = st.group === g ? null : g; rerender(); }),
+          st.group === g ? lines(names) : null,
+        ];
+      })),
+    ];
+  };
+
   openDialog(() => h('div', { class: 'dialog-backdrop sheet-backdrop', onclick: e => { if (e.target === e.currentTarget) closeDialog(); } },
-    h('div', { class: 'sheet', role: 'dialog' },
+    h('div', { class: 'sheet tall', role: 'dialog' },
       h('div', { class: 'sheet-handle', onclick: closeDialog }),
       h('div', { class: 'sheet-body' },
-        h('h2', null, tr('Alternative für heute', 'Alternative for today')),
-        muted(tr(`Gleiche Muskeln wie „${exName(base)}“. Gilt nur für dieses Training – dein Workout bleibt gleich.`,
-          `Same muscles as "${exName(base)}". Only for this session – your workout stays the same.`), 'small'),
+        h('h2', null, tr('Übung austauschen', 'Swap exercise')),
+        muted(tr('Gilt nur für dieses Training – dein Workout bleibt gleich.', 'Only for this session – your workout stays the same.'), 'small'),
         hasSets ? muted(tr(`Deine Sätze von heute bei „${exName(name)}“ bleiben gespeichert.`, `Today's sets for "${exName(name)}" stay saved.`), 'small') : null,
         original ? h('button', { class: 'btn outline', onclick: () => pick(original) }, tr(`Zurück zu „${exName(original)}“`, `Back to "${exName(original)}"`)) : null,
-        list.length ? list.map(([alt, pct]) => {
-          const g = store.groupOf(alt), last = store.setsFor(alt)[0];
-          return h('div', { class: 'cat-row', role: 'button', onclick: () => pick(alt) },
-            h('span', { html: exerciseIconHtml(alt, g, 40) }),
-            h('div', { class: 'grow' }, h('span', null, exName(alt)),
-              h('small', { class: 'muted' }, tr(`${pct}\u00A0% ähnlich`, `${pct}\u00A0% similar`) + (last ? ' · ' + tr('zuletzt ', 'last ') + fmtSet(last, isCardio(g)) : ''))),
-            wikiButton(alt));
-        }) : muted(tr('Keine ähnlichen Übungen gefunden (für diese Übung sind keine Muskeln hinterlegt).', 'No similar exercises found (no muscles are set for this exercise).'))))));
+        textField({ id: 'swap-search', label: tr('Übung suchen …', 'Search exercises …'), value: st.query, oninput: v => { st.query = v; st.base = null; rerender(); } }),
+        results()))));
 }
 
 /** Chip-Text im Training: „✓ Name“, „Name 2/4“, „Name 2“ (optional) bzw. nur „Name“ (wie trainingChipLabel). */

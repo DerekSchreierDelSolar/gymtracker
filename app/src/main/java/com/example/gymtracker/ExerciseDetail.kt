@@ -40,7 +40,9 @@ fun SetInput(
     weightOverride: Double? = null,
     startWithWarmup: Boolean = false,
     /** hochzählen, damit dasselbe Gewicht erneut eingetragen wird (z. B. 🎯 je Satz antippen) */
-    weightApplyKey: Int = 0
+    weightApplyKey: Int = 0,
+    /** ab wann Sätze zu „jetzt“ zählen (Trainingsstart) – davor ist „letztes Mal“ */
+    since: Long = startOfToday()
 ) {
     Column { // Stoppuhr, Eingabezeile und −/+ untereinander
     val cardio = store.groupOf(exercise).isCardio
@@ -153,12 +155,12 @@ fun SetInput(
         SetType.FAILURE -> KnowledgeLink("rir")
         else -> {}
     }
-    // ↻ Wie eben / Wie letztes Mal – nur bei leeren Feldern, damit nichts Getipptes überschrieben wird.
+    // ↻ Wie letztes Mal, passend zum aktuellen Satz – nur bei leeren Feldern, damit nichts Getipptes überschrieben wird.
     // Der Platz bleibt stehen (danach „✓ Übernommen“ bzw. leer), damit die Felder beim Tippen nicht springen.
-    repeatCandidate(store, exercise, type == SetType.WARMUP)?.let { (s, today) ->
+    repeatCandidate(store, exercise, type == SetType.WARMUP, since)?.let { s ->
         val blank = weightText.isBlank() && repsText.isBlank()
         RepeatSlot {
-            if (blank && watchStart == null) RepeatChip(s, today, cardio) { fill(s) }
+            if (blank && watchStart == null) RepeatChip(s, cardio) { fill(s.set) }
             else if (filled && !blank) RepeatFilledLine()
         }
     } ?: if (filled && (weightText.isNotBlank() || repsText.isNotBlank())) RepeatFilledLine() else Unit

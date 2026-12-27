@@ -100,20 +100,18 @@ export function applyWeight(name, kg) {
 // ---------- Früheren Satz übernehmen (Roadmap 30, wie RepeatSet.kt) ----------
 
 /**
- * Vorschlag für die Felder: { set, today } oder null. Heute schon trainiert → letzter passender Satz von heute („Wie eben“);
- * sonst bester Arbeitssatz des letzten Trainingstags (Gewicht, dann Wdh.; ohne Aufwärmen/Drop, falls möglich). Aufwärmen → letzter Aufwärmsatz.
+ * Vorschlag für die Felder: { set, number } oder null. Immer der gleiche Satz wie am letzten Trainingstag vor `since`
+ * (Trainingsstart bzw. heute 0 Uhr): 2. Arbeitssatz heute → 2. Arbeitssatz vom letzten Mal; damals weniger Sätze → der letzte.
+ * Aufwärmsätze werden getrennt gezählt. number = Nummer des Arbeitssatzes (Aufwärmen: null).
+ * Noch nie vorher trainiert → letzter Satz von eben (now = true).
  */
-export function repeatCandidate(name, warmup) {
+export function repeatCandidate(name, warmup, since = startOfToday()) {
   const sets = store.setsFor(name).filter(s => (warmup ? s.type === 'WARMUP' : isWork(s))); // neueste zuerst
-  const today = dayKey(nowMs());
-  const fromToday = sets.find(s => dayKey(s.time) === today);
-  if (fromToday) return { set: fromToday, today: true };
-  const last = sets[0];
-  if (!last) return null;
-  if (warmup) return { set: last, today: false };
-  const day = sets.filter(s => dayKey(s.time) === dayKey(last.time));
-  const pool = day.filter(isTop).length ? day.filter(isTop) : day;
-  return { set: pool.reduce((a, b) => (b.weight > a.weight || (b.weight === a.weight && b.reps > a.reps) ? b : a)), today: false };
+  const current = sets.filter(s => s.time >= since), before = sets.filter(s => s.time < since);
+  if (!before.length) return current.length ? { set: current[0], number: null, now: true } : null;
+  const day = before.filter(s => dayKey(s.time) === dayKey(before[0].time)).reverse(); // in Trainings-Reihenfolge
+  const i = Math.min(current.length, day.length - 1);
+  return { set: day[i], number: warmup ? null : i + 1, now: false };
 }
 
 const repeatFilledText = () => tr('Übernommen – mit ＋ speichern', 'Filled in – tap ＋ to save');
@@ -149,8 +147,9 @@ const mmss = sec => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')
  * warmupKey: im Training gesetzt (= Trainingsstart), wenn die Übung dort noch keinen Satz hat → erster Satz
  * „Aufwärmen“ (wie startWithWarmup in ExerciseDetail.kt); einmal je Training, danach bleibt die Auswahl des Nutzers.
  * Im Übungsdetail (freies Training) = „day-JJJJMMTT“, solange die Übung heute noch keinen Satz hat.
+ * since: ab wann Sätze zu „jetzt“ zählen (Trainingsstart) – davor ist „letztes Mal“.
  */
-export function setInput(name, onAdded = () => {}, warmupKey = null) {
+export function setInput(name, onAdded = () => {}, warmupKey = null, since = startOfToday()) {
   const cardio = isCardio(store.groupOf(name));
   const timed = isTimed(name);
   const st = inputState(name);
@@ -227,8 +226,8 @@ export function setInput(name, onAdded = () => {}, warmupKey = null) {
     inputHintLine(name),
     // Drop-Satz / Versagen gewählt → Artikel dazu (Roadmap 43)
     st.type === 'DROP' ? knowledgeLink('dropset') : st.type === 'FAILURE' ? knowledgeLink('rir') : null,
-    // ↻ Wie eben / Wie letztes Mal (Roadmap 30) – nur bei leeren Feldern; der Platz bleibt, damit beim Tippen nichts springt
-    repeatSlot(name, st, cardio),
+    // ↻ Wie letztes Mal, passend zum aktuellen Satz (Roadmap 30) – nur bei leeren Feldern; der Platz bleibt, damit beim Tippen nichts springt
+    repeatSlot(name, st, cardio, since),
     h('div', { class: 'row', id: idBase + '-row', onanimationend: e => e.currentTarget.classList.remove('shake') },
       // Satz-Typ: antippen = nächster Typ (N → A → D → V); bei Cardio nicht sinnvoll
       cardio ? null : setTypeButton(st.type ?? 'NORMAL', () => {
@@ -254,13 +253,15 @@ export function setInput(name, onAdded = () => {}, warmupKey = null) {
     st.rirFor != null ? rirPrompt(n => { store.setRir(st.rirFor, n); st.rirFor = null; rerender(); }, () => { st.rirFor = null; rerender(); }) : null);
 }
 
-/** Fester Platz über den Feldern: Chip „↻ Wie eben …“, nach dem Übernehmen „✓ Übernommen“, sonst leer */
-function repeatSlot(name, st, cardio) {
+/** Fester Platz über den Feldern: Chip „↻ Wie letztes Mal …“, nach dem Übernehmen „✓ Übernommen“, sonst leer */
+function repeatSlot(name, st, cardio, since) {
   const blank = !st.weight.trim() && !st.reps.trim();
-  const c = repeatCandidate(name, st.type === 'WARMUP');
+  const c = repeatCandidate(name, st.type === 'WARMUP', since);
   const content = blank && st.watchStart == null && c
     ? h('button', { class: 'chip repeat-chip', onclick: () => { fillFrom(st, c.set); rerender(); } },
-      (c.today ? tr('↻ Wie eben: ', '↻ Same as before: ') : tr('↻ Wie letztes Mal: ', '↻ Like last time: ')) + fmtSet(c.set, cardio))
+      (c.now ? tr('↻ Wie eben: ', '↻ Same as before: ')
+        : c.number ? tr(`↻ Wie letztes Mal (Satz ${c.number}): `, `↻ Like last time (set ${c.number}): `)
+          : tr('↻ Wie letztes Mal: ', '↻ Like last time: ')) + fmtSet(c.set, cardio))
     : st.filled && !blank ? h('small', { class: 'repeat-filled' }, '✓ ' + repeatFilledText()) : null;
   return c || content ? h('div', { class: 'repeat-slot' }, content) : null;
 }

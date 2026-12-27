@@ -379,8 +379,8 @@
     },
     {
       "keys": ["alternative", "austauschen", "tauschen", "ersetzen", "andere uebung", "besetzt", "swap", "replace", "substitute", "remplacer", "echanger", "alternativa", "sostituire", "reemplazar", "cambiar ejercicio", "alternatif", "degistir"],
-      "a": ["Im Training neben dem Übungsnamen auf ⇄ tippen: Du bekommst ähnliche Übungen (gleiche Muskeln, mit % Übereinstimmung) und kannst eine für heute nehmen. Das gilt nur für dieses Training – dein Workout bleibt unverändert. Über ⇄ kommst du auch wieder zurück zur Original-Übung.",
-            "In workout mode tap ⇄ next to the exercise name: you get similar exercises (same muscles, with % match) and can pick one for today. It only applies to this session – your workout stays unchanged. ⇄ also takes you back to the original."]
+      "a": ["Im Training neben dem Übungsnamen auf ⇄ tippen: Du kannst alle Übungen durchsuchen oder nach Kategorie blättern und eine für heute nehmen; ganz oben stehen die drei ähnlichsten (gleiche Muskeln, mit % Übereinstimmung). Das gilt nur für dieses Training – dein Workout bleibt unverändert. Über ⇄ kommst du auch wieder zurück zur Original-Übung.",
+            "In workout mode tap ⇄ next to the exercise name: you can search all exercises or browse by category and pick one for today; the three most similar ones (same muscles, with % match) are at the top. It only applies to this session – your workout stays unchanged. ⇄ also takes you back to the original."]
     },
     {
       "keys": ["automatisch", "automatisches backup", "auto backup", "ordner", "sauvegarde automatique", "dossier", "backup automatico", "cartella", "copia automatica", "carpeta", "otomatik yedek", "klasor"],
@@ -449,8 +449,8 @@
     },
     {
       "keys": ["satz uebernehmen", "wie eben", "wie letztes mal", "letzten satz", "satz wiederholen", "werte uebernehmen", "repeat set", "same as before", "last set", "copy set", "repeter serie", "ripetere serie", "repetir serie", "seti tekrarla"],
-      "a": ["↻ Einen Satz wiederholen, ohne alles neu zu tippen: Über den Feldern kg/Wdh. steht „↻ Wie eben: 80 kg × 8“ (dein letzter Satz von heute) bzw. „↻ Wie letztes Mal …“ (bester Arbeitssatz vom letzten Trainingstag; bei „Aufwärmen“ der letzte Aufwärmsatz). Antippen füllt nur die Felder – gespeichert wird erst mit ＋. Der Chip erscheint nur bei leeren Feldern. Im Verlauf früherer Tage holt ↻ neben einem Satz genau diesen Satz in die Felder.",
-            "↻ Repeat a set without retyping it: above the kg/reps fields you'll see \"↻ Same as before: 80 kg × 8\" (your last set today) or \"↻ Like last time …\" (best work set of your last training day; with \"Warm-up\" selected, your last warm-up set). Tapping only fills the fields – it's saved when you tap ＋. The chip only shows while the fields are empty. In the history of earlier days, ↻ next to a set copies exactly that set into the fields."]
+      "a": ["↻ Einen Satz wiederholen, ohne alles neu zu tippen: Über den Feldern kg/Wdh. steht „↻ Wie letztes Mal (Satz 2): 80 kg × 8“ – immer der gleiche Satz wie am letzten Trainingstag: Bist du bei Satz 2, siehst du Satz 2 vom letzten Mal (hattest du damals weniger Sätze, den letzten; Aufwärmsätze zählen getrennt). Antippen füllt nur die Felder – gespeichert wird erst mit ＋. Der Chip erscheint nur bei leeren Feldern. Im Verlauf früherer Tage holt ↻ neben einem Satz genau diesen Satz in die Felder.",
+            "↻ Repeat a set without retyping it: above the kg/reps fields you'll see \"↻ Like last time (set 2): 80 kg × 8\" – always the same set as on your last training day: on set 2 you see set 2 from last time (if you did fewer sets back then, the last one; warm-up sets are counted separately). Tapping only fills the fields – it's saved when you tap ＋. The chip only shows while the fields are empty. In the history of earlier days, ↻ next to a set copies exactly that set into the fields."]
     },
     {
       "keys": ["ueberspringen", "training ueberspringen", "workout ueberspringen", "auslassen", "heute nicht", "skip", "skip workout", "passer", "saltare", "omitir", "atla"],

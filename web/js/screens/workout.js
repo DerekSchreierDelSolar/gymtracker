@@ -81,7 +81,8 @@ export function workoutList(onStartWorkout) {
 export function newWorkoutDialog() {
   const st = { name: '' };
   openDialog(() => dialog(tr('Neues Workout', 'New workout'), [
-    textField({ id: 'new-workout', label: tr('Name, z. B. Push-Tag', 'Name, e.g. Push day'), value: st.name, oninput: v => { st.name = v; rerender(); } }),
+    textField({ id: 'new-workout', // nur neu zeichnen, wenn „Anlegen“ aktiv/inaktiv wird (nicht bei jedem Buchstaben)
+      label: tr('Name, z. B. Push-Tag', 'Name, e.g. Push day'), value: st.name, oninput: v => { const was = !st.name.trim(); st.name = v; if (was !== !v.trim()) rerender(); } }),
     h('b', { class: 'small-title' }, tr('… oder Vorlage übernehmen:', '… or start from a template:')),
     h('div', { class: 'chips wrap' }, TEMPLATES.map(t => h('button', {
       class: 'chip filled',
