@@ -29,7 +29,7 @@ import java.util.Locale
 // Zeile mit Kurz-Zusammenfassung → Unterseite mit den eigentlichen Einstellungen (ProfileSettings, CycleSettings …).
 // Web: settingsScreen in screens/settings.js (nav.settings / nav.settingsPage).
 
-private enum class SettingsPage { PROFILE, REST, CYCLE, REMINDER, HEALTH, BACKUP, HOME }
+private enum class SettingsPage { PROFILE, REST, CYCLE, REMINDER, HEALTH, BACKUP, HOME, STUDIO }
 
 @Composable
 private fun SettingsPage.title(): String = when (this) {
@@ -40,6 +40,7 @@ private fun SettingsPage.title(): String = when (this) {
     SettingsPage.HEALTH -> "Health Connect"
     SettingsPage.BACKUP -> tr("Automatisches Backup", "Automatic backup")
     SettingsPage.HOME -> tr("Startseite anpassen", "Customize home screen")
+    SettingsPage.STUDIO -> tr("Mein Studio", "My gym")
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -84,6 +85,7 @@ fun SettingsScreen(store: GymStore, onBack: () -> Unit, initialPage: String? = n
                 SettingsPage.HEALTH -> HealthSettings(store)
                 SettingsPage.BACKUP -> AutoBackupSettings(store)
                 SettingsPage.HOME -> HomeCardSettings(store)
+                SettingsPage.STUDIO -> StudioSettings(store) // Machines.kt
             }
             Spacer(Modifier.height(16.dp))
         }
@@ -120,6 +122,9 @@ private fun SettingsOverview(store: GymStore, backup: BackupActions, onPage: (Se
                 p.heightCm?.let { "$it cm" }
             ).joinToString(" · ").ifEmpty { tr("Nicht ausgefüllt – für genauere kcal", "Not set – for more accurate calories") }
         ) { onPage(SettingsPage.PROFILE) }
+        NavRow("🏢", SettingsPage.STUDIO.title(),
+            store.knownStudioBrands.joinToString(" · ").ifEmpty { tr("Marken der Geräte wählen", "Choose machine brands") }
+        ) { onPage(SettingsPage.STUDIO) }
         NavRow("⏱️", SettingsPage.REST.title(),
             (if (store.restSeconds > 0) tr("Standard: ", "Default: ") + fmtRest(store.restSeconds) else off) +
                 " · " + RestAlert.mode.label.substringBefore(' ') // Symbol des Signals (🔔📳 / 📳 / 🔔 / 🔕)
@@ -218,7 +223,7 @@ private fun SettingsGroup(title: String?, content: @Composable ColumnScope.() ->
             modifier = Modifier.padding(start = 4.dp)
         )
         Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(vertical = 4.dp), content = content)
+            Column(Modifier.padding(vertical = 3.dp), content = content)
         }
     }
 }
@@ -278,7 +283,7 @@ private fun NavRow(
         Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 3.dp),
+            .padding(horizontal = 16.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(emoji, style = MaterialTheme.typography.titleMedium, modifier = Modifier.width(36.dp))

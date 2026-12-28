@@ -97,6 +97,25 @@ class GymStore(context: Context) {
         save()
     }
 
+    /** „Mein Studio“ (Machines.kt): Marken der Geräte; JSON settings.studio nur wenn nicht leer. */
+    var studioBrands by mutableStateOf<List<String>>(emptyList())
+        private set
+
+    /** Übungslisten auf diese Marken filtern; JSON settings.studioOnly = true nur wenn an. */
+    var studioOnly by mutableStateOf(false)
+        private set
+
+    fun toggleStudioBrand(brand: String) {
+        studioBrands = if (brand in studioBrands) studioBrands - brand else studioBrands + brand
+        if (studioBrands.isEmpty()) studioOnly = false
+        save()
+    }
+
+    fun changeStudioOnly(on: Boolean) {
+        studioOnly = on
+        save()
+    }
+
     /** Reihenfolge der Startseiten-Karten (Roadmap 70, HomeCards.kt): IDs, leer = Standard. JSON settings.homeCards nur wenn abweichend. */
     var homeCards by mutableStateOf<List<String>>(emptyList())
         private set
@@ -275,6 +294,8 @@ class GymStore(context: Context) {
         weeklyGoal = 3 // Sicherung ohne „settings“ → Standard statt des alten Werts
         quotesOn = true
         autoNextOn = true
+        studioBrands = emptyList()
+        studioOnly = false
         homeCards = emptyList()
         homeHidden = emptyList()
         foods.clear(); meals.clear(); foodLog.clear()
@@ -393,6 +414,8 @@ class GymStore(context: Context) {
                 restSeconds = it.optInt("restSeconds", 90)
                 quotesOn = it.optBoolean("quotes", true)
                 autoNextOn = it.optBoolean("autoNext", true)
+                studioBrands = it.optJSONArray("studio")?.let { a -> (0 until a.length()).mapNotNull { i -> (a.opt(i) as? String)?.takeIf { s -> s.isNotEmpty() } }.distinct() } ?: emptyList()
+                studioOnly = it.optBoolean("studioOnly", false) && studioBrands.isNotEmpty()
                 homeCards = it.optJSONArray("homeCards")?.let { a -> (0 until a.length()).mapNotNull { i -> a.optString(i).takeIf { s -> s.isNotEmpty() } } } ?: emptyList()
                 homeHidden = it.optJSONArray("homeHidden")?.let { a -> (0 until a.length()).mapNotNull { i -> a.optString(i).takeIf { s -> s.isNotEmpty() } }.distinct() } ?: emptyList()
                 lastExport = it.optLong("lastExport", 0L)
@@ -529,6 +552,8 @@ class GymStore(context: Context) {
                 .put("weeklyGoal", weeklyGoal)
                 .apply { if (!quotesOn) put("quotes", false) }
                 .apply { if (!autoNextOn) put("autoNext", false) }
+                .apply { if (studioBrands.isNotEmpty()) put("studio", JSONArray(studioBrands)) }
+                .apply { if (studioOnly) put("studioOnly", true) }
                 .apply { if (homeCards.isNotEmpty()) put("homeCards", JSONArray(homeCards)) }
                 .apply { if (homeHidden.isNotEmpty()) put("homeHidden", JSONArray(homeHidden)) }
                 .apply {

@@ -217,7 +217,7 @@ export function goalDialog(goal) {
     // Schritt 2a: Übung wählen. Suchtreffer nach Grundübung zusammengefasst (variants.js); die Ausführungen klappen hier
     // in der Liste auf (st.base) statt im Blatt, weil der Ziel-Dialog schon offen ist (Android: VariantSheet)
     const pickRow = (n, label) => h('button', { class: 'pick-row', onclick: () => { st.exercise = n; st.text = ''; st.base = null; rerender(); } },
-      h('span', { html: exerciseIconHtml(n, store.groupOf(n), 32) }), h('span', { class: 'grow' }, nameWithStar(n, label), label ? null : machineHint(n, st.query)));
+      h('span', { html: exerciseIconHtml(n, store.groupOf(n), 32) }), h('span', { class: 'grow' }, nameWithStar(n, label), machineHint(n, st.query)));
     const pickList = (list, single) => {
       if (st.base) {
         const names = list.filter(n => catalogEntry(n)?.base === st.base);

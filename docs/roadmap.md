@@ -385,5 +385,5 @@ Unsere lokale MET/Keytel-Berechnung ist transparenter.)
 99. ✅ (04.12.2026, Wunsch des Nutzers statt 45) **Ausführungen zusammenfassen**: beim Hinzufügen eine Zeile pro Grundübung („Brustpresse · 4 Ausführungen“), antippen = Blatt „Ausführung wählen“ (Maschine, Kabelzug, Multipresse …); Workout bearbeiten, Katalog, freies Training, Ziele; Suche nach einem Gerät zeigt die Ausführungen einzeln. ExerciseVariants.kt / variants.js.
 123. **Studio-Geräte von Herstellern** (Wunsch des Nutzers 27.12.2026):
      - ✅ Stufe 1: Suche nach Gerätenamen („Technogym Low Row“ → Rudern sitzend (Maschine)), Technogym + Hammer Strength. machines.json, Machines.kt / machines.js.
-     - Stufe 2 (offen): „Mein Studio“ – Hersteller wählen, Gerätename unter der Übung, Filter auf diese Maschinen.
+     - ✅ Stufe 2 (28.12.2026): „Mein Studio“ – Hersteller in den Einstellungen wählen, Gerätename unter der Übung, Chip-Filter in Katalog, Workout bearbeiten, freiem Training und Übungstausch. Einzelne Geräte abwählen: offen.
      - Stufe 3 (offen, optional): Gerät am Satz merken, Rekorde/„Wie letztes Mal“ je Gerät. Weitere Hersteller (z. B. Matrix, gym80, Life Fitness) nach Bedarf.

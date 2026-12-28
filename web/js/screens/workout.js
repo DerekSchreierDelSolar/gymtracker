@@ -23,7 +23,7 @@ import { groupVariants, variantGroupRow, openVariantSheet } from '../variants.js
 
 let pickFavsOpen = false; // Favoriten-Abschnitt beim Workout-Bearbeiten aufgeklappt
 
-import { machineHint } from '../machines.js';
+import { machineHint, studioAllows, studioChip } from '../machines.js';
 import { filterActions, filterBar, matches, noFilterResults, filterActive } from '../filter.js';
 
 const sortedGroups = names => [...new Set(names.map(n => store.groupOf(n)))].sort((a, b) => GROUP_KEYS.indexOf(a) - GROUP_KEYS.indexOf(b));
@@ -519,7 +519,7 @@ export function workoutPickerScreen(w) {
   // Erst Kategorien, dann deren Übungen (wie WorkoutPickerScreen in WorkoutScreens.kt); mit Suche/Filter direkt alle Treffer
   const f = nav.pickFilter, group = f.groups.size === 1 ? [...f.groups][0] : null; // angetippte Kategorie = Filter-Chip (sichtbar, abwählbar)
   const overview = !filterActive(f);
-  const visible = all.filter(n => matches(f, n, store.groupOf(n)));
+  const visible = all.filter(n => matches(f, n, store.groupOf(n)) && studioAllows(n));
   const row = name => {
     const g = store.groupOf(name);
     return h('button', { class: 'pick-row', onclick: () => go({ pickDetail: name }) },
@@ -566,7 +566,7 @@ export function workoutPickerScreen(w) {
   return screen({
     title: group ? groupLabel(group) : tr('Übungen: ', 'Exercises: ') + w.name, back: true, key: 'pick-' + w.id + '-' + (group ?? ''),
     actions: filterActions('pick'),
-    top: filterBar('pick', sortedGroups(all), EQUIPMENT_KEYS),
+    top: [filterBar('pick', sortedGroups(all), EQUIPMENT_KEYS), studioChip()],
     content,
   });
 }
@@ -616,7 +616,7 @@ export function catalogScreen() {
   // Erst Kategorien, dann deren Übungen (wie CatalogScreen.kt); mit Suche/Filter direkt alle Treffer
   const group = f.groups.size === 1 ? [...f.groups][0] : null; // angetippte Kategorie = Filter-Chip (sichtbar, abwählbar)
   const overview = !filterActive(f);
-  const visible = CATALOG.filter(c => matches(f, c.name, c.group));
+  const visible = CATALOG.filter(c => matches(f, c.name, c.group) && studioAllows(c.name));
   const custom = favoritesFirst(sortByName(store.customNames.filter(n => matches(f, n, store.groupOf(n)))), isFav); // Favoriten zuerst, inkl. aus der Liste entfernter → wieder hinzufügbar
   const byGroup = GROUP_KEYS.map(g => [g, favoritesFirst(sortByName(visible.filter(c => c.group === g), c => exName(c.name)), isFav, c => c.name)]).filter(([, l]) => l.length);
 
@@ -666,7 +666,7 @@ export function catalogScreen() {
   return screen({
     title: group ? groupLabel(group) : tr('Übungskatalog', 'Exercise catalog'), back: true, key: 'catalog-' + (group ?? ''),
     actions: [iconBtn('add', customExerciseDialog, { label: tr('Eigene Übung', 'Custom exercise') }), ...filterActions('catalog')],
-    top: filterBar('catalog', GROUP_KEYS.filter(g => CATALOG.some(c => c.group === g)), EQUIPMENT_KEYS),
+    top: [filterBar('catalog', GROUP_KEYS.filter(g => CATALOG.some(c => c.group === g)), EQUIPMENT_KEYS), studioChip()],
     content,
   });
 }

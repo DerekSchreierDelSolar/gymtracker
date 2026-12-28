@@ -119,7 +119,7 @@ fun CatalogScreen(
     val inCategory = fromCategory && filter.groups.isNotEmpty()
     val closeCategory = { fromCategory = false; onFilter(ExerciseFilter()) } // zurück zur Übersicht: auch Gerät/Suche leeren
     if (inCategory) BackHandler { closeCategory() }
-    val visible = CATALOG.filter { filter.matches(it.name, it.group) }.sortedByName { exName(it.name) }.favoritesFirst(store) { it.name } // alphabetisch, Favoriten zuerst
+    val visible = CATALOG.filter { filter.matches(it.name, it.group) && store.studioAllows(it.name) }.sortedByName { exName(it.name) }.favoritesFirst(store) { it.name } // alphabetisch, Favoriten zuerst
     // Eigene Übungen = gespeicherte Übungen, die nicht im Katalog stehen (auch aus der Liste entfernte → wieder hinzufügbar)
     val customVisible = store.customNames
         .filter { catalogGroup(it) == null && filter.matches(it, store.groupOf(it)) }
@@ -161,8 +161,9 @@ fun CatalogScreen(
                 equipment = Equipment.entries,
                 ui = ui
             )
+            StudioChip(store, Modifier.padding(start = 16.dp, top = 4.dp))
             if (visible.isEmpty() && customVisible.isEmpty()) {
-                NoFilterResults(onReset = { onFilter(ExerciseFilter()) })
+                NoFilterResults(onReset = { onFilter(ExerciseFilter()) }, studio = store)
                 return@Column
             }
             // Übersicht: eine Zeile pro Kategorie (Anzahl Übungen, davon schon in deiner Liste)
@@ -269,7 +270,7 @@ fun CatalogScreen(
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
-                                MachineHint(entry.name, filter.query)
+                                MachineHint(store, entry.name, filter.query)
                             }
                             WikiButton(entry.name)
                             Text(

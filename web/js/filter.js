@@ -5,7 +5,8 @@ import { equipmentOf, groupLabel, equipmentLabel, tr } from './core.js';
 import { muscleIconHtml } from './pictograms.js';
 import { h, iconBtn, icon, chip } from './ui.js';
 import { nav, rerender, emptyFilter } from './nav.js';
-import { nameMatches, machineHits } from './machines.js';
+import { store } from './store.js';
+import { nameMatches, machineHits, studioFilterOn } from './machines.js';
 
 export const filterActive = f => f.groups.size > 0 || f.equipment.size > 0 || f.query.trim() !== '';
 
@@ -63,6 +64,9 @@ export function noFilterResults(key) {
   return h('div', { class: 'pad' },
     h('p', null, tr('Keine Übungen für diesen Filter.', 'No exercises match this filter.')),
     h('button', { class: 'btn text', onclick: () => { nav[key + 'Filter'] = emptyFilter(); rerender(); } },
-      tr('Filter zurücksetzen', 'Reset filter')));
+      tr('Filter zurücksetzen', 'Reset filter')),
+    // „Mein Studio“ blendet evtl. passende Übungen aus (machines.js)
+    key !== 'list' && studioFilterOn() ? h('button', { class: 'btn text', onclick: () => store.setStudioOnly(false) },
+      tr('Auch Geräte zeigen, die nicht in meinem Studio sind', 'Also show machines not in my gym')) : null);
 }
 

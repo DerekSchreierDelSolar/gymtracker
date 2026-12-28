@@ -149,9 +149,13 @@ for (const [brand, list] of Object.entries(machines)) for (const [m, ex] of Obje
   if (!Array.isArray(ex) || !ex.length) throw new Error(`machines.json: Übungen fehlen bei ${brand} ${m}`);
   for (const e of ex) if (!names.has(e)) throw new Error(`machines.json: unbekannte Übung ${e} bei ${brand} ${m}`);
 }
+// „Mein Studio“: Geräte, die es überall gibt (general), und Ausführungen am selben Gerät (sameAs)
+const machineRules = JSON.parse(readFileSync(join(root, 'app/src/main/assets/machine-rules.json'), 'utf8'));
+for (const e of [...machineRules.general, ...Object.entries(machineRules.sameAs).flat()])
+  if (!names.has(e)) throw new Error(`machine-rules.json: unbekannte Übung ${e}`);
 writeFileSync(join(root, 'web/js/machine-data.js'),
   `// AUTOMATISCH ERZEUGT von web/tools/gen-data.mjs aus app/src/main/assets/machines.json – nicht von Hand ändern!\n` +
-  `export const MACHINES = ${JSON.stringify(machines)};\n`);
+  `export const MACHINES = ${JSON.stringify(machines)};\nexport const MACHINE_RULES = ${JSON.stringify(machineRules)};\n`);
 console.log(`machine-data.js: ${Object.values(machines).reduce((n, l) => n + Object.keys(l).length, 0)} Geräte, ${Object.keys(machines).length} Hersteller`);
 
 // ----- Körperdiagramm (Meerschweinchen): Formen und Muskelnamen aus BodyMap.kt → web/js/body-data.js -----

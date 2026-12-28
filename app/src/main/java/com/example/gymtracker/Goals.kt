@@ -391,7 +391,7 @@ fun GoalDialog(store: GymStore, goal: Goal?, onDismiss: () -> Unit) {
                                     Spacer(Modifier.width(12.dp))
                                     Column {
                                         ProvideTextStyle(MaterialTheme.typography.bodyMedium) { NameWithStar(store, name) }
-                                        MachineHint(name, q)
+                                        MachineHint(store, name, q)
                                     }
                                 }
                             }

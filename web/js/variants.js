@@ -9,6 +9,7 @@ import { exerciseIconHtml } from './pictograms.js';
 import { h, icon } from './ui.js';
 import { openDialog, closeDialog } from './nav.js';
 import { baseName, wikiButton } from './wiki.js';
+import { machineHint } from './machines.js';
 import { nameWithStar, favoriteMark, isFav } from './favorites.js';
 
 const BASE_OF = new Map(CATALOG.map(c => [c.name, c.base]));
@@ -79,7 +80,7 @@ export function openVariantSheet(item, { chosen, onPick, closeOnPick = true, det
           const label = variantLabel(n), eq = equipmentOf(n) ? equipmentLabel(equipmentOf(n)) : null;
           const sub = [eq && !label.startsWith(eq) ? eq : null, detail(n)].filter(Boolean);
           return h('div', { class: 'cat-row variant-row', role: 'button', onclick: () => { if (closeOnPick) closeDialog(); onPick(n); } },
-            h('div', { class: 'grow' }, h('span', null, nameWithStar(n, label)), sub.length ? h('small', { class: 'muted' }, sub.join(' · ')) : null),
+            h('div', { class: 'grow' }, h('span', null, nameWithStar(n, label)), sub.length ? h('small', { class: 'muted' }, sub.join(' · ')) : null, machineHint(n)),
             wikiButton(n),
             h('span', { class: ['add-mark', chosen(n) && 'accent'] }, chosen(n) ? '✓' : '+'));
         })))));

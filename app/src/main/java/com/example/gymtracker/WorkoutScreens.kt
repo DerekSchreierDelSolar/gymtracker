@@ -863,7 +863,7 @@ fun WorkoutPickerScreen(store: GymStore, workout: Workout, onBack: () -> Unit) {
     val overview = !filter.isActive
     val inCategory = fromCategory && filter.groups.isNotEmpty()
     val closeCategory = { fromCategory = false; filter = ExerciseFilter() } // zurück zur Übersicht: auch Gerät/Suche leeren
-    val visible = all.filter { filter.matches(it, store.groupOf(it)) }
+    val visible = all.filter { filter.matches(it, store.groupOf(it)) && store.studioAllows(it) }
     val listState = rememberLazyListState() // außerhalb des if → Scroll-Position bleibt beim Zurückkehren erhalten
 
     detail?.let { name ->
@@ -903,7 +903,8 @@ fun WorkoutPickerScreen(store: GymStore, workout: Workout, onBack: () -> Unit) {
                 equipment = Equipment.entries,
                 ui = ui
             )
-            if (visible.isEmpty()) NoFilterResults(onReset = { filter = ExerciseFilter() })
+            StudioChip(store, Modifier.padding(start = 16.dp, top = 4.dp))
+            if (visible.isEmpty()) NoFilterResults(onReset = { filter = ExerciseFilter() }, studio = store)
             LazyColumn(
                 state = listState,
                 modifier = Modifier
@@ -992,7 +993,7 @@ private fun PickerRow(store: GymStore, workout: Workout, name: String, query: St
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             NameWithStar(store, name)
-            MachineHint(name, query)
+            MachineHint(store, name, query)
             if (name in workout.exercises) Text(
                 "✓ " + targetLabel(store.targetFor(workout, name), group),
                 style = MaterialTheme.typography.labelMedium,

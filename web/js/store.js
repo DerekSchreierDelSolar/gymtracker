@@ -143,6 +143,9 @@ class GymStore {
   quotesOn = true;
   /** Automatisch zur nächsten Übung, wenn das Satzziel erreicht ist (Roadmap 33); JSON settings.autoNext = false nur wenn aus */
   autoNextOn = true;
+  /** „Mein Studio“ (machines.js): Marken der Geräte / Übungslisten danach filtern; JSON settings.studio, studioOnly nur wenn gesetzt */
+  studioBrands = [];
+  studioOnly = false;
   /** Reihenfolge der Startseiten-Karten (Roadmap 70, homecards.js): IDs, leer = Standard; JSON settings.homeCards nur wenn abweichend */
   homeCards = [];
   /** Ausgeblendete Startseiten-Karten (Roadmap 41): IDs; JSON settings.homeHidden nur wenn nicht leer */
@@ -304,6 +307,8 @@ class GymStore {
     this.restSeconds = num(s.restSeconds) ?? 90;
     this.quotesOn = s.quotes !== false;
     this.autoNextOn = s.autoNext !== false;
+    this.studioBrands = Array.isArray(s.studio) ? [...new Set(s.studio.filter(x => typeof x === 'string' && x))] : [];
+    this.studioOnly = s.studioOnly === true && this.studioBrands.length > 0;
     this.homeCards = Array.isArray(s.homeCards) ? s.homeCards.filter(x => typeof x === 'string' && x) : [];
     this.homeHidden = Array.isArray(s.homeHidden) ? [...new Set(s.homeHidden.filter(x => typeof x === 'string' && x))] : [];
     this.lastExport = num(s.lastExport) ?? 0;
@@ -404,6 +409,8 @@ class GymStore {
         weeklyGoal: this.weeklyGoal,
         ...(this.quotesOn ? {} : { quotes: false }),
         ...(this.autoNextOn ? {} : { autoNext: false }),
+        ...(this.studioBrands.length ? { studio: this.studioBrands } : {}),
+        ...(this.studioOnly ? { studioOnly: true } : {}),
         ...(this.homeCards.length ? { homeCards: this.homeCards } : {}),
         ...(this.homeHidden.length ? { homeHidden: this.homeHidden } : {}),
         ...(this.nutritionGoal.kcal > 0 ? { kcalGoal: this.nutritionGoal.kcal } : {}),
@@ -472,6 +479,8 @@ class GymStore {
     this.weeklyGoal = 3; // Sicherung ohne „settings“ → Standard statt des alten Werts
     this.quotesOn = true;
     this.autoNextOn = true;
+    this.studioBrands = [];
+    this.studioOnly = false;
     this.homeCards = [];
     this.homeHidden = [];
   }
@@ -482,6 +491,12 @@ class GymStore {
 
   setRest(sec) { this.restSeconds = sec; this.#save(); }
   setQuotes(on) { this.quotesOn = on; this.#save(); }
+  toggleStudioBrand(brand) {
+    this.studioBrands = this.studioBrands.includes(brand) ? this.studioBrands.filter(b => b !== brand) : [...this.studioBrands, brand];
+    if (!this.studioBrands.length) this.studioOnly = false;
+    this.#save();
+  }
+  setStudioOnly(on) { this.studioOnly = on; this.#save(); }
   setAutoNext(on) { this.autoNextOn = on; this.#save(); }
   /** Reihenfolge der Startseiten-Karten speichern (wie changeHomeCards); Standard = leer */
   changeHomeCards(ids) {

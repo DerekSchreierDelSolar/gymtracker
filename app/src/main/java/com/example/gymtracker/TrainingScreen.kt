@@ -802,10 +802,10 @@ fun SwapSheet(
     var openGroup by rememberSaveable { mutableStateOf<String?>(null) }
     // Grundübung, deren Ausführungen gerade im Blatt stehen (ExerciseVariants.kt)
     var variants by remember { mutableStateOf<PickItem?>(null) }
-    val similar = remember(name) {
-        similarExercises(store, original ?: name, exclude = workout.exercises + listOfNotNull(original)).filter { it.first != name }.take(3)
+    val similar = remember(name, store.studioFilterOn) {
+        similarExercises(store, original ?: name, exclude = workout.exercises + listOfNotNull(original), limit = 30).filter { it.first != name && store.studioAllows(it.first) }.take(3)
     }
-    val all = remember(store.revision) { allExerciseNames(store) }
+    val all = remember(store.revision) { allExerciseNames(store).filter { store.studioAllows(it) } }
     val hasSets = store.setsBetween(name, start, Long.MAX_VALUE).isNotEmpty()
     val inTraining = { n: String -> n in workout.exercises }
 
@@ -826,7 +826,7 @@ fun SwapSheet(
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 NameWithStar(store, n)
-                MachineHint(n, query)
+                MachineHint(store, n, query)
                 val sub = listOfNotNull(
                     if (used) tr("schon im Training", "already in this workout") else note,
                     last?.let { tr("zuletzt ", "last ") + fmtSet(it, g.isCardio) }
@@ -886,6 +886,7 @@ fun SwapSheet(
                     shape = RoundedCornerShape(24.dp),
                     modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
                 )
+                StudioChip(store)
             }
             if (query.isNotBlank()) {
                 val f = ExerciseFilter(query = query)

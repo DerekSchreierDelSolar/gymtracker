@@ -11,7 +11,7 @@ import { h, icon, chip, dialog, textField, muted, categoryRow } from './ui.js';
 import { nav, update, rerender, openDialog, closeDialog, emptyFilter } from './nav.js';
 import { isFav, nameWithStar } from './favorites.js';
 import { matches } from './filter.js';
-import { machineHint } from './machines.js';
+import { machineHint, studioAllows, studioChip } from './machines.js';
 import { groupVariants, variantGroupRow, openVariantSheet } from './variants.js';
 
 export const FREE_WORKOUT_ID = -1;
@@ -73,11 +73,11 @@ export function freeAddPage(w, start) {
   let rest;
   if (query.trim()) {
     const f = { ...emptyFilter(), query };
-    const hits = favoritesFirst(sortByName(all.filter(n => matches(f, n, store.groupOf(n))), exName), isFav).slice(0, 60);
+    const hits = favoritesFirst(sortByName(all.filter(n => matches(f, n, store.groupOf(n)) && studioAllows(n)), exName), isFav).slice(0, 60);
     rest = hits.length ? lines(hits, query) : muted(tr('Keine Übung gefunden.', 'No exercise found.'));
   } else {
     rest = h('div', { class: 'category-list' }, GROUP_KEYS.map(g => {
-      const names = all.filter(n => store.groupOf(n) === g);
+      const names = all.filter(n => store.groupOf(n) === g && studioAllows(n));
       if (!names.length) return null;
       return [
         categoryRow(g, groupLabel(g), muscleIconHtml(g, 44), groupColor(g), names.length, names.filter(inTraining).length,
@@ -101,6 +101,7 @@ export function freeAddPage(w, start) {
     favs.length ? [header('★ ' + tr('Favoriten', 'Favorites')), chips(favs)] : null,
     header(tr('Alle Übungen', 'All exercises')),
     textField({ id: 'free-search', label: tr('Übung suchen …', 'Search exercises …'), value: query, oninput: v => { query = v; rerender(); } }),
+    studioChip(),
     rest,
   ];
 }

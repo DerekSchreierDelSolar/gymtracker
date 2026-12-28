@@ -194,10 +194,12 @@ fun FilterBar(
 
 /** Hinweis, wenn der Filter nichts übrig lässt. */
 @Composable
-fun NoFilterResults(onReset: () -> Unit) {
+fun NoFilterResults(onReset: () -> Unit, studio: GymStore? = null) {
     Column(Modifier.padding(16.dp)) {
         Text(tr("Keine Übungen für diesen Filter.", "No exercises match this filter."))
         TextButton(onClick = onReset) { Text(tr("Filter zurücksetzen", "Reset filter")) }
+        // „Mein Studio“ blendet evtl. passende Übungen aus (Machines.kt)
+        if (studio?.studioFilterOn == true) TextButton(onClick = { studio.changeStudioOnly(false) }) { Text(tr("Auch Geräte zeigen, die nicht in meinem Studio sind", "Also show machines not in my gym")) }
     }
 }
 

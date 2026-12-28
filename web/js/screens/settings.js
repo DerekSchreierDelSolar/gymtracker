@@ -1,6 +1,6 @@
 // Einstellungen als eigener Bildschirm (früher ein Dialog) – entspricht SettingsScreen.kt.
 // Übersicht ohne langes Scrollen: Darstellung je in einer Zeile, Größeres als Zeile mit Zusammenfassung → Unterseite
-// (nav.settingsPage: 'profile' | 'rest' | 'cycle' | 'home'). Erinnerung, Health Connect und automatisches Backup gibt es nur in Android.
+// (nav.settingsPage: 'profile' | 'rest' | 'cycle' | 'home' | 'studio'). Erinnerung, Health Connect und automatisches Backup gibt es nur in Android.
 
 import { store } from '../store.js';
 import { tr, plural, fmtDate, fmtDuration, appLanguage, LANGUAGES, weightUnit, validYear, validHeight, profileComplete } from '../core.js';
@@ -12,12 +12,14 @@ import { pauseSummary, switchMark, togglePause } from '../pause.js';
 import { exportData, importData } from './home.js';
 import { orderedHomeCards, homeCardTitle, homeCardEmoji, HOME_CARDS } from '../homecards.js';
 import { recordEvents } from '../stats.js';
+import { BRANDS, studioBrands } from '../machines.js';
 
 const PAGES = {
   profile: () => tr('Profil für Kalorien', 'Profile for calories'),
   rest: () => tr('Pausen-Timer', 'Rest timer'),
   cycle: () => tr('Trainingsblock mit Deload', 'Training block with deload'),
   home: () => tr('Startseite anpassen', 'Customize home screen'),
+  studio: () => tr('Mein Studio', 'My gym'),
 };
 
 export function settingsScreen() {
@@ -26,7 +28,7 @@ export function settingsScreen() {
     title: page ? PAGES[page]() : tr('Einstellungen', 'Settings'),
     back: true, key: 'settings-' + (page ?? 'main'),
     content: h('div', { class: 'stack pad settings' },
-      page === 'profile' ? profileSettings() : page === 'rest' ? restSettings() : page === 'cycle' ? cycleSettings() : page === 'home' ? homeSettings() : overview()),
+      page === 'profile' ? profileSettings() : page === 'rest' ? restSettings() : page === 'cycle' ? cycleSettings() : page === 'home' ? homeSettings() : page === 'studio' ? studioSettings() : overview()),
   });
 }
 
@@ -64,6 +66,7 @@ function overview() {
       navRow('🏠', PAGES.home(), homeCardsSummary(), () => openPage('home'))),
     group(tr('Training', 'Training'),
       navRow('👤', PAGES.profile(), profileSummary, () => openPage('profile')),
+      navRow('🏢', PAGES.studio(), studioBrands().join(' · ') || tr('Marken der Geräte wählen', 'Choose machine brands'), () => openPage('studio')),
       navRow('⏱️', PAGES.rest(), (store.restSeconds > 0 ? tr('Standard: ', 'Default: ') + fmtRest(store.restSeconds) : off) + (restSoundOn() ? ' · 🔔' : ' · 🔕'), () => openPage('rest')),
       navRow('📆', PAGES.cycle(), cycleSummary, () => openPage('cycle')),
       // Nach erreichtem Satzziel automatisch weiter (Roadmap 33, training.js)
@@ -103,6 +106,20 @@ const navRow = (emoji, title, summary, onClick, chevron = true, cls = '') => h('
   h('span', { class: 'nav-row-emoji' }, emoji),
   h('span', { class: 'grow' }, h('span', { class: 'nav-row-title' }, title), h('small', { class: 'muted' }, summary)),
   chevron ? h('span', { class: 'muted' }, icon('chevron')) : null);
+
+// ---------- Unterseite „Mein Studio“ (wie StudioSettings in Machines.kt) ----------
+
+function studioSettings() {
+  const row = (label, on, toggle) => h('button', { class: 'nav-row', onclick: toggle }, h('span', { class: 'grow' }, h('span', { class: 'nav-row-title' }, label)), switchMark(on));
+  return [
+    muted(tr('Welche Marken stehen in deinem Studio? Unter jeder Maschinen-Übung steht dann, wie das Gerät dort heißt.',
+      'Which brands does your gym have? Each machine exercise then shows what the machine is called there.')),
+    group(null, BRANDS.map(b => row(b, store.studioBrands.includes(b), () => store.toggleStudioBrand(b)))),
+    studioBrands().length ? group(null, row('🏢 ' + tr('Nur Geräte aus meinem Studio', 'Only machines from my gym'), store.studioOnly, () => store.setStudioOnly(!store.studioOnly))) : null,
+    muted(tr('Der Filter blendet beim Auswählen Maschinen-Übungen aus, für die bei deinen Marken kein Gerät hinterlegt ist. Freihanteln, Kabelzug, Multipresse, Körpergewicht und eigene Übungen bleiben sichtbar. Welche Geräte dein Studio wirklich hat, weiß die App nicht. Du schaltest den Filter auch direkt über der Übungsliste um.',
+      "When picking exercises, the filter hides machine exercises with no known machine from your brands. Free weights, cables, Smith machine, bodyweight and custom exercises stay visible. The app doesn't know which machines your gym really has. You can also toggle the filter right above the exercise list."), 'small'),
+  ];
+}
 
 // ---------- Unterseite Profil (wie ProfileSettings in HomeScreen.kt) ----------
 

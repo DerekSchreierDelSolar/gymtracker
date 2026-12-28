@@ -1,0 +1,29 @@
+{
+  "general": ["Rückenstrecker (Maschine)", "Crunches (Bauchtrainer)", "Schlitten schieben (Maschine)"],
+  "sameAs": {
+    "Schrägbankdrücken (Maschine, einarmig)": "Schrägbankdrücken (Maschine)",
+    "Butterfly (Maschine, einarmig)": "Butterfly (Maschine)",
+    "Butterfly Reverse (Maschine, einarmig)": "Butterfly Reverse (Maschine)",
+    "Rudern sitzend (Maschine, einarmig)": "Rudern sitzend (Maschine)",
+    "Rudern sitzend (Maschine, Untergriff)": "Rudern sitzend (Maschine)",
+    "Latziehen (Maschine, Untergriff)": "Latziehen (Maschine)",
+    "Hackenschmidt-Kniebeugen (Maschine, enger Stand)": "Hackenschmidt-Kniebeugen (Maschine)",
+    "Hackenschmidt-Kniebeugen (Maschine, umgekehrt)": "Hackenschmidt-Kniebeugen (Maschine)",
+    "Wadenheben stehend (Maschine, Hackenschmidt)": "Hackenschmidt-Kniebeugen (Maschine)",
+    "Beinpresse (Maschine, breiter Stand)": "Beinpresse (Maschine)",
+    "Beinpresse (Maschine, enger Stand)": "Beinpresse (Maschine)",
+    "Beinpresse (Maschine, einbeinig)": "Beinpresse (Maschine)",
+    "Beinpresse (Maschine, horizontal, einbeinig)": "Beinpresse (Maschine, horizontal)",
+    "Wadenheben an der Beinpresse (Maschine)": "Beinpresse (Maschine)",
+    "Wadenheben an der Beinpresse (Maschine, horizontal)": "Beinpresse (Maschine, horizontal)",
+    "Beinstrecken (Maschine, einbeinig)": "Beinstrecken (Maschine)",
+    "Hip Thrust (Maschine, Beinstrecker)": "Beinstrecken (Maschine)",
+    "Beincurls (Maschine, einbeinig)": "Beincurls (Maschine)",
+    "Adduktion (Maschine, umgekehrt)": "Adduktion (Maschine)",
+    "Abduktion (Maschine, vorgebeugt)": "Abduktion (Maschine)",
+    "Donkey Kicks (Maschine)": "Po-Kickbacks (Maschine)",
+    "Scott-Curls (Maschine)": "Bizeps-Curls (Maschine)",
+    "Hammer Curls (Maschine)": "Bizeps-Curls (Maschine)",
+    "Reverse Curls (Maschine)": "Bizeps-Curls (Maschine)"
+  }
+}

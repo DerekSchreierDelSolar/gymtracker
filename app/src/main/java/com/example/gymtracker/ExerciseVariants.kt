@@ -135,6 +135,7 @@ fun VariantSheet(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                            MachineHint(store, name)
                         }
                         WikiButton(name)
                         Text(

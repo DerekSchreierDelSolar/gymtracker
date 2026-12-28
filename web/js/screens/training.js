@@ -17,7 +17,7 @@ import {
 } from '../ui.js';
 import { nav, update, go, openDialog, closeDialog, onSwipe, rerender, emptyFilter } from '../nav.js';
 import { matches } from '../filter.js';
-import { machineHint } from '../machines.js';
+import { machineHint, studioAllows, studioChip } from '../machines.js';
 import { groupVariants, variantGroupRow, variantLabel } from '../variants.js';
 import { isFav, nameWithStar } from '../favorites.js';
 import { FREE_WORKOUT_ID, allExerciseNames, freeAddPage, saveAsWorkoutButton } from '../free.js';
@@ -575,7 +575,7 @@ function swapTo(from, to) {
 function swapSheet(w, start, name) {
   const original = originalOf(name);
   const base = original ?? name;
-  const similar = similarExercises(store, base, [...w.exercises, ...(original ? [original] : [])]).filter(([n]) => n !== name).slice(0, 3);
+  const similar = () => similarExercises(store, base, [...w.exercises, ...(original ? [original] : [])], 30).filter(([n]) => n !== name && studioAllows(n)).slice(0, 3);
   const hasSets = store.setsBetween(name, start, Infinity).length > 0;
   const all = allExerciseNames();
   const inTraining = n => w.exercises.includes(n);
@@ -587,7 +587,7 @@ function swapSheet(w, start, name) {
     const sub = [used ? tr('schon im Training', 'already in this workout') : note, last ? tr('zuletzt ', 'last ') + fmtSet(last, isCardio(g)) : null].filter(Boolean);
     return h('div', { class: ['cat-row', label && 'variant-row'], role: 'button', 'aria-disabled': used ? 'true' : null, onclick: () => { if (!used) pick(n); } },
       label ? null : h('span', { html: exerciseIconHtml(n, g, 40) }),
-      h('div', { class: 'grow' }, h('span', null, nameWithStar(n, label ?? exName(n))), label ? null : machineHint(n, st.query), sub.length ? h('small', { class: 'muted' }, sub.join(' · ')) : null),
+      h('div', { class: 'grow' }, h('span', null, nameWithStar(n, label ?? exName(n))), machineHint(n, st.query), sub.length ? h('small', { class: 'muted' }, sub.join(' · ')) : null),
       wikiButton(n),
       used ? h('span', { class: 'accent' }, icon('check')) : null);
   };
@@ -602,15 +602,16 @@ function swapSheet(w, start, name) {
   const results = () => {
     if (st.query.trim()) {
       const f = { ...emptyFilter(), query: st.query };
-      const hits = all.filter(n => matches(f, n, store.groupOf(n)));
+      const hits = all.filter(n => matches(f, n, store.groupOf(n)) && studioAllows(n));
       return hits.length ? lines(hits, st.query) : muted(tr('Keine Übung gefunden.', 'No exercise found.'));
     }
+    const sim = similar();
     return [
-      similar.length ? [h('h3', null, tr('Ähnliche Übungen', 'Similar exercises')),
-        similar.map(([n, pct]) => line(n, null, tr(`${pct}\u00A0% ähnlich`, `${pct}\u00A0% similar`)))] : null,
+      sim.length ? [h('h3', null, tr('Ähnliche Übungen', 'Similar exercises')),
+        sim.map(([n, pct]) => line(n, null, tr(`${pct}\u00A0% ähnlich`, `${pct}\u00A0% similar`)))] : null,
       h('h3', null, tr('Alle Übungen', 'All exercises')),
       h('div', { class: 'category-list' }, GROUP_KEYS.map(g => {
-        const names = all.filter(n => store.groupOf(n) === g);
+        const names = all.filter(n => store.groupOf(n) === g && studioAllows(n));
         if (!names.length) return null;
         return [
           categoryRow(g, groupLabel(g), muscleIconHtml(g, 44), groupColor(g), names.length, 0, () => { st.group = st.group === g ? null : g; rerender(); }),
@@ -629,6 +630,7 @@ function swapSheet(w, start, name) {
         hasSets ? muted(tr(`Deine Sätze von heute bei „${exName(name)}“ bleiben gespeichert.`, `Today's sets for "${exName(name)}" stay saved.`), 'small') : null,
         original ? h('button', { class: 'btn outline', onclick: () => pick(original) }, tr(`Zurück zu „${exName(original)}“`, `Back to "${exName(original)}"`)) : null,
         textField({ id: 'swap-search', label: tr('Übung suchen …', 'Search exercises …'), value: st.query, oninput: v => { st.query = v; st.base = null; rerender(); } }),
+        studioChip(),
         results()))));
 }
 

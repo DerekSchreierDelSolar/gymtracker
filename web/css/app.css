@@ -246,6 +246,8 @@ button.card:active, .card[onclick]:active { filter: brightness(.97); }
 
 .chips { display: flex; gap: 6px; align-items: center; }
 .chips.wrap { flex-wrap: wrap; }
+.studio-chip { padding: 4px 16px; }
+.sheet-body .studio-chip { padding: 8px 0 0; }
 .chip {
   display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 9px;
   border: 1px solid var(--outline-variant); font-size: 14px; font-weight: 500; white-space: nowrap; flex-shrink: 0;

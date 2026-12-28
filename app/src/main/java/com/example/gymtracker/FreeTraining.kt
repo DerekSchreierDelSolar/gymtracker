@@ -86,7 +86,7 @@ fun FreeAddPage(
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 NameWithStar(store, n)
-                MachineHint(n, query)
+                MachineHint(store, n, query)
             }
             Text(
                 if (inTraining(n)) "✓" else "+",
@@ -156,8 +156,9 @@ fun FreeAddPage(
                 shape = RoundedCornerShape(24.dp),
                 modifier = Modifier.fillMaxWidth()
             )
+            StudioChip(store)
         }
-        val all = allExerciseNames(store)
+        val all = allExerciseNames(store).filter { store.studioAllows(it) }
         if (query.isNotBlank()) {
             val f = ExerciseFilter(query = query)
             val hits = all.filter { f.matches(it, store.groupOf(it)) }.sortedByName { exName(it) }.favoritesFirst(store) { it }.take(60)
