@@ -62,7 +62,7 @@ fun variantCount(n: Int): String = tr("$n Ausführungen", "$n variations")
 
 /** Zeile einer Grundübung mit mehreren Ausführungen; [status] z. B. „✓ 1 im Workout“ (null = nichts davon gewählt). */
 @Composable
-fun VariantGroupRow(store: GymStore, item: PickItem, status: String?, onClick: () -> Unit, iconSize: Int = 40) {
+fun VariantGroupRow(store: GymStore, item: PickItem, status: String?, onClick: () -> Unit, iconSize: Int = 72) {
     val first = item.names.first()
     Row(
         Modifier

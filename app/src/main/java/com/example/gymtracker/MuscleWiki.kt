@@ -134,7 +134,7 @@ fun ColumnScope.MuscleContent(id: String, onExercise: (String) -> Unit) {
                     .padding(vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                ExerciseIcon(first.name, first.group, Modifier.size(36.dp))
+                ExerciseIcon(first.name, first.group, Modifier.size(64.dp))
                 Spacer(Modifier.width(12.dp))
                 Text(baseName(base), Modifier.weight(1f))
                 AppIcon(Ico.CHEVRON, tint = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -82,7 +82,7 @@ fun FreeAddPage(
                 .padding(vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            ExerciseIcon(n, g, Modifier.size(36.dp))
+            ExerciseIcon(n, g, Modifier.size(64.dp))
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 NameWithStar(store, n)
@@ -102,7 +102,7 @@ fun FreeAddPage(
         if (single != null) ExerciseLine(single)
         else {
             val n = p.names.count(inTraining)
-            VariantGroupRow(store, p, if (n > 0) tr("✓ $n im Training", "✓ $n in this workout") else null, onClick = { sheet = p }, iconSize = 36)
+            VariantGroupRow(store, p, if (n > 0) tr("✓ $n im Training", "✓ $n in this workout") else null, onClick = { sheet = p }, iconSize = 64)
         }
     }
 

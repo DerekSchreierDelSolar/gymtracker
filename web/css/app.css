@@ -272,17 +272,18 @@ button.card:active, .card[onclick]:active { filter: brightness(.97); }
 
 /* ---------- Kacheln ---------- */
 
-.tile-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; }
+.tile-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .tile {
-  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 6px; border-radius: 16px;
+  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0 0 10px; min-width: 0; overflow: hidden; border-radius: 16px;
   background: color-mix(in srgb, var(--tint) 14%, var(--card)); text-align: center;
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation;
 }
+.tile-image { display: grid; place-items: center; width: 100%; aspect-ratio: 1; }
 .tile:active { filter: brightness(.96); }
 /* Name zweigeteilt (wie ExerciseTile): Grundübung (max. 2 Zeilen) + Gerät klein darunter; feste Höhe → gleich hohe Kacheln */
 .tile-name {
   display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 1px;
-  margin-top: 4px; height: calc(2 * 1.25 * 14px + 16px); width: 100%; overflow: hidden;
+  padding-inline: 6px; margin-top: 4px; height: calc(2 * 1.25 * 14px + 16px); width: 100%; overflow: hidden;
 }
 .tile-base {
   font-size: 14px; font-weight: 600; line-height: 1.25; max-width: 100%;
@@ -295,7 +296,7 @@ button.card:active, .card[onclick]:active { filter: brightness(.97); }
   font-size: clamp(10px, calc(100cqw / (var(--chars) * 0.56)), 14px);
 }
 .tile .tile-detail { font-size: 12px; line-height: 16px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-.tile small { color: var(--muted); white-space: nowrap; }
+.tile small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; color: var(--muted); white-space: nowrap; }
 .motion-icon { display: block; flex-shrink: 0; }
 
 /* ---------- Listen: Auswahl & Katalog ---------- */
@@ -369,8 +370,14 @@ button.card:active, .card[onclick]:active { filter: brightness(.97); }
 .training-head > b, .training-head > .progress { margin: 0 16px; }
 .progress { height: 4px; border-radius: 2px; background: var(--primary-container); overflow: hidden; }
 .progress span { display: block; height: 100%; background: var(--primary); border-radius: 2px; transition: width .3s; }
-.training-title { display: flex; align-items: center; gap: 12px; }
-.training-title h2 { font-size: 24px; font-weight: 600; }
+.training-title { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.training-photo { position: relative; flex: none; width: 64px; padding: 0; }
+.training-photo img { display: block; width: 100%; max-width: 360px; margin: auto; aspect-ratio: 1; border-radius: 12px; }
+.training-photo .icon { position: absolute; bottom: 3px; right: 3px; background: #000b; color: white; border-radius: 50%; transform: rotate(90deg); }
+.training-photo[aria-expanded=true] { width: 100%; }
+.training-photo[aria-expanded=true] .icon { right: max(3px, calc(50% - 177px)); transform: rotate(-90deg); }
+.training-name, .wiki-head h2, .cat-row .grow, .pick-row .grow, .ex-row .grow { overflow-wrap: anywhere; }
+.training-title h2 { font-size: 22px; font-weight: 600; }
 .rest-chips { display: flex; align-items: center; gap: 8px; }
 .rest-chips .hscroll { padding: 0; }
 .bottom-area { background: var(--container); padding-bottom: env(safe-area-inset-bottom); }
@@ -475,8 +482,8 @@ button.card:active, .card[onclick]:active { filter: brightness(.97); }
 .wiki-inline h3 { font-size: 17px; font-weight: 600; margin-top: 14px; }
 
 /* ---------- Übungsbilder ---------- */
-.ex-photo { display: inline-block; border-radius: 24%; overflow: hidden; flex: none; vertical-align: middle; }
-.ex-photo img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.15); transform-origin: 50% 45%; display: block; }
+.ex-photo { display: inline-block; border-radius: 18%; overflow: hidden; flex: none; vertical-align: middle; }
+.ex-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .ex-hero { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 20px; display: block; }
 /* Übungsbild als durchsichtiger Hintergrund (Detail + Training): oben quadratisch, nach unten ausblendend */
 .screen-backdrop {

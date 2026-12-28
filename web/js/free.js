@@ -58,7 +58,7 @@ export function freeAddPage(w, start) {
     ? chip('✓ ' + exName(n), true, () => open(n))
     : h('button', { class: 'chip', onclick: () => add([n]) }, '＋ ' + exName(n))));
   const line = n => h('button', { class: 'pick-row', onclick: () => (inTraining(n) ? open(n) : add([n])) },
-    h('span', { html: exerciseIconHtml(n, store.groupOf(n), 36) }),
+    h('span', { html: exerciseIconHtml(n, store.groupOf(n), 64) }),
     h('span', { class: 'grow' }, nameWithStar(n), machineHint(n, query)),
     h('span', { class: inTraining(n) ? 'accent' : 'muted' }, inTraining(n) ? icon('check') : '+'));
   const header = text => h('h2', { class: 'section' }, text);
@@ -67,7 +67,7 @@ export function freeAddPage(w, start) {
     if (!item.base) return line(item.names[0]);
     const n = item.names.filter(inTraining).length;
     return variantGroupRow(item, n ? tr(`✓ ${n} im Training`, `✓ ${n} in this workout`) : null,
-      () => openVariantSheet(item, { chosen: inTraining, onPick: x => (inTraining(x) ? open(x) : add([x])) }), 36);
+      () => openVariantSheet(item, { chosen: inTraining, onPick: x => (inTraining(x) ? open(x) : add([x])) }), 64);
   });
 
   let rest;

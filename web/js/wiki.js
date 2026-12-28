@@ -106,7 +106,7 @@ export function wikiContent(name, { header, muscles }) {
   const m = muscles ? musclesOf(name) : null;
   return [
     header ? h('div', { class: 'wiki-head' },
-      h('span', { html: exerciseIconHtml(first.name, first.group, 48) }),
+      h('span', { html: exerciseIconHtml(first.name, first.group, 72) }),
       h('div', null, h('h2', null, cat ? exName(name) : baseName(base)), h('p', { class: 'accent' }, t(entry.muscles)))) : null,
     m ? muscleMap(levelsOf(m), { tap: true }) : null,
     // Grund- oder Isolationsübung (Roadmap 95)
@@ -172,7 +172,7 @@ function muscleContent(id) {
       exercises.map(b => {
         const c = CATALOG.find(x => x.base === b);
         return h('button', { class: 'cat-row', onclick: () => openWiki(b) },
-          h('span', { html: exerciseIconHtml(c.name, c.group, 36) }),
+          h('span', { html: exerciseIconHtml(c.name, c.group, 64) }),
           h('div', { class: 'grow' }, h('span', null, baseName(b))),
           h('span', { class: 'muted' }, icon('chevron')));
       }),
@@ -330,7 +330,7 @@ export function wikiScreen() {
         byGroup.length ? null : muted(tr('Keine Übung gefunden.', 'No exercise found.')),
         byGroup.map(([g, list]) => [groupHeader(g), list.map(c =>
           h('button', { class: 'cat-row', onclick: () => openWiki(c.base) },
-            h('span', { html: exerciseIconHtml(c.name, g, 40) }),
+            h('span', { html: exerciseIconHtml(c.name, g, 72) }),
             h('div', { class: 'grow' }, h('span', null, baseName(c.base)), h('small', { class: 'muted' }, t(WIKI[c.base].muscles))),
             h('span', { class: 'muted' }, icon('chevron'))))]),
       ]),

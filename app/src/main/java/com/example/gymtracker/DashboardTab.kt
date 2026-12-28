@@ -436,7 +436,7 @@ private fun RecordsCard(store: GymStore, records: List<RecordEvent>) {
             (if (all) records else records.take(3)).forEach { r ->
                 val g = store.groupOf(r.exercise)
                 Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    ExerciseIcon(r.exercise, g, Modifier.size(32.dp))
+                    ExerciseIcon(r.exercise, g, Modifier.size(48.dp))
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(exName(r.exercise), style = MaterialTheme.typography.titleSmall)

@@ -53,7 +53,7 @@ export const variantLabel = name => split(exName(name))[1] ?? exName(name);
 const variantCount = n => tr(`${n} Ausführungen`, `${n} variations`); // Gruppen haben immer mindestens 2
 
 /** Zeile einer Grundübung mit mehreren Ausführungen; status z. B. „✓ 1 im Workout“ (null = nichts davon gewählt). */
-export function variantGroupRow(item, status, onClick, size = 40) {
+export function variantGroupRow(item, status, onClick, size = 72) {
   const first = item.names[0];
   return h('button', { class: 'pick-row', onclick: onClick },
     h('span', { html: exerciseIconHtml(first, store.groupOf(first), size) }),

@@ -223,7 +223,7 @@ fun CatalogScreen(
                                 .padding(vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            ExerciseIcon(name, g, Modifier.size(40.dp))
+                            ExerciseIcon(name, g, Modifier.size(72.dp))
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 NameWithStar(store, name, name)
@@ -261,7 +261,7 @@ fun CatalogScreen(
                                 .padding(vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            ExerciseIcon(entry.name, g, Modifier.size(40.dp))
+                            ExerciseIcon(entry.name, g, Modifier.size(72.dp))
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 NameWithStar(store, entry.name, exName(entry.name))

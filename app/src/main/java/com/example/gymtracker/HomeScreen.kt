@@ -453,7 +453,7 @@ fun ExerciseMenuSheet(store: GymStore, name: String, onOpen: () -> Unit, onRemov
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 32.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 8.dp, bottom = 8.dp)) {
-                ExerciseIcon(name, group, Modifier.size(40.dp))
+                ExerciseIcon(name, group, Modifier.size(64.dp))
                 Spacer(Modifier.width(12.dp))
                 Text(exName(name), style = MaterialTheme.typography.titleMedium)
             }
@@ -503,8 +503,7 @@ fun ExerciseMenuSheet(store: GymStore, name: String, onOpen: () -> Unit, onRemov
 }
 
 /**
- * Raster für Übungskacheln: so viele Spalten, wie mit mind. 100 dp Breite passen
- * (Handy hochkant: 3). `content` ist ein Lambda mit LazyGridScope als Empfänger –
+ * Zweispaltiges Raster für Übungskacheln. `content` ist ein Lambda mit LazyGridScope als Empfänger –
  * darin stehen die item()/gridItems()-Aufrufe.
  */
 @Composable
@@ -514,7 +513,7 @@ fun TileGrid(
     content: LazyGridScope.() -> Unit
 ) {
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = 100.dp),
+        columns = GridCells.Fixed(2),
         state = state,
         modifier = modifier,
         // unten mehr Platz, damit der schwebende Button die letzten Kacheln nicht verdeckt
@@ -532,7 +531,7 @@ fun splitExerciseName(display: String): Pair<String, String?> {
     return display.substring(0, i) to display.substring(i + 2, display.length - 1)
 }
 
-/** Kompakte Kachel einer Übung: Symbol, Name, letzter Eintrag. */
+/** Übungskachel: Bild, Name, letzter Eintrag. */
 @Composable
 fun ExerciseTile(
     name: String,
@@ -567,10 +566,14 @@ fun ExerciseTile(
         Column(
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 6.dp, vertical = 12.dp),
+                .padding(bottom = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            ExerciseIcon(name, group, Modifier.size(44.dp))
+            if (!ExerciseImage(name, Modifier.fillMaxWidth().aspectRatio(1f))) {
+                Box(Modifier.fillMaxWidth().aspectRatio(1f), contentAlignment = Alignment.Center) {
+                    MotionIcon(motionOf(name, group), group.color, Modifier.fillMaxWidth(0.65f).aspectRatio(1f))
+                }
+            }
             Spacer(Modifier.height(6.dp))
             // Name zweigeteilt: Grundübung + darunter klein das Gerät („Schrägbankdrücken“ / „Langhantel“).
             // Feste Höhe des Namensblocks (2 Zeilen + Gerät) → alle Kacheln einer Reihe gleich hoch.
@@ -579,7 +582,7 @@ fun ExerciseTile(
             val detailStyle = MaterialTheme.typography.bodySmall
             val blockHeight = with(LocalDensity.current) { (nameStyle.lineHeight * 2).toDp() + detailStyle.lineHeight.toDp() }
             Column(
-                Modifier.height(blockHeight),
+                Modifier.height(blockHeight).padding(horizontal = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {

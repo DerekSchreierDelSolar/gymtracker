@@ -180,7 +180,7 @@ fun ColumnScope.WikiContent(name: String, showHeader: Boolean, showMuscles: Bool
         }
 
     if (showHeader) Row(verticalAlignment = Alignment.CenterVertically) {
-        ExerciseIcon(catalogEntry?.name ?: CATALOG.first { it.base == base }.name, group, Modifier.size(48.dp))
+        ExerciseIcon(catalogEntry?.name ?: CATALOG.first { it.base == base }.name, group, Modifier.size(72.dp))
         Spacer(Modifier.width(12.dp))
         Column {
             Text(
@@ -323,7 +323,7 @@ fun WikiScreen(onBack: () -> Unit, onAsk: () -> Unit) {
                             .padding(vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        ExerciseIcon(c.name, group, Modifier.size(40.dp))
+                        ExerciseIcon(c.name, group, Modifier.size(72.dp))
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(baseName(c.base))

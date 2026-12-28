@@ -4,8 +4,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -792,13 +790,9 @@ fun motionOf(name: String, group: MuscleGroup): Motion = MOTION_OF[name] ?: grou
 /** Rundes Symbol einer Übung: Kreis in Kategorie-Farbe mit Piktogramm der Bewegung. */
 @Composable
 fun ExerciseIcon(name: String, group: MuscleGroup, modifier: Modifier = Modifier) {
-    // Foto, falls vorhanden (ExerciseImages.kt), sonst das gezeichnete Piktogramm
-    // Abgerundetes Quadrat (zeigt mehr vom Bild als ein Kreis), leicht auf die Figur gezoomt
-    val zoom = Modifier.clip(RoundedCornerShape(percent = 24)).graphicsLayer {
-        scaleX = 1.15f; scaleY = 1.15f
-        transformOrigin = TransformOrigin(0.5f, 0.45f)
+    if (!ExerciseImage(name, modifier.clip(RoundedCornerShape(percent = 18)))) {
+        MotionIcon(motionOf(name, group), group.color, modifier)
     }
-    if (!ExerciseImage(name, modifier.then(zoom))) MotionIcon(motionOf(name, group), group.color, modifier)
 }
 
 /** Rundes Symbol einer Muskelgruppe (Filter-Chips, Workout-Vorschau). */

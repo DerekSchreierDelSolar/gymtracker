@@ -16,6 +16,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -386,6 +388,24 @@ fun TrainingScreen(
     }
 }
 
+@Composable
+private fun TrainingPhoto(name: String, expanded: Boolean, toggle: () -> Unit) {
+    Box(
+        (if (expanded) Modifier.widthIn(max = 360.dp).fillMaxWidth().aspectRatio(1f) else Modifier.size(64.dp))
+            .clip(MaterialTheme.shapes.medium)
+            .clickable(role = Role.Button, onClick = toggle)
+    ) {
+        ExerciseImage(name, Modifier.matchParentSize())
+        AppIcon(
+            Ico.CHEVRON,
+            Modifier.align(Alignment.BottomEnd).padding(3.dp).size(20.dp)
+                .background(Color.Black.copy(alpha = 0.7f), CircleShape)
+                .graphicsLayer { rotationZ = if (expanded) -90f else 90f },
+            tint = Color.White
+        )
+    }
+}
+
 /** Inhalt einer Übung im Trainingsmodus (eine Seite im HorizontalPager). */
 @Composable
 fun TrainingExercisePage(
@@ -414,6 +434,8 @@ fun TrainingExercisePage(
     // Frühere Trainings dieser Übung (vor diesem Training), nach Tag gruppiert, neuester zuerst
     val previousDays = store.setsFor(name).filter { it.time < start }.groupBy { fmtDate(it.time) }
     var showSwap by remember { mutableStateOf(false) }
+    var photoOpen by rememberSaveable(name) { mutableStateOf(false) }
+    val hasPhoto = hasExerciseImage(name)
     // 🎯-Zeile antippen → Gewicht ins kg-Feld (Roadmap 76)
     var applied by remember(name) { mutableStateOf<Double?>(null) }
     var applyKey by remember(name) { mutableIntStateOf(0) }
@@ -426,8 +448,17 @@ fun TrainingExercisePage(
     ) {
         // Übungsname, rechts ⓘ fürs Wiki
         item {
+            if (hasPhoto && photoOpen) {
+                Box(Modifier.fillMaxWidth().padding(bottom = 8.dp), contentAlignment = Alignment.Center) {
+                    TrainingPhoto(name, true) { photoOpen = false }
+                }
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(exName(name), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                if (hasPhoto && !photoOpen) {
+                    TrainingPhoto(name, false) { photoOpen = true }
+                    Spacer(Modifier.width(10.dp))
+                }
+                Text(exName(name), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                 WikiButton(name)
                 // ⇄ = für heute eine andere Übung machen (Workout bleibt unverändert)
                 IconAction(Ico.SWAP, onClick = { showSwap = true }, tint = MaterialTheme.colorScheme.primary)
@@ -822,7 +853,7 @@ fun SwapSheet(
                 .padding(vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            ExerciseIcon(n, g, Modifier.size(40.dp))
+            ExerciseIcon(n, g, Modifier.size(72.dp))
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 NameWithStar(store, n)

@@ -336,7 +336,7 @@ function recordsCard(records) {
     (showAllRecords ? records : records.slice(0, 3)).map(r => {
       const g = store.groupOf(r.exercise);
       return h('div', { class: 'record-row' },
-        h('span', { html: exerciseIconHtml(r.exercise, g, 32) }),
+        h('span', { html: exerciseIconHtml(r.exercise, g, 48) }),
         h('div', { class: 'grow' }, h('b', null, exName(r.exercise)), h('small', { class: 'muted' }, fmtDate(r.set.time))),
         h('b', null, fmtSet(r.set, isCardio(g))));
     }),
@@ -402,7 +402,7 @@ function exerciseMenu(name) {
     h('div', { class: 'sheet', role: 'dialog' },
       h('div', { class: 'sheet-handle', onclick: closeDialog }),
       h('div', { class: 'sheet-body' },
-        h('div', { class: 'menu-head' }, h('span', { html: exerciseIconHtml(name, g, 40) }), h('b', null, exName(name))),
+        h('div', { class: 'menu-head' }, h('span', { html: exerciseIconHtml(name, g, 64) }), h('b', null, exName(name))),
         !menuPickWorkout ? [
           action('chevron', tr('Öffnen', 'Open'), () => { closeDialog(); go({ exercise: name }); }),
           action('add', tr('Zu Workout hinzufügen', 'Add to workout'), () => { menuPickWorkout = true; rerender(); }),

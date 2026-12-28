@@ -258,7 +258,7 @@ function exerciseRow(w, name, groups, sel, sortMode = false) {
   },
   // Kopf „🔗 Supersatz · Auflösen“ oben in der ersten Zeile der Gruppe (nicht als eigenes Element, sonst stört es das Ziehen)
   group && group[0] === name && !sel && !sortMode ? supersetHead(group.length) : null,
-  h('span', { html: exerciseIconHtml(name, g, 44) }),
+  h('span', { html: exerciseIconHtml(name, g, 72) }),
   h('div', { class: 'grow' }, h('b', null, exName(name)), h('small', null, sub),
     // Ziel-Sätze immer sichtbar („Ziel: –“ = optional) und direkt antippbar (span, da die Zeile selbst ein button ist)
     h('span', { class: 'target-pill', role: 'button' }, tr('Ziel: ', 'Goal: ') +
@@ -523,7 +523,7 @@ export function workoutPickerScreen(w) {
   const row = name => {
     const g = store.groupOf(name);
     return h('button', { class: 'pick-row', onclick: () => go({ pickDetail: name }) },
-      h('span', { html: exerciseIconHtml(name, g, 40) }),
+      h('span', { html: exerciseIconHtml(name, g, 72) }),
       h('span', { class: 'grow' }, h('span', null, nameWithStar(name)), machineHint(name, f.query),
         w.exercises.includes(name) ? h('small', { class: 'accent pick-target' }, '✓ ' + targetLabel(store.targetFor(w, name), g)) : null),
       h('span', { class: 'muted' }, icon('chevron')));
@@ -639,7 +639,7 @@ export function catalogScreen() {
         custom.map(n => {
           const g = store.groupOf(n), added = store.hasExercise(n);
           return h('div', { class: 'cat-row', role: 'button', onclick: () => (added ? removeAgain(n) : store.addExercise(n)) },
-            h('span', { html: exerciseIconHtml(n, g, 40) }),
+            h('span', { html: exerciseIconHtml(n, g, 72) }),
             h('div', { class: 'grow' }, h('span', null, nameWithStar(n, n)),
               h('small', { class: 'muted' }, [groupLabel(g), equipmentOf(n) && equipmentLabel(equipmentOf(n)), isTimed(n) && tr('Zeit', 'Time')].filter(Boolean).join(' · '))),
             added ? h('span', { class: 'accent' }, icon('check')) : h('span', { class: 'add-mark' }, '+'));
@@ -656,7 +656,7 @@ export function catalogScreen() {
         const c = list.find(e => e.name === item.names[0]);
         const added = store.hasExercise(c.name);
         return h('div', { class: 'cat-row', role: 'button', onclick: () => (added ? removeAgain(c.name) : store.addExercise(c.name, c.group)) }, // nochmal tippen = entfernen
-          h('span', { html: exerciseIconHtml(c.name, g, 40) }),
+          h('span', { html: exerciseIconHtml(c.name, g, 72) }),
           h('div', { class: 'grow' }, h('span', null, nameWithStar(c.name)), h('small', { class: 'muted' }, equipmentLabel(c.equipment)), machineHint(c.name, f.query)),
           wikiButton(c.name),
           h('span', { class: ['add-mark', added && 'accent'] }, added ? '✓' : '+'));

@@ -217,7 +217,7 @@ export function goalDialog(goal) {
     // Schritt 2a: Übung wählen. Suchtreffer nach Grundübung zusammengefasst (variants.js); die Ausführungen klappen hier
     // in der Liste auf (st.base) statt im Blatt, weil der Ziel-Dialog schon offen ist (Android: VariantSheet)
     const pickRow = (n, label) => h('button', { class: 'pick-row', onclick: () => { st.exercise = n; st.text = ''; st.base = null; rerender(); } },
-      h('span', { html: exerciseIconHtml(n, store.groupOf(n), 32) }), h('span', { class: 'grow' }, nameWithStar(n, label), machineHint(n, st.query)));
+      h('span', { html: exerciseIconHtml(n, store.groupOf(n), 56) }), h('span', { class: 'grow' }, nameWithStar(n, label), machineHint(n, st.query)));
     const pickList = (list, single) => {
       if (st.base) {
         const names = list.filter(n => catalogEntry(n)?.base === st.base);
@@ -225,7 +225,7 @@ export function goalDialog(goal) {
           names.map(n => pickRow(n, variantLabel(n)))];
       }
       return (single ? list.map(n => ({ base: null, names: [n] })) : groupVariants(list, st.query)).map(item => item.base
-        ? variantGroupRow(item, null, () => { st.base = item.base; rerender(); }, 32)
+        ? variantGroupRow(item, null, () => { st.base = item.base; rerender(); }, 56)
         : pickRow(item.names[0]));
     };
     if (needsExercise(t) && !st.exercise) {
@@ -249,7 +249,7 @@ export function goalDialog(goal) {
     if (needsExercise(t)) {
       const best = bestValue(t, st.exercise);
       out.push(h('div', { class: 'row' },
-        h('span', { html: exerciseIconHtml(st.exercise, store.groupOf(st.exercise), 32) }),
+        h('span', { html: exerciseIconHtml(st.exercise, store.groupOf(st.exercise), 56) }),
         h('span', { class: 'grow' }, exName(st.exercise),
           h('small', { class: 'muted' }, best != null ? tr('Bisher bestes: ', 'Best so far: ') + (t === 'STRENGTH' ? `${fmtKg(best)}` : fmtAmount(st.exercise, best))
             : tr('Noch nicht gemacht', 'Not done yet'))),

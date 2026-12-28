@@ -380,6 +380,17 @@ export function trainingScreen(w, onFinish) {
   });
 }
 
+function trainingPhoto(name) {
+  const src = exerciseImageUrl(name);
+  if (!src) return null;
+  return h('button', {
+    class: 'training-photo', type: 'button', 'aria-expanded': 'false',
+    onclick: ({ currentTarget: button }) => {
+      button.setAttribute('aria-expanded', String(button.getAttribute('aria-expanded') !== 'true'));
+    },
+  }, h('img', { src, alt: exName(name) }), icon('chevron', 20));
+}
+
 function exercisePage(w, start, name, index, onFinish) {
   const group = store.groupOf(name);
   const cardio = isCardio(group);
@@ -405,7 +416,7 @@ function exercisePage(w, start, name, index, onFinish) {
   return [
     // Übungsname, rechts ⓘ fürs Wiki
     // ⓘ fürs Wiki, ⇄ = für heute eine ähnliche Übung (Workout bleibt unverändert)
-    h('div', { class: 'training-title' }, h('h2', { class: 'grow training-name' }, exName(name)), wikiButton(name),
+    h('div', { class: 'training-title' }, trainingPhoto(name), h('h2', { class: 'grow training-name' }, exName(name)), wikiButton(name),
       iconBtn('swap', () => swapSheet(w, start, name), { label: tr('Übung austauschen', 'Swap exercise'), cls: 'accent' })),
     originalOf(name) ? h('div', { class: 'accent swap-note' }, tr(`Heute statt „${exName(originalOf(name))}“`, `Today instead of "${exName(originalOf(name))}"`)) : null,
     // Sicherheitshinweis bei riskanten Übungen, nur in den ersten Sätzen (Roadmap 44)
@@ -586,7 +597,7 @@ function swapSheet(w, start, name) {
     const g = store.groupOf(n), last = store.setsFor(n)[0], used = inTraining(n);
     const sub = [used ? tr('schon im Training', 'already in this workout') : note, last ? tr('zuletzt ', 'last ') + fmtSet(last, isCardio(g)) : null].filter(Boolean);
     return h('div', { class: ['cat-row', label && 'variant-row'], role: 'button', 'aria-disabled': used ? 'true' : null, onclick: () => { if (!used) pick(n); } },
-      label ? null : h('span', { html: exerciseIconHtml(n, g, 40) }),
+      label ? null : h('span', { html: exerciseIconHtml(n, g, 72) }),
       h('div', { class: 'grow' }, h('span', null, nameWithStar(n, label ?? exName(n))), machineHint(n, st.query), sub.length ? h('small', { class: 'muted' }, sub.join(' · ')) : null),
       wikiButton(n),
       used ? h('span', { class: 'accent' }, icon('check')) : null);

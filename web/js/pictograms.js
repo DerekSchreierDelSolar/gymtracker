@@ -87,7 +87,6 @@ export function exerciseImageUrl(name) {
 
 export function exerciseIconHtml(name, group, size = 44) {
   const url = exerciseImageUrl(name);
-  // Im kleinen Kreis auf Kopf und Oberkörper zoomen (CSS .ex-photo)
   if (url) return `<span class="ex-photo" style="width:${size}px;height:${size}px"><img src="${url}" alt="" loading="lazy"></span>`;
   return motionIconHtml(motionOf(name, group), groupColor(group), size);
 }

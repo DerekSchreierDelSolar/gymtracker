@@ -378,7 +378,7 @@ fun GoalDialog(store: GymStore, goal: Goal?, onDismiss: () -> Unit) {
                         LazyColumn(Modifier.heightIn(max = 300.dp)) {
                             items(picks, key = { it.key }) { pick ->
                                 val name = pick.single
-                                if (name == null) { VariantGroupRow(store, pick, null, onClick = { sheet = pick }, iconSize = 32); return@items }
+                                if (name == null) { VariantGroupRow(store, pick, null, onClick = { sheet = pick }, iconSize = 56); return@items }
                                 Row(
                                     Modifier
                                         .fillMaxWidth()
@@ -387,7 +387,7 @@ fun GoalDialog(store: GymStore, goal: Goal?, onDismiss: () -> Unit) {
                                         .padding(vertical = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    ExerciseIcon(name, store.groupOf(name), Modifier.size(32.dp))
+                                    ExerciseIcon(name, store.groupOf(name), Modifier.size(56.dp))
                                     Spacer(Modifier.width(12.dp))
                                     Column {
                                         ProvideTextStyle(MaterialTheme.typography.bodyMedium) { NameWithStar(store, name) }
@@ -402,7 +402,7 @@ fun GoalDialog(store: GymStore, goal: Goal?, onDismiss: () -> Unit) {
                         Text("${t.emoji} ${t.label}", style = MaterialTheme.typography.titleSmall)
                         if (t.needsExercise) Row(verticalAlignment = Alignment.CenterVertically) {
                             val ex = exercise ?: ""
-                            ExerciseIcon(ex, store.groupOf(ex), Modifier.size(32.dp))
+                            ExerciseIcon(ex, store.groupOf(ex), Modifier.size(56.dp))
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(exName(ex), style = MaterialTheme.typography.bodyMedium)

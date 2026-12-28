@@ -21,15 +21,17 @@ import { favoriteBtn, favoriteMark } from '../favorites.js';
 
 // ---------- Kachel ----------
 
-/** Kompakte Kachel: Symbol, Name (2 Zeilen), letzter Eintrag. */
+/** Übungskachel: Bild, Name (2 Zeilen), letzter Eintrag. */
 export function exerciseTile(name, group, onClick, extra = {}) {
   const last = store.setsFor(name)[0];
+  const photo = exerciseImageUrl(name);
   const tile = h('button', {
     class: ['tile', extra.cls], 'data-name': name,
     onclick: e => { if (tile.dataset.longPressed) delete tile.dataset.longPressed; else onClick(e); }, // nach langem Drücken kein Öffnen
     style: `--tint:${groupColor(group)}`,
   },
-  h('span', { html: exerciseIconHtml(name, group, 44) }),
+  photo ? h('img', { class: 'tile-image', src: photo, alt: '', loading: 'lazy' })
+    : h('span', { class: 'tile-image', html: exerciseIconHtml(name, group, 88) }),
   tileName(exName(name)),
   h('small', null, last ? fmtSet(last, isCardio(group)) : '–'),
   extra.favorite ? favoriteMark() : null);

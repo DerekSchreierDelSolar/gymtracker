@@ -790,7 +790,7 @@ fun WorkoutExerciseRow(
         }
     ) {
         Row(Modifier.padding(start = 12.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            ExerciseIcon(name, group, Modifier.size(44.dp))
+            ExerciseIcon(name, group, Modifier.size(72.dp))
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(exName(name), style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -989,7 +989,7 @@ private fun PickerRow(store: GymStore, workout: Workout, name: String, query: St
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        ExerciseIcon(name, group, Modifier.size(40.dp))
+        ExerciseIcon(name, group, Modifier.size(72.dp))
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             NameWithStar(store, name)
