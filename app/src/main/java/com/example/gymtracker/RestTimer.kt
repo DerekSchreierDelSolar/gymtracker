@@ -150,8 +150,10 @@ object RestTimer {
         channels(nm)
         val b = builder(context, CH_TRAINING)
             .setSmallIcon(R.drawable.ic_notification)
+            .setColor(0xFF4F46E5.toInt())
             .setContentTitle(tr("Training läuft · ${t.title}", "Workout in progress · ${t.title}"))
             .setContentText(t.text)
+            .setStyle(Notification.BigTextStyle().bigText(t.text))
             .setWhen(t.start - clockOffset) // App-Uhr → echte Uhr des Chronometers
             .setShowWhen(true)
             .setUsesChronometer(true)
@@ -187,6 +189,7 @@ object RestTimer {
         scheduleAlarm(context.applicationContext, end)
         val b = builder(context, CH_RUNNING)
             .setSmallIcon(R.drawable.ic_notification)
+            .setColor(0xFF4F46E5.toInt())
             .setContentTitle(tr("Pause", "Rest"))
             .setWhen(end)
             .setShowWhen(true)
@@ -194,7 +197,10 @@ object RestTimer {
             .setOnlyAlertOnce(true)
             .setOngoing(true)
             .setContentIntent(openApp(context))
-        if (exercise.isNotBlank()) b.setContentText(tr("Danach: ", "Next: ") + exName(exercise)) // freies Training, Seite „＋ Übung“: keine
+        if (exercise.isNotBlank()) {
+            val next = tr("Danach: ", "Next: ") + exName(exercise)
+            b.setContentText(next).setStyle(Notification.BigTextStyle().bigText(next))
+        }
         if (Build.VERSION.SDK_INT >= 24) b.setChronometerCountDown(true)
         // Sicherheitsnetz, falls der Wecker nicht kommt: Countdown verschwindet von selbst
         if (Build.VERSION.SDK_INT >= 26) b.setTimeoutAfter((end - System.currentTimeMillis()).coerceAtLeast(1000))
@@ -218,6 +224,7 @@ object RestTimer {
         @Suppress("DEPRECATION")
         val b = builder(context, doneChannel(context, nm))
             .setSmallIcon(R.drawable.ic_notification)
+            .setColor(0xFF16845B.toInt())
             .setContentTitle(tr("Pause vorbei 💪", "Rest over 💪"))
             .setContentText(tr("Weiter mit dem nächsten Satz.", "On to the next set."))
             .setAutoCancel(true)

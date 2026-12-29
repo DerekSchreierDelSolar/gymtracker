@@ -85,35 +85,39 @@ fun groupedWorkout(w: Workout, selected: Set<String>): Workout {
 }
 
 /** Farbe der Supersatz-Markierung. */
-val SUPERSET_COLOR = Color(0xFFFF9800)
+val SUPERSET_COLOR: Color @Composable get() = MaterialTheme.colorScheme.tertiary
 
 /** Kopfzeile über einer Gruppe in der Workout-Liste: „🔗 Supersatz“ bzw. „Riesensatz“ + Auflösen. */
+fun supersetLabel(size: Int) = if (size >= 3) tr("Riesensatz", "Giant set") else tr("Supersatz", "Superset")
+
 @Composable
 fun SupersetHeader(size: Int, onUnlink: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            "🔗 " + (if (size >= 3) tr("Riesensatz", "Giant set") else tr("Supersatz", "Superset")) +
-                tr(" · abwechselnd, Pause erst danach", " · alternate, rest afterwards"),
-            style = MaterialTheme.typography.labelLarge,
-            color = SUPERSET_COLOR,
-            modifier = Modifier.weight(1f)
-        )
-        TextButton(onClick = onUnlink, contentPadding = PaddingValues(horizontal = 8.dp)) { Text(tr("Auflösen", "Unlink")) }
+    Surface(shape = RoundedCornerShape(14.dp), color = SUPERSET_COLOR.copy(alpha = 0.13f)) {
+        Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("🔗 " + supersetLabel(size) + " · " + plural(size, tr("Übung", "exercise"), tr("Übungen", "exercises")),
+                    style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+                Text(tr("Pause nach der letzten Übung", "Rest after the last exercise"),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            TextButton(onClick = onUnlink) { Text(tr("Auflösen", "Unlink")) }
+        }
     }
 }
 
 /** Hinweis auf der Trainingsseite: mit welchen Übungen diese im Supersatz ist. */
 @Composable
 fun SupersetHint(group: List<String>, name: String) {
-    val others = group.filter { it != name }.joinToString(" + ") { exName(it) }
-    Surface(shape = RoundedCornerShape(12.dp), color = SUPERSET_COLOR.copy(alpha = 0.15f), modifier = Modifier.fillMaxWidth()) {
+    val index = group.indexOf(name)
+    Surface(shape = RoundedCornerShape(14.dp), color = SUPERSET_COLOR.copy(alpha = 0.15f), modifier = Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                tr("🔗 Supersatz mit $others – nach dem Satz geht's direkt weiter, Pause erst nach ",
-                    "🔗 Superset with $others – after the set you go straight on, rest only after ") + exName(group.last()),
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.weight(1f).padding(start = 12.dp, top = 8.dp, bottom = 8.dp)
-            )
+            Column(Modifier.weight(1f).padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("🔗 " + supersetLabel(group.size) + " · ${index + 1}/${group.size}", style = MaterialTheme.typography.titleSmall)
+                Text(group.joinToString(" → ") { exName(it) }, style = MaterialTheme.typography.bodyMedium)
+                Text(tr("Pause nach der letzten Übung", "Rest after the last exercise"),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             KnowledgeLink("superset", Modifier.padding(end = 4.dp)) // Roadmap 43
         }
     }

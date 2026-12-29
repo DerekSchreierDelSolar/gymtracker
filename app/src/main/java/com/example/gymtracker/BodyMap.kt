@@ -13,6 +13,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -713,14 +714,14 @@ fun MusclePicker(value: MuscleSet, onChange: (MuscleSet) -> Unit) {
 @Composable
 fun MuscleEditDialog(store: GymStore, name: String, onDismiss: () -> Unit) {
     var value by remember { mutableStateOf(CustomMeta.muscles[name] ?: MuscleSet(emptyList(), emptyList())) }
-    AlertDialog(
+    AppDialog(
         onDismissRequest = onDismiss,
         title = { Text(tr("Muskeln", "Muscles")) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) { MusclePicker(value) { value = it } }
         },
         confirmButton = {
-            TextButton(onClick = { store.setCustomMuscles(name, value); onDismiss() }) { Text(tr("Speichern", "Save")) }
+            Button(onClick = { store.setCustomMuscles(name, value); onDismiss() }) { Text(tr("Speichern", "Save")) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Abbrechen", "Cancel")) } }
     )
@@ -813,6 +814,7 @@ enum class StatPeriod(private val de: String, private val en: String) {
 fun MuscleHeatCard(store: GymStore, period: StatPeriod, onPeriod: (StatPeriod) -> Unit) {
     MuscleHeatCard(
         title = tr("Trainierte Muskeln", "Trained muscles"),
+        period = period,
         score = regionScore(period.filter(store.sets)),
         showSets = false,
         empty = tr("Keine Trainingseinheiten in diesem Zeitraum.", "No workouts in this period."),
@@ -861,11 +863,12 @@ fun MuscleHeatCard(
     showSets: Boolean,
     empty: String,
     header: (@Composable () -> Unit)? = null,
-    footer: (@Composable () -> Unit)? = null
+    footer: (@Composable () -> Unit)? = null,
+    period: StatPeriod? = null
 ) {
     val regionLoad = relativeLoad(score)
     val muscles = muscleScoreOf(score)
-    MuscleHeatCardContent(title, muscles, regionLoad, showSets, empty, header, footer)
+    MuscleHeatCardContent(title, muscles, regionLoad, showSets, empty, header, footer, period)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -877,16 +880,33 @@ private fun MuscleHeatCardContent(
     showSets: Boolean,
     empty: String,
     header: (@Composable () -> Unit)?,
-    footer: (@Composable () -> Unit)?
+    footer: (@Composable () -> Unit)?,
+    period: StatPeriod?
 ) {
     val load = relativeLoad(score)
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             header?.invoke()
-            BodyFigure({ key -> regionLoad[key]?.let(::heatColor) })
+            if (period != null && load.isEmpty()) {
+                StatusNotice(empty, Ico.BODY)
+                footer?.invoke()
+                return@Column
+            }
+            var focus by rememberSaveable(period) { mutableStateOf<String?>(null) }
+            val selected = focus?.takeIf { it in load }
+            val toggle: (String) -> Unit = { id -> focus = id.takeIf { it in load && it != selected } }
+            val colors = MaterialTheme.colorScheme
+            BodyFigure(
+                colorOf = { key ->
+                    if (selected == null || muscleOfRegion(key) == selected) regionLoad[key]?.let(::heatColor) else null
+                },
+                modifier = if (period == null) Modifier else Modifier.background(colors.surfaceContainer, MaterialTheme.shapes.small)
+                    .padding(vertical = 8.dp),
+                onTapMuscle = if (period != null) toggle else null
+            )
             // Farblegende
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 HEAT_LEVELS.forEach { (_, c, label) ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         LegendDot(c)
@@ -895,11 +915,11 @@ private fun MuscleHeatCardContent(
                 }
             }
             // Liste nur mit den 5 stärksten Muskeln, Rest über „Alle anzeigen“ (Startseite bleibt kurz)
-            var showAll by remember { mutableStateOf(false) }
+            var showAll by rememberSaveable(period) { mutableStateOf(false) }
             val sorted = score.entries.sortedByDescending { it.value }
             val shown = if (showAll) sorted else sorted.take(MUSCLE_LIST_SHORT)
             if (load.isEmpty()) {
-                Text(empty, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                StatusNotice(empty, Ico.BODY)
             } else {
                 if (showSets) {
                     // Trainingsübersicht: Anteil jedes Muskels an der Summe (zusammen 100 %) + Sätze
@@ -912,6 +932,39 @@ private fun MuscleHeatCardContent(
                     HorizontalBars(
                         shown.map { muscleLabel(it.key) to it.value.toDouble() }
                     ) { v -> "${Math.round(v / total * 100)}\u00A0% · ${fmtSets(v.toFloat())}" }
+                } else if (period != null) {
+                    if (selected == null) {
+                        Box(Modifier.fillMaxWidth().heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
+                            Text(tr("Stärkster Muskel = 100 % · Muskel antippen", "Top muscle = 100% · tap a muscle"),
+                                style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
+                                textAlign = TextAlign.Center)
+                        }
+                    } else {
+                        TextButton(onClick = { focus = null }, modifier = Modifier.fillMaxWidth()) {
+                            Text(muscleLabel(selected) + " · " + Math.round(load.getValue(selected) * 100) + " %")
+                            Spacer(Modifier.width(8.dp))
+                            AppIcon(Ico.CLOSE, Modifier.size(16.dp))
+                        }
+                    }
+                    Column {
+                        for ((id, _) in shown) {
+                            val fraction = load.getValue(id)
+                            val active = selected == id
+                            Row(
+                                Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small)
+                                    .background(if (active) colors.primaryContainer else Color.Transparent)
+                                    .clickable { toggle(id) }.heightIn(min = 40.dp).padding(horizontal = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(muscleLabel(id), Modifier.weight(1.25f), style = MaterialTheme.typography.labelLarge)
+                                Box(Modifier.weight(1f).height(7.dp).background(colors.surfaceContainerHigh, CircleShape)) {
+                                    Box(Modifier.fillMaxHeight().fillMaxWidth(fraction).background(heatColor(fraction) ?: colors.outline, CircleShape))
+                                }
+                                Text("${Math.round(fraction * 100)} %", Modifier.widthIn(min = 48.dp), textAlign = TextAlign.End,
+                                    style = MaterialTheme.typography.labelLarge)
+                            }
+                        }
+                    }
                 } else
                 // Muskeln mit Prozent (relativ zum stärksten), stärkste zuerst
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

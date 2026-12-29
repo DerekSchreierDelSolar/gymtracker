@@ -1,6 +1,6 @@
 // Übungs-Bausteine und Übungsdetail – entspricht ExerciseDetail.kt, Progression.kt (UI) und ExerciseTile.
 
-import { nowMs } from '../core.js';
+import { nowMs, appLocale, addDays } from '../core.js';
 import { explain, explainable } from '../explain.js';
 import { rirLabel, rirChips, rirPrompt, oneRmTable } from '../effort.js';
 import { wikiFor, wikiContent, knowledgeLink } from '../wiki.js';
@@ -9,12 +9,12 @@ import { store } from '../store.js';
 import { fmtKg, fmtVol, fmtWU, wUnit, hasWeightField, toUnit, parseW, isLb,
   tr, exName, fmtSet, fmtW, fmtVolume, fmtDate, fmtDateTime, fmtTime, fmtSeconds, plural, isCardio, isTimed, equipmentOf,
   oneRepMax, parseNum, parseIntStrict, startOfToday, groupColor, catalogGroup, dayKey, monthIndex, startOfWeek,
-  fmtShortDate, completionColor, SET_TYPES, setTypeOf, setTypeLabel, setTypeShort, setLabels, isWork, isTop,
-  appLanguage, catalogEntry,
+  fmtShortDate, completionColor, SET_TYPES, setTypeOf, setTypeLabel, setLabels, isWork, isTop,
+  appLanguage, catalogEntry, groupLabel, equipmentLabel,
 } from '../core.js';
 import { progressionSuggestion } from '../stats.js';
 import { exerciseIconHtml, exerciseImageUrl } from '../pictograms.js';
-import { h, icon, iconBtn, chip, dialog, textField, progressChart, onTick, muted, undoToast, showHint, hintUsed, toast } from '../ui.js';
+import { statusNotice, h, icon, iconBtn, chip, dialog, textField, progressChart, onTick, muted, undoToast, showHint, hintUsed, toast } from '../ui.js';
 import { nav, rerender, openDialog, closeDialog, goBack, go } from '../nav.js';
 import { screen } from '../layout.js';
 import { favoriteBtn, favoriteMark } from '../favorites.js';
@@ -246,11 +246,6 @@ export function setInput(name, onAdded = () => {}, warmupKey = null, since = sta
     // mit Standardgewicht entfällt er
     defText == null ? repeatSlot(name, st, cardio, since) : null,
     h('div', { class: 'row', id: idBase + '-row', onanimationend: e => e.currentTarget.classList.remove('shake') },
-      // Satz-Typ: antippen = nächster Typ (N → A → D → V); bei Cardio nicht sinnvoll
-      cardio ? null : setTypeButton(st.type ?? 'NORMAL', () => {
-        changeType(SET_TYPES[(SET_TYPES.indexOf(st.type ?? 'NORMAL') + 1) % SET_TYPES.length]);
-        rerender();
-      }),
       showWeight ? textField({
         id: idBase + '-w', label: wUnit(), value: st.weight, inputmode: 'decimal',
         oninput: v => { st.weight = v; st.tried = false; syncRepeat(); }, onenter: add,
@@ -261,12 +256,18 @@ export function setInput(name, onAdded = () => {}, warmupKey = null, since = sta
         value: st.reps, inputmode: 'numeric', oninput: v => { st.reps = v; st.tried = false; syncRepeat(); }, onenter: add,
         cls: st.tried && !((parseIntStrict(st.reps) ?? 0) > 0) ? 'error' : '',
       }),
-      h('button', { class: 'btn plus', onclick: add, 'aria-label': cardio ? tr('Eintragen', 'Log') : tr('Satz hinzufügen', 'Add set') }, '+')),
-    // Schnell ändern ohne Tastatur: −/+ unter den Feldern (Gewicht ±2,5 kg; Wdh./Minuten ±1, Sekunden ±5) – wie SetInput in ExerciseDetail.kt
-    stepRow(cardio, showWeight, timed, st),
-    st.tried ? h('small', { class: 'input-error' }, cardio ? tr('Bitte Minuten eintragen.', 'Please enter minutes.')
+    ),
+    stepRow(showWeight, timed, st),
+    h('div', { class: 'row set-actions' },
+      // Satz-Typ: antippen = nächster Typ (N → A → D → V); bei Cardio nicht sinnvoll
+      cardio ? null : setTypeButton(st.type ?? 'NORMAL', () => {
+        changeType(SET_TYPES[(SET_TYPES.indexOf(st.type ?? 'NORMAL') + 1) % SET_TYPES.length]);
+        rerender();
+      }),
+      h('button', { class: 'btn save-set', onclick: add }, icon('add', 20), cardio ? tr('Eintragen', 'Log') : tr('Satz hinzufügen', 'Add set'))),
+    st.tried ? statusNotice(cardio ? tr('Bitte Minuten eintragen.', 'Please enter minutes.')
       : timed ? tr('Bitte Sekunden eintragen (oder Stoppuhr nutzen).', 'Please enter seconds (or use the stopwatch).')
-        : tr('Bitte Gewicht und Wiederholungen eintragen.', 'Please enter weight and reps.')) : null,
+        : tr('Bitte Gewicht und Wiederholungen eintragen.', 'Please enter weight and reps.'), 'info', true) : null,
     st.rirFor != null ? rirPrompt(n => { store.setRir(st.rirFor, n); st.rirFor = null; rerender(); }, () => { st.rirFor = null; rerender(); }) : null);
 }
 
@@ -303,7 +304,6 @@ export function implausibleSet(name, weight, reps) {
 
 // ---------- Satz-Zeile + Bearbeiten ----------
 
-/** Umschalter für den Satz-Typ (wie SetTypeButton in ExerciseDetail.kt): Kürzel groß, Name klein. */
 // ---------- Eingabe-Hinweis pro Gerät (Roadmap 75, wie InputHint.kt) ----------
 export const HINT_UNTIL_SETS = 3;
 /** Grundübungen, bei denen nur die Scheiben zählen (Schlitten nicht) */
@@ -338,8 +338,8 @@ function inputHintLine(name) {
 }
 
 function setTypeButton(type, onclick) {
-  return h('button', { class: ['set-type-btn', 'st-' + type], onclick, 'aria-label': tr('Satz-Typ', 'Set type') },
-    h('b', null, setTypeShort(type) || 'N'), h('small', { style: `--chars: ${setTypeLabel(type).length}` }, setTypeLabel(type)));
+  return h('button', { class: ['set-type-btn', 'st-' + type], onclick, 'aria-label': tr('Satz-Typ', 'Set type') + ' · ' + setTypeLabel(type) },
+    setTypeLabel(type), h('span', { 'aria-hidden': 'true' }, '↻'));
 }
 
 /** Liste älteste zuerst → Satz-Zeilen neueste zuerst, Arbeitssätze nummeriert, Aufwärmsätze „A“. */
@@ -447,7 +447,10 @@ export function exerciseDetailScreen(name) {
     if (!days.has(d)) days.set(d, []);
     days.get(d).push(s);
   }
-  const sumReps = l => l.reduce((a, s) => a + s.reps, 0);
+  const [title, detail] = splitExerciseName(exName(name));
+  const equipment = equipmentOf(name);
+  const device = equipment ? equipmentLabel(equipment) : null;
+  const meta = label => [...new Set([groupLabel(group), label].filter(Boolean))].join(' · ');
 
   const deleteDialog = () => openDialog(() => dialog(tr('Übung löschen?', 'Delete exercise?'),
     h('p', null, tr(`„${exName(name)}“ und alle zugehörigen Sätze werden gelöscht.`, `"${exName(name)}" and all of its sets will be deleted.`)),
@@ -464,7 +467,8 @@ export function exerciseDetailScreen(name) {
       // Freies Training: Übung heute noch nicht gemacht → erster Satz „Aufwärmen“ (einmal je Tag)
       setInput(name, () => {}, history.some(s => dayKey(s.time) === dayKey(nowMs())) ? null : 'day-' + dayKey(nowMs())),
       noteButton(name),
-      days.size ? h('div', null, h('h2', { class: 'section' }, tr('Verlauf', 'History')),
+      days.size ? h('div', null, h('h2', { class: 'section exercise-history' }, tr('Verlauf', 'History'),
+        h('small', null, plural(history.length, tr('Satz', 'set'), tr('Sätze', 'sets')))),
         showHint('set') ? muted(tr('Satz antippen zum Bearbeiten', 'Tap a set to edit'), 'small') : null) : null,
       [...days.entries()].map(([day, list]) => historyDayCard(day, list, cardio, timed, true)),
     ];
@@ -473,9 +477,11 @@ export function exerciseDetailScreen(name) {
     // Info: Muskeln (Vorder-/Rückseite) + Wiki
     const m = musclesOf(name);
     const custom = catalogGroup(name) == null;
+    const muscles = wikiFor(name)?.muscles;
     content = [
+      h('div', { class: 'card pad-m glass exercise-info' }, h('b', null, exName(name)), h('small', null, muscles ? tr(...muscles) || meta(device) : meta(device))),
       m ? [muscleSideCard('FRONT', levelsOf(m)), muscleSideCard('BACK', levelsOf(m), true)]
-        : muted(tr('Noch keine Muskeln festgelegt.', 'No muscles set yet.')),
+        : statusNotice(tr('Noch keine Muskeln festgelegt.', 'No muscles set yet.'), 'body'),
       custom ? h('button', { class: 'btn text', onclick: () => muscleEditDialog(name) },
         m ? tr('Muskeln bearbeiten', 'Edit muscles') : tr('Muskeln festlegen', 'Set muscles')) : null,
       wikiFor(name) ? h('div', { class: 'wiki-inline' }, wikiContent(name, { header: false, muscles: false })) : null,
@@ -483,12 +489,12 @@ export function exerciseDetailScreen(name) {
   }
 
   return screen({
-    title: exName(name), back: true, key: `ex-${name}-${tab}`, backdrop: exerciseImageUrl(name),
+    title, subtitle: meta(detail || device), back: true, key: `ex-${name}-${tab}`, backdrop: exerciseImageUrl(name),
     titleIcon: exerciseIconHtml(name, group, 32),
     actions: [favoriteBtn(name), iconBtn('delete', deleteDialog, { label: tr('Löschen', 'Delete') })],
-    top: h('div', { class: 'tab-row' }, tabs.map((label, i) =>
-      h('button', { class: ['tab', i === tab && 'selected'], onclick: () => { tabOf[name] = i; rerender(); } }, label))),
-    content: h('div', { class: 'stack pad' }, content),
+    top: h('div', { class: 'tab-row exercise-tabs' }, tabs.map((label, i) =>
+      h('button', { class: ['tab', i === tab && 'selected'], 'aria-pressed': String(i === tab), onclick: () => { tabOf[name] = i; rerender(); } }, label))),
+    content: h('div', { class: 'stack pad exercise-content' }, content),
   });
 }
 
@@ -499,7 +505,7 @@ const METRICS = { MAX: ['Max. Gewicht', 'Max weight'], ORM: ['Geschätztes 1RM',
 
 function exerciseProgress(allSets, cardio, timed) {
   const history = allSets.filter(isTop); // Aufwärm- und Drop-Sätze zählen nicht für den Fortschritt
-  if (!history.length) return muted(tr('Noch keine Sätze eingetragen.', 'No sets logged yet.'));
+  if (!history.length) return statusNotice(tr('Noch keine Sätze eingetragen.', 'No sets logged yet.'), 'dumbbell');
   const strength = !cardio && !timed;
   const unit = cardio ? 'min' : timed ? 's' : wUnit();
   const value = l => cardio ? l.reduce((a, s) => a + s.reps, 0)
@@ -516,6 +522,9 @@ function exerciseProgress(allSets, cardio, timed) {
   const key = progBucket === 'DAY' ? dayKey : progBucket === 'WEEK' ? t => dayKey(startOfWeek(t)) : monthIndex;
   const groups = groupBy(chrono, key);
   const values = groups.map(value);
+  const axisLabel = t => progBucket === 'MONTH'
+    ? new Date(t).toLocaleDateString(appLocale(), { month: 'short', year: 'numeric' })
+    : fmtShortDate(progBucket === 'WEEK' ? startOfWeek(t) : t);
   const perDay = groupBy(chrono, dayKey).map(value);
   const record = Math.max(...perDay);
   const gain = record - perDay[0];
@@ -530,17 +539,21 @@ function exerciseProgress(allSets, cardio, timed) {
       explainable(h('div', null, h('small', { class: 'muted' }, tr('Rekord', 'Record')), h('b', null, `🏆 ${fmtW(record)} ${unit}`)),
         explain.progressRecord(cardio, timed, progMetric)),
       explainable(h('div', { class: 'right' }, h('small', { class: 'muted' }, tr('seit dem ersten Training', 'since first session')),
-        h('b', { style: gain > 0 ? `color:${completionColor(1)}` : null }, `${gain > 0 ? '+' : ''}${fmtW(gain)} ${unit}${gain > 0 ? ' ↑' : ''}`)), explain.gain())),
+        h('b', { style: gain > 0 ? `color:${completionColor(1)}` : null }, `${gain > 0 ? '+' : ''}${fmtW(gain)} ${unit}${gain > 0 ? ' ↑' : ''}`)), explain.gain()),
+      strength ? explainable(muted(tr('Bester Satz: ', 'Best set: ') + fmtSet(best, false) + ' · ' + tr('geschätztes 1RM ', 'estimated 1RM ') +
+        `${fmtKg(Math.round(Math.max(...history.map(s => oneRepMax(s.weight, s.reps))) * 2) / 2)}`, 'small best-set'), explain.oneRm()) : null),
     strength ? [
-      explainable(muted(tr('Bester Satz: ', 'Best set: ') + fmtSet(best, false) + ' · ' + tr('geschätztes 1RM ', 'estimated 1RM ') +
-        `${fmtKg(Math.round(Math.max(...history.map(s => oneRepMax(s.weight, s.reps))) * 2) / 2)}`, 'small'), explain.oneRm()),
       h('div', { class: 'chips wrap' }, Object.entries(METRICS).map(([k, l]) => chip(tr(...l), progMetric === k, () => { progMetric = k; rerender(); }))),
     ] : null,
-    h('div', { class: 'chips' }, Object.entries(BUCKETS).map(([k, l]) => chip(tr(...l), progBucket === k, () => { progBucket = k; rerender(); }))),
-    values.length >= 2 ? [
-      glassify(progressChart(values, title, unit)),
-      h('div', { class: 'chart-dates muted' }, h('span', null, fmtShortDate(groups[0][0].time)), h('span', null, fmtShortDate(groups.at(-1)[0].time))),
-    ] : muted(tr('Ab zwei Einträgen in dieser Einteilung erscheint hier ein Diagramm.', 'A chart appears once there are two entries for this grouping.')),
+    h('div', { class: 'segments exercise-buckets' }, Object.entries(BUCKETS).map(([k, l]) => chip(tr(...l), progBucket === k, () => { progBucket = k; rerender(); }))),
+    glassify(progressChart(values, title, unit, i => {
+      const t = groups[i][0].time;
+      if (progBucket === 'MONTH') return new Date(t).toLocaleDateString(appLocale(), { month: 'long', year: 'numeric' });
+      if (progBucket === 'WEEK') return fmtShortDate(startOfWeek(t)) + ' – ' + fmtDate(addDays(startOfWeek(t), 6));
+      return fmtDate(t);
+    })),
+    values.length > 1 ? h('div', { class: 'chart-dates muted' }, h('span', null, axisLabel(groups[0][0].time)),
+      h('span', null, axisLabel(groups.at(-1).at(-1).time))) : null,
     // Prozente vom 1RM (effort.js)
     strength ? oneRmTable(Math.round(Math.max(...history.map(s => oneRepMax(s.weight, s.reps))) * 2) / 2) : null,
   ];
@@ -595,14 +608,12 @@ export function noteButton(name) {
 
 
 /** Reihe −/+ unter den Eingabefeldern; Spalten passend zu Typ-Knopf, kg, Wdh. und ＋ (siehe CSS .step-row) */
-function stepRow(cardio, showWeight, timed, st) {
+function stepRow(showWeight, timed, st) {
   const btn = (label, fn) => h('button', { class: 'step-btn', onclick: () => { fn(); rerender(); } }, label);
   const repStep = timed ? 5 : 1;
-  const cols = [cardio ? null : '64px', showWeight ? '1fr' : null, '1fr', '56px'].filter(Boolean).join(' ');
+  const cols = showWeight ? '1fr 1fr' : '1fr';
   const pair = (step, change) => h('div', { class: 'step-pair' }, btn('−' + step, () => change(-1)), btn('+' + step, () => change(1)));
   return h('div', { class: 'step-row', style: `grid-template-columns:${cols}` },
-    cardio ? null : h('span'),
     showWeight ? pair(isLb() ? '5' : tr('2,5', '2.5'), d => { st.weight = fmtW(Math.max(0, (parseNum(st.weight) ?? 0) + d * (isLb() ? 5 : 2.5))); }) : null,
-    pair(String(repStep), d => { st.reps = String(Math.max(1, (parseIntStrict(st.reps) ?? 0) + d * repStep)); }),
-    h('span'));
+    pair(String(repStep), d => { st.reps = String(Math.max(1, (parseIntStrict(st.reps) ?? 0) + d * repStep)); }));
 }

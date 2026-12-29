@@ -41,10 +41,11 @@ fun SafetyLine(store: GymStore, exercise: String) {
         style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.error,
         modifier = Modifier.clickable { open = true }.padding(vertical = 4.dp)
     )
-    if (open) AlertDialog(
+    if (open) AppDialog(
+        symbol = Ico.INFO, scrollMessage = true,
         onDismissRequest = { open = false },
         title = { Text(tr("⚠ Sicherheit", "⚠ Safety")) },
         text = { Text(warning.text) },
-        confirmButton = { TextButton(onClick = { open = false }) { Text("OK") } }
+        confirmButton = { Button(onClick = { open = false }) { Text("OK") } }
     )
 }

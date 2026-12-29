@@ -1,6 +1,7 @@
 // Einstieg: welcher Bildschirm oben liegt (wie GymApp in MainActivity.kt), Neuzeichnen, Design, Takt.
 
 import { nowMs } from './core.js';
+import { applyPalette } from './theme.js';
 import { store } from './store.js';
 import { tr, translationsReady, appLanguage } from './core.js';
 import { tickers, dialog, h, toast } from './ui.js';
@@ -140,7 +141,7 @@ setBackHandler(() => {
   if (nav.settingsPage) { update(nav.settingsDirect ? { settingsPage: null, settings: false, settingsDirect: false } : { settingsPage: null }); return true; }
   if (nav.settings) { update({ settings: false, settingsDirect: false }); return true; }
   if (nav.bot) { update({ bot: false }); return true; }
-  if (nav.wiki) { update({ wiki: false, wikiQuery: '', wikiTab: 0 }); return true; }
+  if (nav.wiki) { update({ wiki: false, wikiQueries: ['', '', '', ''], wikiEvidence: null, wikiTab: 0 }); return true; }
   if (nav.free) { update({ free: false }); return true; }
   return true;
 });
@@ -159,7 +160,12 @@ function render() {
       again = false;
       // Scroll-Position und Fokus merken, damit Neuzeichnen beim Tippen nicht stört
       const oldMain = root.querySelector('main.content');
-      if (oldMain) scrollPositions.set(oldMain.dataset.scroll, oldMain.scrollTop);
+      if (oldMain) {
+        const key = oldMain.dataset.scroll;
+        if (!nav.wiki && key?.startsWith('wiki-')) {
+          nav.wikiQueries.forEach((_, i) => scrollPositions.delete('wiki-' + i));
+        } else scrollPositions.set(key, oldMain.scrollTop);
+      }
       const active = document.activeElement;
       const focusId = active?.id && root.contains(active) ? active.id : null;
       const sel = focusId && 'selectionStart' in active ? [active.selectionStart, active.selectionEnd] : null;
@@ -203,9 +209,9 @@ store.subscribe(render);
 
 const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
 function applyTheme() {
-  const dark = store.themeMode === 'dark' || (store.themeMode === 'system' && darkQuery.matches);
-  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0B0B10' : '#F5F6FA');
+  const root = document.documentElement;
+  applyPalette(root, store.themeMode, store.accent, darkQuery.matches);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(root).getPropertyValue('--bg').trim());
 }
 darkQuery.addEventListener('change', render);
 

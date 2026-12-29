@@ -3,21 +3,21 @@
 
 import { nowMs } from '../core.js';
 import { store } from '../store.js';
-import { fmtKg, fmtVol, fmtWU, wUnit, toUnit, parseW, isLb, weightUnit,
-  tr, exName, sortByName, fmtSet, fmtW, fmtVolume, fmtKcal, fmtDate, fmtDuration, fmtShortDate, fmtWeek, plural, isCardio, isEnglish, groupLabel,
-  GROUP_KEYS, startOfWeek, addDays, dayKey, monthName, weekdayDate, parseNum, appLanguage, equipmentOf, isWork,
+import { fmtKg, fmtVol, fmtWU, wUnit, toUnit, parseW, isLb, weightUnit, fmtSeconds, isTimed,
+  tr, exName, sortByName, fmtSet, fmtW, fmtVolume, fmtKcal, fmtDate, fmtShortDate, fmtWeek, plural, isCardio, isEnglish, groupLabel,
+  GROUP_KEYS, startOfWeek, addDays, dayKey, monthIndex, monthName, weekdayDate, parseNum, appLanguage, equipmentOf, isWork,
   validYear, validHeight, profileComplete,
 } from '../core.js';
 import { allSessions, goalSessions, sessionStats, recordEvents, weekStreakInfo, weeklyVolumes, weeklyKcal, planPick, dueToday, weekdayShort, workoutDuration, fmtWorkoutDuration, continueWith, skippedText, skippedDays } from '../stats.js';
 import { pauseWeeks, pauseSince, pauseSwitch } from '../pause.js';
 import { exerciseIconHtml } from '../pictograms.js';
-import {
+import { statusNotice,
   h, icon, iconBtn, chip, dialog, textField, dateField, isoDay, timeOfIsoDay, statBox, chartCard, horizontalBars, historyBars, lineChart,
   percentRing, ring, muted, toast, groupHeader, undoToast, showHint, hintUsed,
 } from '../ui.js';
 import { nav, go, update, rerender, openDialog, closeDialog, onSwipe } from '../nav.js';
 import { screen, fab, bottomNav } from '../layout.js';
-import { exerciseTile } from './exercise.js';
+import { exerciseTile, openExerciseTab } from './exercise.js';
 import { explain, explainable } from '../explain.js';
 import { muscleHeatCard, periodFilter, periodLabel } from '../bodymap.js';
 import { reviewCard } from '../review.js';
@@ -30,7 +30,7 @@ import { cycleSettings, cycleLine } from '../cycle.js';
 import { measuresCard, bodyIndexLine, previousDeltaText } from '../measures.js';
 import { nutritionCard, homeNutritionCard } from '../nutrition.js';
 import { balanceCard } from '../balance.js';
-import { workoutList, newWorkoutDialog } from './workout.js';
+import { workoutList, newWorkoutDialog, sessionHistoryCard } from './workout.js';
 import { orderedHomeCards } from '../homecards.js';
 import { filterActions, filterBar, matches, noFilterResults } from '../filter.js';
 
@@ -102,6 +102,11 @@ function menu() {
   ];
 }
 
+function backupFailure(message) {
+  openDialog(() => dialog(tr('Fehler', 'Error'), statusNotice(message, 'info', true),
+    [{ label: 'OK', onClick: closeDialog }], closeDialog));
+}
+
 /** Export: auf dem iPhone über „Teilen“ (→ „In Dateien sichern“), sonst als Download. */
 export async function exportData() {
   const d = new Date(nowMs());
@@ -120,7 +125,7 @@ export async function exportData() {
     store.markExported();
     toast(tr('Backup gespeichert', 'Backup saved'));
   } catch (e) {
-    if (e.name !== 'AbortError') toast(tr('Export fehlgeschlagen: ', 'Export failed: ') + e.message);
+    if (e.name !== 'AbortError') backupFailure(tr('Export fehlgeschlagen: ', 'Export failed: ') + e.message);
   }
 }
 
@@ -131,10 +136,12 @@ export function importData() {
     input.remove();
     if (!f) return;
     // Echte Sicherungen sind weit kleiner – eine riesige Datei würde den Browser nur einfrieren
-    if (f.size > 20 * 1024 * 1024) { toast(tr('Das ist keine gültige GymTracker-Sicherung.', 'This is not a valid GymTracker backup.')); return; }
-    const text = await f.text();
+    if (f.size > 20 * 1024 * 1024) { backupFailure(tr('Die Sicherung ist größer als 20 MB. Wähle eine kleinere Datei.', 'The backup exceeds 20 MB. Choose a smaller file.')); return; }
+    let text;
+    try { text = await f.text(); }
+    catch { backupFailure(tr('Die Datei konnte nicht gelesen werden. Prüfe den Zugriff und versuche es erneut.', 'The file could not be read. Check access and try again.')); return; }
     const info = store.inspectBackup(text);
-    if (!info) { toast(tr('Das ist keine gültige GymTracker-Sicherung.', 'This is not a valid GymTracker backup.')); return; }
+    if (!info) { backupFailure(tr('Das ist keine gültige GymTracker-Sicherung.', 'This is not a valid GymTracker backup.')); return; }
     openDialog(() => dialog(tr('Sicherung importieren?', 'Import backup?'), [
       h('p', null, tr('Die Sicherung enthält:', 'The backup contains:')),
       h('ul', null,
@@ -149,7 +156,7 @@ export function importData() {
       {
         label: tr('Importieren', 'Import'), onClick: () => {
           closeDialog();
-          try { store.importJson(text); toast(tr('Sicherung importiert', 'Backup imported')); } catch (e) { toast(tr('Import fehlgeschlagen: ', 'Import failed: ') + e.message); }
+          try { store.importJson(text); toast(tr('Sicherung importiert', 'Backup imported')); } catch (e) { backupFailure(tr('Import fehlgeschlagen: ', 'Import failed: ') + e.message); }
         },
       },
     ], closeDialog));
@@ -163,12 +170,45 @@ export function importData() {
 const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 
+// Dieselben Regeln für Wochenleiste und Monatskalender (CalendarPlan in CalendarTab.kt).
+function calendarPlan(today) {
+  const planned = new Set(store.workouts.filter(w => w.exercises.length).flatMap(w => w.days ?? []));
+  const monday = startOfWeek(), since = dayKey(monday);
+  const paused = pauseWeeks(store).has(monday), skipped = skippedDays(store);
+  return {
+    hasDays: planned.size > 0,
+    mark(key, weekday) {
+      if (!planned.has(weekday) || skipped.has(key)) return null;
+      return key >= today ? 'planned' : key >= since && !paused ? 'missed' : null;
+    },
+  };
+}
+
+function weekStrip(monday, sessions) {
+  const today = dayKey(nowMs()), plan = calendarPlan(today);
+  const trained = new Set(sessions.map(t => dayKey(t.start)));
+  return h('div', { class: 'week-strip' }, Array.from({ length: 7 }, (_, i) => {
+    const time = addDays(monday, i), key = dayKey(time), mark = plan.mark(key, i + 1);
+    const done = trained.has(key);
+    const status = done ? tr('Training', 'Workout') : mark === 'planned' ? tr('geplant', 'planned')
+      : mark === 'missed' ? tr('verpasst', 'missed') : '';
+    return h('button', {
+      'aria-current': key === today ? 'date' : null,
+      'aria-label': [weekdayDate(key), status].filter(Boolean).join(', '),
+      onclick: () => update({ tab: 2, calMonth: monthIndex(time), calDay: key, menuOpen: false }),
+    }, h('small', null, weekdayShort(i + 1)), h('b', null, String(key % 100)),
+    h('span', null, done ? icon('check', 14) : mark ? h('i', { class: ['plan-dot', mark] }) : null));
+  }));
+}
+
 function dashboardTab(onStartWorkout) {
   const sessions = allSessions(store);
-  const weekSessions = sessions.filter(t => t.start >= startOfWeek());
+  const monday = startOfWeek(), end = addDays(monday, 7);
+  const inWeek = t => t.start >= monday && t.start < end;
+  const weekSessions = sessions.filter(inWeek);
   const weekStats = weekSessions.map(t => sessionStats(store, t));
   // fürs Wochenziel zählen reine Dehn-Einheiten nicht (Roadmap 53)
-  const goalWeek = goalSessions(store).filter(t => t.start >= startOfWeek()).length;
+  const goalWeek = goalSessions(store).filter(inWeek).length;
   const streakInfo = weekStreakInfo(store);
   const streak = streakInfo.weeks;
   // Joker in den letzten 2 Wochen eingesetzt → in der Karte erwähnen (wie DashboardTab.kt)
@@ -199,9 +239,12 @@ function dashboardTab(onStartWorkout) {
   // Startseite aus Bausteinen (Roadmap 70, homecards.js): jede Karte unter ihrer ID (als Funktion, gebaut wird nur, was angezeigt wird),
   // Reihenfolge aus store.homeCards; Karten mit Bedingung liefern null. Erholung (recovery) gibt es nur auf Android.
   const cards = {
-    weekGoal: () => h('button', { class: 'card week-card', onclick: () => { hintUsed('weekGoal'); weeklyGoalDialog(); } },
-     h('div', { class: 'week-main' },
-      percentRing(Math.min(1, goalWeek / goal), 84),
+    weekGoal: () => h('div', { class: 'card week-card' },
+     h('button', { class: 'week-main', onclick: () => { hintUsed('weekGoal'); weeklyGoalDialog(); } },
+      ring(Math.min(1, goalWeek / goal), 66, {
+        text: Math.round(Math.min(1, goalWeek / goal) * 100) + '%',
+        color: goalWeek >= goal ? undefined : 'var(--primary)',
+      }),
       h('div', { class: 'grow' },
         h('small', { class: 'muted' }, tr('Wochenziel', 'Weekly goal')),
         // Pause-Modus: statt „0 von 3“ beruhigen – die Serie ist sicher (wie DashboardTab.kt)
@@ -226,40 +269,39 @@ function dashboardTab(onStartWorkout) {
         showHint('weekGoal') || goalWeek >= goal ? h('small', { class: 'muted' }, goalWeek >= goal
           ? tr(`Ziel ${goal}/Woche`, `Goal ${goal}/week`) + (showHint('weekGoal') ? tr(' · tippen zum Ändern', ' · tap to change') : '')
           : tr('Tippen, um das Ziel zu ändern', 'Tap to change goal')) : null]))),
-     // Kennzahlen dieser Woche (früher eigene Kachel „Diese Woche“, wie DashboardTab.kt)
-     h('hr', { class: 'card-divider' }),
+     weekStrip(monday, weekSessions),
      h('div', { class: 'week-stats' },
        weekStat(tr('Sätze', 'Sets'), String(weekStats.reduce((a, s) => a + s.sets, 0)), explain.sets('week')),
        weekStat(tr('Volumen', 'Volume'), `${fmtVol(weekStats.reduce((a, s) => a + s.volume, 0))}`, explain.volume('week')),
-       weekStat('🔥 kcal', weekKcal > 0 ? `~${fmtKcal(weekKcal)}` : '–', explain.kcal(null, nowMs(), 'week')))),
+       weekStat('kcal', weekKcal > 0 ? `~${fmtKcal(weekKcal)}` : '–', explain.kcal(null, nowMs(), 'week')))),
 
     quickStart: () => next ? h('div', { class: 'card primary-card', onclick: () => go({ workoutId: next.id }) },
       h('div', { class: 'grow' },
-        h('small', null, pick?.title ?? tr('Weiter mit', 'Continue with')),
+        h('div', { class: 'quick-header' },
+          h('small', { class: 'workout-label' }, pick?.title ?? tr('Weiter mit', 'Continue with')),
+          canSkip ? h('button', {
+            class: 'btn text skip-btn',
+            onclick: e => {
+              e.stopPropagation();
+              const w = next;
+              store.skipToday(w.id);
+              undoToast(tr(`„${w.name}“ übersprungen`, `Skipped "${w.name}"`), () => store.unskipToday(w.id));
+            },
+          }, tr('⏭ Überspringen', '⏭ Skip')) : null),
         h('h2', null, next.name),
         h('small', null, plural(next.exercises.length, tr('Übung', 'exercise'), tr('Übungen', 'exercises')) +
           ((d => (d ? ' · ' + fmtWorkoutDuration(d) : ''))(workoutDuration(store, next))) +
           (store.sessionsFor(next.id)[0] ? tr(' · zuletzt ', ' · last ') + fmtDate(store.sessionsFor(next.id)[0].start) : '')),
         // Vorfreude statt Pflicht: Vorschlag fürs Training (morning.js); „heute“ nur, wenn es heute dran ist
         (a => (a ? h('small', { class: 'anticipation' }, '💡 ' + a) : null))(anticipation(next, !pick || dueToday(store)?.id === next.id)),
-        // Training überspringen (Roadmap 63); kein <button> im klickbaren Kartenbereich nötig – span mit role
-        canSkip ? h('span', {
-          class: 'btn text skip-btn', role: 'button', tabindex: 0,
-          onclick: e => {
-            e.stopPropagation();
-            const w = next;
-            store.skipToday(w.id);
-            undoToast(tr(`„${w.name}“ übersprungen`, `Skipped "${w.name}"`), () => store.unskipToday(w.id));
-          },
-        }, tr('⏭ Überspringen', '⏭ Skip')) : null,
         skippedLine ? h('small', {
           class: 'skipped-line', role: 'button', tabindex: 0,
           onclick: e => { e.stopPropagation(); store.unskipToday(); },
         }, skippedLine + tr(' · rückgängig', ' · undo')) : null),
       next.exercises.length ? h('button', {
-        class: 'play-btn', 'aria-label': tr('Training starten', 'Start workout'),
+        class: 'btn start-workout',
         onclick: e => { e.stopPropagation(); onStartWorkout(next.id); },
-      }, icon('play', 28)) : null)
+      }, icon('play', 20), tr('Training starten', 'Start workout')) : null)
       : h('div', { class: 'card pad-m' },
         h('h2', null, tr('Willkommen! 👋', 'Welcome! 👋')),
         h('p', null, tr("So geht's: 1. Workout aus einer Vorlage anlegen · 2. Training starten · 3. Sätze eintragen.", 'How it works: 1. Create a workout from a template · 2. Start training · 3. Log your sets.')),
@@ -311,7 +353,7 @@ function dashboardTab(onStartWorkout) {
 
 /** Kleine Kennzahl in der Wochenziel-Karte (wie WeekStat). */
 // antippen = Erklärung (Roadmap 84) statt Wochenziel-Dialog
-const weekStat = (label, value, e) => explainable(h('div', null, h('b', null, value), h('small', { class: 'muted' }, label)), e);
+const weekStat = (label, value, e) => explainable(h('button', null, h('b', null, value), h('small', { class: 'muted' }, label)), e);
 
 /** Karte „Verlauf pro Woche“ (wie TrendCard in DashboardTab.kt); Umschalter nur, wenn es kcal gibt. */
 let showTrendKcal = false;
@@ -335,10 +377,12 @@ function recordsCard(records) {
     h('h3', null, tr('🏆 Neueste Rekorde', '🏆 Latest records')),
     (showAllRecords ? records : records.slice(0, 3)).map(r => {
       const g = store.groupOf(r.exercise);
-      return h('div', { class: 'record-row' },
+      const gain = isCardio(g) ? r.gain + ' min' : isTimed(r.exercise) ? fmtSeconds(r.gain) : fmtKg(r.gain);
+      return h('button', { class: 'record-row', onclick: () => openExerciseTab(r.exercise, 1) },
         h('span', { html: exerciseIconHtml(r.exercise, g, 48) }),
         h('div', { class: 'grow' }, h('b', null, exName(r.exercise)), h('small', { class: 'muted' }, fmtDate(r.set.time))),
-        h('b', null, fmtSet(r.set, isCardio(g))));
+        h('span', { class: 'record-value' }, h('b', null, fmtSet(r.set, isCardio(g))),
+          h('small', null, '+' + gain)), icon('chevron', 18));
     }),
     records.length > 3 ? h('button', { class: 'btn text show-all', onclick: () => { showAllRecords = !showAllRecords; rerender(); } },
       showAllRecords ? tr('Weniger anzeigen', 'Show less') : tr(`Mehr anzeigen (${records.length})`, `Show more (${records.length})`)) : null);
@@ -348,7 +392,7 @@ function weeklyGoalDialog() {
   openDialog(() => {
     const goal = store.weeklyGoal;
     return dialog(tr('Wochenziel', 'Weekly goal'), [
-      h('div', { class: 'stepper big' },
+      h('div', { class: 'stepper big goal-stepper' },
         h('button', { class: 'step', disabled: goal <= 1, onclick: () => store.changeWeeklyGoal(goal - 1) }, '−'),
         h('b', { class: 'step-value' }, tr(`${goal} × pro Woche`, `${goal} × per week`)),
         h('button', { class: 'step', disabled: goal >= 14, onclick: () => store.changeWeeklyGoal(goal + 1) }, '+')),
@@ -358,7 +402,7 @@ function weeklyGoalDialog() {
       pauseSwitch(store),
       muted(tr('⏸ Für längere Auszeiten: Die Serie bleibt stehen, Erinnerungen und „verpasst“ ruhen. Endet automatisch mit dem nächsten Training.',
         '⏸ For longer time off: your streak is frozen, reminders and "missed" marks pause. Ends automatically with your next workout.'), 'small')],
-      [{ label: 'OK', onClick: closeDialog }], closeDialog);
+      [{ label: tr('Fertig', 'Done'), onClick: closeDialog }], closeDialog);
   });
 }
 
@@ -373,7 +417,7 @@ function exerciseEquipment() {
 function exerciseGrid(onTile = null) {
   if (!store.exercises.length) {
     return h('div', { class: 'pad stack' },
-      h('p', null, tr('Noch keine Übungen. Wähle welche aus dem Katalog aus.', 'No exercises yet. Pick some from the catalog.')),
+      statusNotice(tr('Noch keine Übungen. Wähle welche aus dem Katalog aus.', 'No exercises yet. Pick some from the catalog.'), 'dumbbell'),
       h('div', null, h('button', { class: 'btn', onclick: () => go({ catalog: true }) }, tr('Übungskatalog öffnen', 'Open exercise catalog'))));
   }
   const visible = store.exercises.filter(n => matches(nav.listFilter, n, store.groupOf(n)));
@@ -412,7 +456,7 @@ function exerciseMenu(name) {
           action('delete', tr('Aus der Liste entfernen', 'Remove from list'), () => { closeDialog(); removeExercise(name); }, 'danger'),
           muted(tr('Workouts und Verlauf bleiben erhalten.', 'Workouts and history are kept.'), 'small menu-note'),
         ] : !store.workouts.length
-          ? muted(tr('Noch keine Workouts – leg eins im Tab „Workouts“ an.', 'No workouts yet – create one in the "Workouts" tab.'))
+          ? statusNotice(tr('Noch keine Workouts – leg eins im Tab „Workouts“ an.', 'No workouts yet – create one in the "Workouts" tab.'), 'list')
           : [
             h('h3', null, tr('Zu welchem Workout?', 'Which workout?')),
             store.workouts.map(w => {
@@ -445,7 +489,8 @@ function calendarTab() {
   const offset = (new Date(year, m, 1).getDay() + 6) % 7; // Montag = 0
   const daysInMonth = new Date(year, m + 1, 0).getDate();
   const todayKey = dayKey(nowMs());
-  const sessions = allSessions(store);
+  const sessions = allSessions(store).filter(t => monthIndex(t.start) === month).sort((a, b) => b.start - a.start);
+  const wholeMonth = Math.floor(nav.calDay / 100) !== year * 100 + m + 1;
   const stats = new Map(sessions.map(t => [t.id, sessionStats(store, t)]));
   const byDay = new Map();
   for (const t of sessions) {
@@ -454,70 +499,53 @@ function calendarTab() {
     byDay.get(k).push(t);
   }
 
-  // Trainingsplan: Wochentage mit geplantem Workout → Punkt; verpasst nur in der laufenden Woche (wie CalendarTab.kt)
-  const planned = new Set(store.workouts.filter(w => w.exercises.length).flatMap(w => w.days ?? []));
-  const weekStartKey = dayKey(startOfWeek());
-  const pausedWeek = pauseWeeks(store).has(startOfWeek()); // Pause-Modus: kein „verpasst“
-  const skipped = skippedDays(store); // übersprungen (Roadmap 63): weder „geplant“ noch „verpasst“
-  const planMark = (key, day) => {
-    if (!planned.has(((offset + day - 1) % 7) + 1) || skipped.has(key)) return null;
-    return key >= todayKey ? 'planned' : key >= weekStartKey && !pausedWeek ? 'missed' : null;
-  };
+  const plan = calendarPlan(todayKey);
   const cells = [];
   const rows = Math.ceil((offset + daysInMonth) / 7);
   for (let i = 0; i < rows * 7; i++) {
     const day = i - offset + 1;
     if (day < 1 || day > daysInMonth) { cells.push(h('span')); continue; }
     const key = year * 10000 + (m + 1) * 100 + day;
+    const mark = plan.mark(key, i % 7 + 1);
     const list = byDay.get(key);
     const best = list ? Math.max(...list.map(t => stats.get(t.id).completion)) : null;
     cells.push(h('button', {
       class: ['day', key === nav.calDay && 'selected', key === todayKey && 'today', best != null && 'has'],
-      onclick: () => update({ calDay: key }),
+      onclick: () => update({ calDay: key === nav.calDay ? 0 : key }), 'aria-pressed': String(key === nav.calDay),
     }, best != null ? ring(best, 40, { stroke: 0.1 }) : null, h('span', null, String(day)),
-    best == null && planMark(key, day) ? h('i', { class: ['plan-dot', planMark(key, day)] }) : null));
+    best == null && mark ? h('i', { class: ['plan-dot', mark] }) : null));
   }
 
-  const monthSessions = sessions.filter(t => Math.floor(dayKey(t.start) / 100) === year * 100 + m + 1);
-  let monthText;
-  if (!monthSessions.length) monthText = tr('Keine Trainingseinheiten in diesem Monat', 'No workouts this month');
-  else {
-    const avg = Math.round((monthSessions.reduce((a, t) => a + stats.get(t.id).completion, 0) / monthSessions.length) * 100);
-    const days = new Set(monthSessions.map(t => dayKey(t.start))).size;
-    const n = monthSessions.length;
-    const kcal = monthSessions.reduce((a, t) => a + (stats.get(t.id).kcal ?? 0), 0);
-    const units = plural(n, tr('Trainingseinheit', 'workout'), tr('Trainingseinheiten', 'workouts'));
-    const onDays = plural(days, tr('Tag', 'day'), tr('Tagen', 'days'));
-    monthText = tr(`${units} an ${onDays} · Ø ${avg}\u00A0% abgeschlossen`, `${units} on ${onDays} · avg. ${avg}\u00A0% completed`) + (kcal > 0 ? ` · 🔥 ~${fmtKcal(kcal)}\u00A0kcal` : '');
-  }
-  const daySessions = (byDay.get(nav.calDay) ?? []).slice().sort((a, b) => a.start - b.start);
-
+  const avg = sessions.length ? sessions.reduce((a, t) => a + stats.get(t.id).completion, 0) / sessions.length : 0;
+  const kcal = sessions.reduce((a, t) => a + (stats.get(t.id).kcal ?? 0), 0);
+  const visible = wholeMonth ? sessions : (byDay.get(nav.calDay) ?? []).slice().reverse();
   return h('div', { class: 'stack pad' },
+    h('div', { class: 'card calendar-panel' },
     h('div', { class: 'month-head' },
-      h('button', { class: 'icon-btn', onclick: () => update({ calMonth: month - 1 }) }, icon('chevronLeft')),
+      h('button', { class: 'icon-btn', onclick: () => update({ calMonth: month - 1, calDay: 0 }) }, icon('chevronLeft')),
       h('h2', null, monthName(year, m)),
-      h('button', { class: 'icon-btn', onclick: () => update({ calMonth: month + 1 }) }, icon('chevron'))),
+      h('button', { class: 'icon-btn', onclick: () => update({ calMonth: month + 1, calDay: 0 }) }, icon('chevron'))),
     h('div', { class: 'cal-grid weekdays' }, [1, 2, 3, 4, 5, 6, 7].map(d => h('small', null, weekdayShort(d)))),
-    h('div', { class: 'cal-grid' }, cells),
-    h('div', { class: 'card pad-s' }, monthText),
-    h('h2', { class: 'section' }, weekdayDate(nav.calDay)),
-    daySessions.length ? null : muted(tr('Kein Training an diesem Tag.', 'No workout on this day.')),
-    daySessions.map(t => {
-      const s = stats.get(t.id);
-      return h('button', { class: 'card row-card', onclick: () => go({ summaryId: t.id }) },
-        percentRing(s.completion, 48),
-        h('div', { class: 'grow' }, h('b', null, t.workoutName),
-          h('small', { class: 'muted' }, (t.id < 0 ? plural(s.results.length, tr('Übung', 'exercise'), tr('Übungen', 'exercises')) + ' · '
-            : s.total === 0 ? fmtDuration(t.end - t.start) + ' · '
-              : `${s.done}/${s.total} ` + tr('Ziel-Sätze', 'target sets') + ` · ${fmtDuration(t.end - t.start)} · `) +
-            plural(s.sets, tr('Satz', 'set'), tr('Sätze', 'sets')) + (s.kcal != null ? ` · 🔥 ${fmtKcal(s.kcal)}\u00A0kcal` : ''))),
-        icon('chevron'));
-    }),
+    h('div', { class: 'cal-grid' }, cells)),
+    h('button', { class: 'month-summary', onclick: () => update({ calDay: 0 }) },
+      sessions.length ? [percentRing(avg, 52),
+        h('div', { class: 'grow' },
+          h('b', null, plural(sessions.length, tr('Trainingseinheit', 'workout'), tr('Trainingseinheiten', 'workouts')) +
+            ' · ' + plural(byDay.size, tr('Tag', 'day'), tr('Tage', 'days'))),
+          h('small', null, 'Ø ' + Math.round(avg * 100) + ' % ' + tr('Ziel-Sätze', 'Target sets') +
+            (kcal > 0 ? ' · 🔥 ~' + fmtKcal(kcal) + ' kcal' : ''))), icon('list')]
+        : tr('Keine Trainingseinheiten in diesem Monat', 'No workouts this month')),
     h('div', { class: 'legend' }, [[1, '100 %'], [0.5, '≥ 50 %'], [0.25, '< 50 %']].map(([p, l]) => [ring(p, 16), h('small', null, l)]),
-      planned.size ? [h('i', { class: 'plan-dot planned' }), h('small', null, tr('geplant', 'planned')), h('i', { class: 'plan-dot missed' }), h('small', null, tr('verpasst', 'missed'))] : null,
+      plan.hasDays ? [h('i', { class: 'plan-dot planned' }), h('small', null, tr('geplant', 'planned')), h('i', { class: 'plan-dot missed' }), h('small', null, tr('verpasst', 'missed'))] : null,
       iconBtn('info', () => { calInfo = !calInfo; rerender(); }, { label: tr('Erklärung', 'Explanation'), cls: 'info-btn' })),
     calInfo ? muted(tr('Prozent = erledigte Ziel-Sätze. Sätze ohne gestartetes Workout zählen als freies Training mit 100 %. Punkte = Trainingstage laut Plan (verpasst nur in der laufenden Woche).',
-      'Percent = target sets done. Sets logged without starting a workout count as a free workout with 100 %. Dots = planned training days (missed only in the current week).'), 'small') : null);
+      'Percent = target sets done. Sets logged without starting a workout count as a free workout with 100 %. Dots = planned training days (missed only in the current week).'), 'small') : null,
+    h('div', { class: 'row history-heading' },
+      h('h3', { class: 'grow' }, wholeMonth ? tr('Letzte Trainingseinheiten', 'Recent sessions') : weekdayDate(nav.calDay)),
+      wholeMonth ? null : h('button', { class: 'btn text small', onclick: () => update({ calDay: 0 }) }, tr('Monat', 'Month')),
+      nav.calDay === todayKey ? null : h('button', { class: 'btn text small', onclick: () => update({ calDay: todayKey, calMonth: monthIndex(nowMs()) }) }, tr('Heute', 'Today'))),
+    !wholeMonth && !visible.length ? statusNotice(tr('Kein Training an diesem Tag.', 'No workout on this day.'), 'calendar') : null,
+    visible.map(t => sessionHistoryCard(t, stats.get(t.id))));
 }
 
 // ---------- Tab 4: Körper ----------
@@ -544,25 +572,33 @@ function bodyTab() {
     else toast(isLb() ? tr('Bitte ein Gewicht zwischen 45 und 880 lbs eingeben.', 'Please enter a weight between 45 and 880 lbs.') : tr('Bitte ein Gewicht zwischen 20 und 400 kg eingeben.', 'Please enter a weight between 20 and 400 kg.'));
   };
 
+  const latest = store.measures.at(-1);
+  const shortcut = (label, value, id) => h('button', { class: 'card body-shortcut',
+    onclick: () => document.getElementById(id)?.scrollIntoView({ block: 'start' }) },
+    h('div', { class: 'grow' }, h('small', { class: 'muted' }, label), h('b', null, value)), icon('chevron', 18));
   return h('div', { class: 'stack pad' },
+    h('div', { class: 'body-shortcuts' },
+      shortcut(tr('Aktuelles Gewicht', 'Current weight'), last ? fmtKg(last.kg) : '–', 'body-weight'),
+      shortcut(tr('📏 Körpermaße', '📏 Body measurements'), latest ? fmtDate(latest.time) : '–', 'body-measures')),
     // Ernährung (nutrition.js) ganz oben – wird täglich mehrmals benutzt (wie BodyTab.kt)
     nutritionCard(),
     // Bilanz (gegessen vs. Verbrauch) + Gewichtstrend mit Prognose (balance.js, wie BalanceCard)
     balanceCard(),
-    h('div', { class: 'card pad-m' },
+    h('div', { class: 'card pad-m weight-panel', id: 'body-weight' },
+      last ? h('small', { class: 'muted' }, fmtDate(last.time)) : null,
       h('small', { class: 'muted' }, tr('Aktuelles Gewicht', 'Current weight')),
       h('div', { class: 'display' }, last ? `${fmtKg(last.kg)}` : '–'),
       first && last && weights.length >= 2
         ? muted(`${last.kg - first.kg >= 0 ? '+' : '−'}${fmtKg(Math.abs(last.kg - first.kg))} ` + tr('seit ', 'since ') + fmtDate(first.time)) : null,
       // Δ zur vorherigen Messung (Roadmap 93) + BMI/FFMI (Roadmap 94)
       (p => (p ? h('div', null, muted(p)) : null))(previousDeltaText(weights.map(w => [w.time, w.kg]), v => fmtKg(v))),
-      bodyIndexLine()),
-    h('div', { class: 'row' },
+      bodyIndexLine(),
+    h('div', { class: 'row weight-entry' },
       textField({ id: 'body-kg', label: tr(`Gewicht in ${wUnit()}`, `Weight in ${wUnit()}`) + (last ? tr(' · zuletzt ', ' · last ') + fmtWU(last.kg) : ''), value: bodyInput.value, inputmode: 'decimal', oninput: v => { bodyInput.value = v; }, onenter: add }),
       h('button', { class: 'btn', onclick: add }, tr('Eintragen', 'Log'))),
     // Datum (leer = heute), im App-Format; Zukunft gesperrt
     h('label', { class: 'date-row' }, icon('calendar', 18), h('span', null, tr('Datum', 'Date')),
-      dateField({ id: 'body-date', value: bodyInput.date || isoDay(nowMs()), max: isoDay(nowMs()), onchange: v => { bodyInput.date = v; } })),
+      dateField({ id: 'body-date', value: bodyInput.date || isoDay(nowMs()), max: isoDay(nowMs()), onchange: v => { bodyInput.date = v; } }))),
     // Wozu das Gewicht dient (kcal-Schätzung). Der Wochen-Verbrauch steht auf der Startseite, die MET-Erklärung hinter ⓘ (wie BodyTab.kt)
     h('div', { class: 'kcal-note' }, h('span', null, '🔥'),
       muted(last == null
@@ -576,7 +612,7 @@ function bodyTab() {
       h('div', { class: 'axis' }, h('small', null, fmtShortDate(shown[0].time)), shown.length > 1 ? h('small', null, fmtShortDate(shown[shown.length - 1].time)) : null),
       showHint('weight') ? muted(tr('Punkt antippen zum Anpassen oder Löschen', 'Tap a point to edit or delete'), 'small') : null) : null,
     // Körpermaße + Körperfett (measures.js)
-    measuresCard());
+    h('div', { id: 'body-measures' }, measuresCard()));
 }
 
 /** Wie wird der Verbrauch geschätzt? (ⓘ im Körper-Tab) */

@@ -20,9 +20,11 @@ export const nav = {
   debug: false,          // Debug-Menü (screens/debug.js, nur mit ?debug)
   settingsPage: null,    // Unterseite der Einstellungen: profile | rest | cycle | home
   settingsDirect: false, // Unterseite direkt geöffnet (z. B. „Startseite anpassen“ von der Startseite) → Zurück führt dorthin zurück
-  wikiQuery: '',
-  wikiTab: 0,            // Wiki-Reiter: 0 Übungen, 1 Muskeln, 2 Supplements
+  wikiQueries: ['', '', '', ''],
+  wikiEvidence: null,
+  wikiTab: 0,            // Wiki-Reiter: 0 Übungen, 1 Muskeln, 2 Supplements, 3 Wissen
   statPeriod: 'WEEK',     // Zeitraum Heatmap/Muskelgruppen auf der Startseite
+  reviewExpanded: false, goalsExpanded: false,
   reviewPeriod: 'WEEK',   // Rückblick auf der Startseite: WEEK oder MONTH
   reviewMonth: 1,         // Rückblick-Monat: 1 = letzter Monat, 2 = vorletzter …
   workoutId: null,

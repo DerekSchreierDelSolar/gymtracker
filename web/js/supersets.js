@@ -2,7 +2,7 @@
 // w.links = Übungen, die mit der NÄCHSTEN verbunden sind; aufeinanderfolgende Verbindungen = eine Gruppe.
 
 import { store } from './store.js';
-import { tr, exName, isWork } from './core.js';
+import { tr, exName, isWork, plural } from './core.js';
 import { h } from './ui.js';
 import { knowledgeLink } from './wiki.js';
 
@@ -62,18 +62,20 @@ export function groupedWorkout(w, selected) {
 }
 
 /** Kopf über einer Gruppe, oben in deren erster Listenzeile (span, weil die Zeile selbst ein button ist). */
+export const supersetLabel = size => size >= 3 ? tr('Riesensatz', 'Giant set') : tr('Supersatz', 'Superset');
+
 export function supersetHead(size) {
   return h('span', { class: 'superset-head' },
-    h('span', null, '🔗 ' + (size >= 3 ? tr('Riesensatz', 'Giant set') : tr('Supersatz', 'Superset')) +
-      tr(' · abwechselnd, Pause erst danach', ' · alternate, rest afterwards')),
+    h('span', null, '🔗 ' + supersetLabel(size) + ' · ' + plural(size, tr('Übung', 'exercise'), tr('Übungen', 'exercises')),
+      h('small', null, tr('Pause nach der letzten Übung', 'Rest after the last exercise'))),
     h('span', { class: 'superset-unlink', role: 'button' }, tr('Auflösen', 'Unlink')));
 }
 
 /** Hinweis auf der Trainingsseite (wie SupersetHint). */
 export function supersetHint(group, name) {
-  const others = group.filter(e => e !== name).map(exName).join(' + ');
   return h('div', { class: 'superset-hint row' },
-    h('span', { class: 'grow' }, tr(`🔗 Supersatz mit ${others} – nach dem Satz geht's direkt weiter, Pause erst nach `,
-      `🔗 Superset with ${others} – after the set you go straight on, rest only after `) + exName(group.at(-1))),
+    h('span', { class: 'grow' },
+      h('b', null, '🔗 ' + supersetLabel(group.length) + ' · ' + (group.indexOf(name) + 1) + '/' + group.length),
+      group.map(n => exName(n)).join(' → '), h('small', null, tr('Pause nach der letzten Übung', 'Rest after the last exercise'))),
     knowledgeLink('superset')); // Roadmap 43
 }

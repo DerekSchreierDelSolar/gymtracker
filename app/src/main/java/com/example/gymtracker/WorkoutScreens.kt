@@ -1,8 +1,13 @@
 package com.example.gymtracker
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,6 +40,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.zIndex
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -46,24 +52,34 @@ import kotlinx.coroutines.launch
 
 // ---------- Workouts ----------
 
+private fun workoutFacts(store: GymStore, w: Workout): String {
+    val targets = w.exercises.sumOf { store.targetFor(w, it) }
+    return listOfNotNull(
+        plural(w.exercises.size, tr("Übung", "exercise"), tr("Übungen", "exercises")),
+        if (targets > 0) plural(targets, tr("Ziel-Satz", "target set"), tr("Ziel-Sätze", "target sets")) else null,
+        workoutDuration(store, w)?.let { fmtWorkoutDuration(it) }
+    ).joinToString(" · ")
+}
+
 /** Tab „Workouts“: Liste aller Workouts. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun WorkoutList(store: GymStore, modifier: Modifier, onOpen: (Long) -> Unit, onNew: () -> Unit, onStart: (Long) -> Unit, onFree: () -> Unit) {
     if (store.workouts.isEmpty()) {
         Column(modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
             FreeTrainingCard(store, onFree, onStart = { onStart(FREE_WORKOUT_ID) })
             Spacer(Modifier.height(16.dp))
-            Text(
-                tr(
+            StatusNotice(tr(
                     "Noch keine Workouts. Ein Workout fasst mehrere Übungen zusammen, z. B. „Push-Tag“ oder „Beine“.",
                     "No workouts yet. A workout groups several exercises, e.g. \"Push day\" or \"Legs\"."
-                )
-            )
+                ), Ico.LIST)
             Spacer(Modifier.height(8.dp))
             Button(onClick = onNew) { Text(tr("Workout anlegen", "Create workout")) }
         }
         return
     }
+    val due = dueToday(store)?.id
+    val startLabel = tr("Training starten", "Start workout")
     LazyColumn(
         modifier = modifier,
         contentPadding = PaddingValues(start = 12.dp, top = 8.dp, end = 12.dp, bottom = 96.dp),
@@ -71,44 +87,60 @@ fun WorkoutList(store: GymStore, modifier: Modifier, onOpen: (Long) -> Unit, onN
     ) {
         item(key = "free") { FreeTrainingCard(store, onFree, onStart = { onStart(FREE_WORKOUT_ID) }) }
         items(store.workouts, key = { it.id }) { w ->
+            val today = w.id == due
+            val colors = MaterialTheme.colorScheme
             Card(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(MaterialTheme.shapes.medium)
-                    .clickable { onOpen(w.id) }
+                onClick = { onOpen(w.id) }, modifier = Modifier.fillMaxWidth(),
+                border = if (today) BorderStroke(1.5.dp, colors.primary) else null
             ) {
-                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(w.name, style = MaterialTheme.typography.titleLarge)
-                        // Trainingstage laut Plan, z. B. „📅 Mo · Do“
-                        if (w.days.isNotEmpty()) Text(
-                            "📅 " + daysLabel(w.days),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        val lastTraining = store.sessionsFor(w.id).firstOrNull()
-                        Text(
-                            plural(w.exercises.size, tr("Übung", "exercise"), tr("Übungen", "exercises")) +
-                                (workoutDuration(store, w)?.let { " · " + fmtWorkoutDuration(it) } ?: "") +
-                                (lastTraining?.let { tr(" · zuletzt ", " · last ") + fmtDate(it.start) } ?: ""),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        // Symbole der enthaltenen Kategorien als kleine Vorschau
-                        val groups = w.exercises.map { store.groupOf(it) }.distinct().sortedBy { it.ordinal }
-                        if (groups.isNotEmpty()) {
-                            Spacer(Modifier.height(10.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                groups.forEach { MuscleIcon(it, Modifier.size(28.dp)) }
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            if (w.days.isNotEmpty()) {
+                                Text((if (today) tr("Heute dran", "Today") + " · " else "") + daysLabel(w.days),
+                                    style = MaterialTheme.typography.labelLarge, color = colors.primary)
                             }
+                            Text(w.name, style = MaterialTheme.typography.titleLarge)
+                            Text(workoutFacts(store, w), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                        }
+                        if (w.exercises.isNotEmpty()) {
+                            FilledIconButton(
+                                onClick = { onStart(w.id) },
+                                colors = IconButtonDefaults.filledIconButtonColors(
+                                    containerColor = if (today) colors.primary else colors.primaryContainer,
+                                    contentColor = if (today) colors.onPrimary else colors.onPrimaryContainer
+                                ),
+                                modifier = Modifier.size(50.dp).semantics { contentDescription = startLabel + " · " + w.name }
+                            ) { AppIcon(Ico.PLAY) }
+                        } else AppIcon(Ico.CHEVRON, tint = colors.onSurfaceVariant)
+                    }
+                    if (w.exercises.isNotEmpty()) {
+                        Spacer(Modifier.height(12.dp))
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            w.exercises.take(4).forEach { name ->
+                                ExerciseIcon(name, store.groupOf(name), Modifier.size(44.dp))
+                            }
+                            if (w.exercises.size > 4) Box(
+                                Modifier.size(44.dp).background(colors.surfaceContainer, MaterialTheme.shapes.small),
+                                contentAlignment = Alignment.Center
+                            ) { Text("+" + (w.exercises.size - 4), style = MaterialTheme.typography.labelLarge) }
                         }
                     }
-                    // ▶ startet das Training direkt (Karte antippen = Workout öffnen/bearbeiten)
-                    if (w.exercises.isNotEmpty()) {
-                        FilledTonalIconButton(onClick = { onStart(w.id) }, modifier = Modifier.size(52.dp)) {
-                            AppIcon(Ico.PLAY)
+                    val last = store.sessionsFor(w.id).firstOrNull()
+                    if (last != null || w.exercises.isNotEmpty()) {
+                        Spacer(Modifier.height(10.dp))
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                w.exercises.map { store.groupOf(it) }.distinct().sortedBy { it.ordinal }.forEach {
+                                    MuscleIcon(it, Modifier.size(22.dp))
+                                }
+                            }
+                            if (last != null) Text(tr("Zuletzt: ", "Last: ") + fmtDate(last.start),
+                                style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                         }
-                    } else AppIcon(Ico.CHEVRON, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             }
         }
@@ -130,10 +162,12 @@ private fun FreeTrainingCard(store: GymStore, onClick: () -> Unit, onStart: () -
             .clickable(onClick = onClick),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
     ) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        val colors = MaterialTheme.colorScheme
+        Row(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(colors.primaryContainer, colors.surfaceContainerHighest)))
+            .padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier
-                    .size(48.dp)
+                    .size(44.dp)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.primary),
                 contentAlignment = Alignment.Center
@@ -170,41 +204,77 @@ private fun FreeTrainingCard(store: GymStore, onClick: () -> Unit, onStart: () -
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun NewWorkoutDialog(onDismiss: () -> Unit, onCreate: (String) -> Unit, onTemplate: (WorkoutTemplate) -> Unit) {
-    var name by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(tr("Neues Workout", "New workout")) },
+fun NewWorkoutDialog(onDismiss: () -> Unit, onCreate: (String) -> Unit, onWizard: () -> Unit, onTemplate: (WorkoutTemplate) -> Unit) {
+    var name by rememberSaveable { mutableStateOf("") }
+    var selected by rememberSaveable { mutableIntStateOf(-1) }
+    val template = TEMPLATES.getOrNull(selected)
+    val colors = MaterialTheme.colorScheme
+    val back: () -> Unit = { if (template == null) onDismiss() else selected = -1 }
+    val scroll = rememberScrollState()
+    AppDialog(
+        properties = DialogProperties(decorFitsSystemWindows = false),
+        modifier = Modifier.imePadding(),
+        onDismissRequest = back,
+        title = { Text(template?.label ?: tr("Neues Workout", "New workout")) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text(tr("Name, z. B. Push-Tag", "Name, e.g. Push day")) },
-                    singleLine = true
-                )
-                Text(tr("… oder Vorlage übernehmen:", "… or start from a template:"), style = MaterialTheme.typography.titleSmall)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    TEMPLATES.forEach { t ->
-                        // Gefüllte Chips: auf dem Dialog-Hintergrund sonst kaum sichtbar
-                        AssistChip(
-                            onClick = { onTemplate(t) },
-                            label = { Text(t.label) },
-                            colors = AssistChipDefaults.assistChipColors(
-                                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                labelColor = MaterialTheme.colorScheme.onPrimaryContainer
-                            ),
-                            border = null
-                        )
+            Column(Modifier.verticalScroll(if (template == null) scroll else rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (template != null) {
+                    WorkoutPreview(template.exercises)
+                } else {
+                    OutlinedTextField(name, { name = it }, singleLine = true,
+                        label = { Text(tr("Name, z. B. Push-Tag", "Name, e.g. Push day")) },
+                        shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth())
+                    Surface(onClick = onWizard, shape = RoundedCornerShape(16.dp), color = colors.primaryContainer) {
+                        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            AppIcon(Ico.CHAT, tint = colors.primary)
+                            Column(Modifier.weight(1f)) {
+                                Text(tr("Workout-Assistent", "Workout assistant"), style = MaterialTheme.typography.titleSmall)
+                                Text(tr("Muskeln und Geräte wählen", "Choose muscles and equipment"), style = MaterialTheme.typography.bodySmall)
+                            }
+                            AppIcon(Ico.CHEVRON, Modifier.size(18.dp))
+                        }
+                    }
+                    Text(tr("Vorlage wählen", "Choose a template"), modifier = Modifier.padding(top = 6.dp),
+                        style = MaterialTheme.typography.titleSmall, color = colors.primary)
+                    TEMPLATES.forEachIndexed { index, t ->
+                        Surface(onClick = { selected = index }, shape = RoundedCornerShape(14.dp), color = colors.surfaceContainerHighest) {
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(t.label, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                                Text(plural(t.exercises.size, tr("Übung", "exercise"), tr("Übungen", "exercises")),
+                                    style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+                                AppIcon(Ico.CHEVRON, Modifier.size(16.dp), colors.primary)
+                            }
+                        }
                     }
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = { onCreate(name) }, enabled = name.isNotBlank()) { Text(tr("Anlegen", "Create")) }
+            Button(onClick = { if (template != null) onTemplate(template) else onCreate(name) },
+                enabled = template != null || name.isNotBlank()) { Text(tr("Anlegen", "Create")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Abbrechen", "Cancel")) } }
+        dismissButton = { TextButton(onClick = back) { Text(if (template == null) tr("Abbrechen", "Cancel") else tr("Zurück", "Back")) } }
     )
+}
+
+@Composable
+fun WorkoutPreview(exercises: List<String>) {
+    val colors = MaterialTheme.colorScheme
+    val sets = exercises.fold(0) { total, name -> total + if (catalogGroup(name)?.isCardio == true) 1 else 3 }
+    Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(colors.primaryContainer, colors.surfaceContainerHigh)),
+        RoundedCornerShape(16.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(plural(exercises.size, tr("Übung", "exercise"), tr("Übungen", "exercises")) + " · " +
+            plural(sets, tr("Satz", "set"), tr("Sätze", "sets")), style = MaterialTheme.typography.titleSmall, color = colors.primary)
+        exercises.forEachIndexed { i, exercise ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text((i + 1).toString(), Modifier.width(20.dp), style = MaterialTheme.typography.labelLarge, color = colors.primary)
+                Text(exName(exercise), style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
+            }
+        }
+    }
 }
 
 /** Ein Workout: seine Übungen als Liste in der festgelegten Reihenfolge (ziehen zum Umsortieren). */
@@ -427,14 +497,22 @@ fun WorkoutScreen(
             // Auswahlmodus: Abbrechen / Verbinden fest unten
             if (selecting && tab == 0) Surface(tonalElevation = 3.dp) {
               Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp)) {
-                Text(
-                    tr(
-                        "Tippe die Übungen an, die du abwechselnd machen willst (mind. 2). Sie rücken in der Liste zusammen.",
-                        "Tap the exercises you want to alternate (at least 2). They will be moved next to each other."
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = SUPERSET_COLOR
-                )
+                val ordered = workout.exercises.filter { it in selected }
+                Text("🔗 " + supersetLabel(selected.size) + " · " +
+                    plural(selected.size, tr("Übung", "exercise"), tr("Übungen", "exercises")),
+                    style = MaterialTheme.typography.titleSmall)
+                if (ordered.size < 2) Text(
+                    tr("Tippe die Übungen an, die du abwechselnd machen willst (mind. 2). Sie rücken in der Liste zusammen.",
+                        "Tap the exercises you want to alternate (at least 2). They will be moved next to each other."),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (ordered.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    ordered.forEachIndexed { index, exercise ->
+                        InputChip(selected = true, onClick = { selected = selected - exercise },
+                            label = { Text("${index + 1} · " + exName(exercise)) },
+                            trailingIcon = { AppIcon(Ico.CLOSE, Modifier.size(16.dp)) })
+                    }
+                }
                 Spacer(Modifier.height(10.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedButton(onClick = { selecting = false }, modifier = Modifier.weight(1f)) { Text(tr("Abbrechen", "Cancel")) }
@@ -445,7 +523,7 @@ fun WorkoutScreen(
                         },
                         enabled = selected.size >= 2,
                         modifier = Modifier.weight(1f)
-                    ) { Text(tr("Verbinden", "Link") + if (selected.isNotEmpty()) " (${selected.size})" else "") }
+                    ) { Text(tr("Verbinden", "Link")) }
                 }
               }
             }
@@ -483,6 +561,10 @@ fun WorkoutScreen(
                 contentPadding = PaddingValues(start = 12.dp, top = 8.dp, end = 12.dp, bottom = 96.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                item {
+                    Text(workoutFacts(store, workout), style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = 4.dp))
+                }
                 // Bedienhinweis nur, bis einmal umsortiert wurde
                 if (!selecting && !sorting && Hints.show(Hints.DRAG)) item {
                     Text(
@@ -495,7 +577,7 @@ fun WorkoutScreen(
                         modifier = Modifier.padding(horizontal = 4.dp)
                     )
                 }
-                shown.exercises.forEach { name ->
+                shown.exercises.forEachIndexed { position, name ->
                 // Über einer Gruppe: „🔗 Supersatz · Auflösen“ (beim Ziehen/Auswählen ausgeblendet)
                 val group = groups.firstOrNull { it.first() == name }
                 if (group != null) item(key = "grp_$name") {
@@ -511,7 +593,7 @@ fun WorkoutScreen(
                     // Wichtig: die Modifier-Kette hat immer dieselbe Struktur (nur Werte ändern sich),
                     // sonst würde Compose den pointerInput-Knoten neu anlegen und die Geste abbrechen.
                     WorkoutExerciseRow(
-                        store, workout, name,
+                        store, workout, name, position + 1,
                         onClick = {
                             if (sorting) Unit
                             else if (selecting) selected = if (name in selected) selected - name else selected + name
@@ -589,7 +671,8 @@ fun WorkoutScreen(
     }
 
     if (confirmDelete) {
-        AlertDialog(
+        AppDialog(
+            symbol = Ico.DELETE, destructive = true, scrollMessage = true,
             onDismissRequest = { confirmDelete = false },
             title = { Text(tr("Workout löschen?", "Delete workout?")) },
             text = {
@@ -601,7 +684,7 @@ fun WorkoutScreen(
                 )
             },
             confirmButton = {
-                TextButton(onClick = {
+                DangerButton(onClick = {
                     confirmDelete = false
                     store.deleteWorkout(workout.id)
                     onBack()
@@ -687,28 +770,7 @@ private fun WorkoutOverview(
             )
         }
         items(history, key = { "s_${it.id}" }) { t ->
-            val stats = sessionStats(store, t)
-            Card(
-                Modifier
-                    .fillMaxWidth()
-                    .clickable { onOpenSession(t.id) }
-            ) {
-                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(fmtDateTime(t.start), style = MaterialTheme.typography.titleSmall)
-                        Text(
-                            "${stats.percent}\u00A0% · ${fmtDuration(t.end - t.start)} · " +
-                                plural(stats.sets, tr("Satz", "set"), tr("Sätze", "sets")) +
-                                (if (stats.volume > 0) " · ${fmtVol(stats.volume)}" else "") +
-                                (stats.kcal?.let { " · 🔥 ${fmtKcal(it)}\u00A0kcal" } ?: ""),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    if (stats.records > 0) Text("🏆 ${stats.records}")
-                    AppIcon(Ico.CHEVRON, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
+            SessionHistoryCard(t, sessionStats(store, t), onOpenSession)
         }
     }
 }
@@ -748,6 +810,7 @@ fun WorkoutExerciseRow(
     store: GymStore,
     workout: Workout,
     name: String,
+    number: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     /** Teil eines Supersatzes → orangefarbener Rahmen */
@@ -761,19 +824,7 @@ fun WorkoutExerciseRow(
     val last = store.setsFor(name).firstOrNull()
     val target = store.targetFor(workout, name)
     var editTarget by remember { mutableStateOf(false) }
-    if (editTarget) AlertDialog(
-        onDismissRequest = { editTarget = false },
-        title = { Text(exName(name)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                TargetStepper(target, group, onChange = { store.setTarget(workout.id, name, it) })
-                DefaultWeightEditor(store, workout, name)
-                RepSchemeEditor(store, workout, name) // Wdh.-Schema (Roadmap 29)
-                RestStepper(store, workout, name) // Pause pro Übung (Roadmap 28)
-            }
-        },
-        confirmButton = { TextButton(onClick = { editTarget = false }) { Text("OK") } }
-    )
+    if (editTarget) TargetDialog(store, workout, name) { editTarget = false }
     Card(
         modifier
             .fillMaxWidth()
@@ -781,7 +832,7 @@ fun WorkoutExerciseRow(
             .clickable(onClick = onClick),
         // leicht in der Kategorie-Farbe getönt (wie die Kacheln)
         colors = CardDefaults.cardColors(
-            containerColor = group.color.copy(alpha = 0.14f).compositeOver(MaterialTheme.colorScheme.surfaceContainerHighest)
+            containerColor = group.color.copy(alpha = 0.07f).compositeOver(MaterialTheme.colorScheme.surfaceContainerHigh)
         ),
         border = when {
             selection == true -> androidx.compose.foundation.BorderStroke(2.dp, SUPERSET_COLOR)
@@ -790,36 +841,34 @@ fun WorkoutExerciseRow(
         }
     ) {
         Row(Modifier.padding(start = 12.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            ExerciseIcon(name, group, Modifier.size(72.dp))
+            Box {
+                ExerciseIcon(name, group, Modifier.size(80.dp))
+                Text(number.toString(), style = MaterialTheme.typography.labelLarge, color = Color.White,
+                    modifier = Modifier.background(Color.Black.copy(alpha = 0.78f), RoundedCornerShape(8.dp))
+                        .padding(horizontal = 7.dp, vertical = 2.dp))
+            }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(exName(name), style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(
-                    last?.let { tr("Zuletzt ", "Last ") + fmtSet(it, group.isCardio) } ?: "–",
+                    last?.let { tr("Zuletzt ", "Last ") + fmtSet(it, group.isCardio) } ?: group.label,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1
                 )
-                // Ziel-Sätze immer sichtbar („Ziel: –“ = optional) und direkt antippbar
+                // Ziel oder „optional“ direkt antippbar
                 Spacer(Modifier.height(4.dp))
                 Surface(
                     onClick = { editTarget = true },
-                    enabled = !sorting,
-                    shape = RoundedCornerShape(50),
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    enabled = !sorting && selection == null,
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (target > 0) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+                    contentColor = if (target > 0) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
                 ) {
                     Text(
-                        tr("Ziel: ", "Goal: ") + (store.repSchemeFor(workout, name)?.let { schemeLabel(it, target) }
-                            ?: if (target == 0) "–" else targetLabel(target, group)) +
-                            // Standardgewicht (DefaultWeight.kt)
-                            (workout.defaultWeights[name]?.takeIf { store.hasWeightField(name) }?.let { " · " + fmtKg(it) } ?: "") +
-                            // % vom 1RM (Roadmap 76)
-                            (store.loadFor(workout, name)?.let { " · " + loadShort(it) } ?: "") +
-                            // eigene Pause (Roadmap 28) nur anzeigen, wenn sie vom Standard abweicht
-                            (workout.rests[name]?.let { " · ⏱ " + restLabel(it) } ?: "") + " ✎",
+                        targetSummary(store, workout, name) + if (selection == null && !sorting) " ✎" else "",
                         style = MaterialTheme.typography.labelMedium,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
                     )
                 }
             }
@@ -850,9 +899,9 @@ fun WorkoutExerciseRow(
 @Composable
 fun WorkoutPickerScreen(store: GymStore, workout: Workout, onBack: () -> Unit) {
     val all = CATALOG.map { it.name } +
-        store.customNames.filter { name -> CATALOG.none { it.name.equals(name, ignoreCase = true) } }
+        store.customNames.filter { catalogOf(it) == null }
     var filter by remember { mutableStateOf(ExerciseFilter()) }
-    val ui = rememberFilterUi(filter)
+    val ui = rememberFilterUi(filter, persistentSearch = true)
     // Geöffnete Übung (null = Liste). rememberSaveable: übersteht Drehen; Zurück schließt erst die Seite.
     var detail by rememberSaveable { mutableStateOf<String?>(null) }
     // Kategorie antippen = Filter-Chip dieser Kategorie setzen (sichtbar, abwählbar); Zurück wählt ihn wieder ab.
@@ -943,11 +992,9 @@ fun WorkoutPickerScreen(store: GymStore, workout: Workout, onBack: () -> Unit) {
                             Text(tr("Kategorien", "Categories"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 14.dp, bottom = 4.dp))
                         }
                     }
-                    items(MuscleGroup.entries.filter { g -> visible.any { store.groupOf(it) == g } }, key = { "g_${it.name}" }) { g ->
-                        val names = visible.filter { store.groupOf(it) == g }
-                        Box(Modifier.padding(bottom = 8.dp)) {
-                            CategoryRow(g, names.size, names.count { it in workout.exercises }, onClick = { fromCategory = true; filter = filter.copy(groups = setOf(g)) })
-                        }
+                    catalogTiles(store, visible, { it in workout.exercises }) { g ->
+                        fromCategory = true
+                        filter = filter.copy(groups = setOf(g))
                     }
                 } else {
                     item {
@@ -967,7 +1014,7 @@ fun WorkoutPickerScreen(store: GymStore, workout: Workout, onBack: () -> Unit) {
                             if (single != null) PickerRow(store, workout, single, query = filter.query, onClick = { detail = single })
                             else {
                                 val n = pick.names.count { it in workout.exercises }
-                                VariantGroupRow(store, pick, if (n > 0) tr("✓ $n im Workout", "✓ $n in workout") else null, onClick = { sheetBase = pick.base })
+                                VariantGroupRow(store, pick, if (n > 0) tr("✓ $n im Workout", "✓ $n in workout") else null, onClick = { sheetBase = pick.base }, asCard = true)
                             }
                         }
                     }
@@ -984,9 +1031,10 @@ private fun PickerRow(store: GymStore, workout: Workout, name: String, query: St
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(MaterialTheme.shapes.medium)
+            .padding(vertical = 3.dp)
+            .catalogSurface(name in workout.exercises)
             .clickable(onClick = onClick)
-            .padding(vertical = 6.dp),
+            .padding(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         ExerciseIcon(name, group, Modifier.size(72.dp))
@@ -1011,33 +1059,65 @@ private fun targetLabel(target: Int, group: MuscleGroup): String = when {
     else -> plural(target, tr("Satz", "set"), tr("Sätze", "sets"))
 }
 
+private fun targetSummary(store: GymStore, workout: Workout, name: String): String {
+    val target = store.targetFor(workout, name)
+    return (if (target > 0) tr("Ziel: ", "Goal: ") else "") +
+        (store.repSchemeFor(workout, name)?.let { schemeLabel(it, target) } ?: targetLabel(target, store.groupOf(name))) +
+        (workout.defaultWeights[name]?.takeIf { store.hasWeightField(name) }?.let { " · " + fmtKg(it) } ?: "") +
+        (store.loadFor(workout, name)?.let { " · " + loadShort(it) } ?: "") +
+        (workout.rests[name]?.let { " · ⏱ " + restLabel(it) } ?: "")
+}
+
+@Composable
+private fun TargetDialog(store: GymStore, workout: Workout, name: String, onClose: () -> Unit) {
+    val target = store.targetFor(workout, name)
+    val colors = MaterialTheme.colorScheme
+    AppDialog(
+        properties = DialogProperties(decorFitsSystemWindows = false),
+        modifier = Modifier.imePadding(), onDismissRequest = onClose,
+        title = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(exName(name), style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(targetSummary(store, workout, name), color = colors.primary, style = MaterialTheme.typography.labelLarge)
+            }
+        },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                TargetStepper(target, store.groupOf(name)) { store.setTarget(workout.id, name, it) }
+                DefaultWeightEditor(store, workout, name)
+                RepSchemeEditor(store, workout, name)
+                HorizontalDivider()
+                RestStepper(store, workout, name)
+            }
+        },
+        confirmButton = { Button(onClick = onClose) { Text(tr("Fertig", "Done")) } }
+    )
+}
+
+@Composable
+private fun TargetControl(label: String, value: String, canDown: Boolean, canUp: Boolean,
+                          down: () -> Unit, up: () -> Unit, hint: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+            hint()
+        }
+        GoalStepper(value, canDown, canUp, down, up)
+    }
+}
+
 /** Pause pro Übung (Roadmap 28): −/+ in 15-s-Schritten, 0 = keine Pause; Standard über „↺ Standard“. */
 @Composable
 fun RestStepper(store: GymStore, workout: Workout, name: String) {
     val own = workout.rests[name]
     val sec = own ?: store.restSeconds
     fun change(s: Int) = store.setExerciseRest(workout.id, name, s)
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(tr("Pause", "Rest"), style = MaterialTheme.typography.titleSmall)
-            if (own == null) Text(
-                tr("Standard", "Default"),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
-            ) else Text(
-                tr("↺ Standard", "↺ Default") + " (" + restLabel(store.restSeconds) + ")",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.clickable { store.setExerciseRest(workout.id, name, null) }.padding(vertical = 4.dp)
-            )
-        }
-        FilledTonalButton(
-            onClick = { change(sec - REST_STEP) }, enabled = sec > 0,
-            contentPadding = PaddingValues(0.dp), modifier = Modifier.size(48.dp)
-        ) { Text("−", style = MaterialTheme.typography.titleLarge) }
-        Text(restLabel(sec), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, modifier = Modifier.width(88.dp))
-        FilledTonalButton(
-            onClick = { change(sec + REST_STEP) }, enabled = sec < MAX_REST_SECONDS,
-            contentPadding = PaddingValues(0.dp), modifier = Modifier.size(48.dp)
-        ) { Text("+", style = MaterialTheme.typography.titleLarge) }
+    TargetControl(tr("Pause", "Rest"), restLabel(sec), sec > 0, sec < MAX_REST_SECONDS,
+        { change(sec - REST_STEP) }, { change(sec + REST_STEP) }) {
+        if (own == null) Text(tr("Standard", "Default"), style = MaterialTheme.typography.bodySmall)
+        else Text(tr("↺ Standard", "↺ Default") + " (" + restLabel(store.restSeconds) + ")",
+            style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.clickable { store.setExerciseRest(workout.id, name, null) }.padding(vertical = 6.dp))
     }
 }
 
@@ -1047,33 +1127,9 @@ fun restLabel(sec: Int) = if (sec > 0) fmtDuration(sec * 1000L) else tr("Keine",
 /** „Ziel-Sätze  − 3 Sätze +“ (0 = optional, max. 20) – Workout bearbeiten und Ziel-Dialog in der Workout-Liste. */
 @Composable
 fun TargetStepper(target: Int, group: MuscleGroup, onChange: (Int) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(tr("Ziel-Sätze", "Target sets"), style = MaterialTheme.typography.titleSmall)
-            Text(
-                tr("0 = optional", "0 = optional"),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        FilledTonalButton(
-            onClick = { onChange(target - 1) },
-            enabled = target > 0,
-            contentPadding = PaddingValues(0.dp),
-            modifier = Modifier.size(48.dp)
-        ) { Text("−", style = MaterialTheme.typography.titleLarge) }
-        Text(
-            targetLabel(target, group),
-            style = MaterialTheme.typography.titleMedium,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.width(88.dp)
-        )
-        FilledTonalButton(
-            onClick = { onChange(target + 1) },
-            enabled = target < 20,
-            contentPadding = PaddingValues(0.dp),
-            modifier = Modifier.size(48.dp)
-        ) { Text("+", style = MaterialTheme.typography.titleLarge) }
+    TargetControl(tr("Ziel-Sätze", "Target sets"), targetLabel(target, group), target > 0, target < 20,
+        { onChange(target - 1) }, { onChange(target + 1) }) {
+        Text(tr("0 = optional", "0 = optional"), style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -1086,7 +1142,8 @@ fun TargetStepper(target: Int, group: MuscleGroup, onChange: (Int) -> Unit) {
 fun WorkoutExercisePage(store: GymStore, workout: Workout, name: String, onBack: () -> Unit) {
     val group = store.groupOf(name)
     val added = name in workout.exercises
-    val target = store.targetFor(workout, name)
+    var editTarget by rememberSaveable(name) { mutableStateOf(false) }
+    if (added && editTarget) TargetDialog(store, workout, name) { editTarget = false }
     val img = hasExerciseImage(name)
     val muscles = musclesOf(name)
 
@@ -1116,13 +1173,14 @@ fun WorkoutExercisePage(store: GymStore, workout: Workout, name: String, onBack:
                     // imePadding + scrollbar: Gewichtsfeld bleibt über der Tastatur sichtbar
                     Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(16.dp)) {
                         if (added) {
-                            TargetStepper(target, group, onChange = { store.setTarget(workout.id, name, it) })
-                            Spacer(Modifier.height(8.dp))
-                            DefaultWeightEditor(store, workout, name)
-                            Spacer(Modifier.height(8.dp))
-                            RepSchemeEditor(store, workout, name)
-                            Spacer(Modifier.height(8.dp))
-                            RestStepper(store, workout, name)
+                            FilledTonalButton(onClick = { editTarget = true }, modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(16.dp)) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(tr("Satzvorgaben", "Set targets"), style = MaterialTheme.typography.labelMedium)
+                                    Text(targetSummary(store, workout, name), style = MaterialTheme.typography.titleSmall)
+                                }
+                                AppIcon(Ico.EDIT, Modifier.size(20.dp))
+                            }
                             TextButton(
                                 onClick = { store.toggleInWorkout(workout.id, name) },
                                 modifier = Modifier.align(Alignment.End)
@@ -1160,7 +1218,7 @@ fun WorkoutExercisePage(store: GymStore, workout: Workout, name: String, onBack:
                     // Vorder- und Rückseite nebeneinander, darunter die Muskelliste
                     item { MuscleSideCard(BodyView.BOTH, muscles.levels(), showList = true, colors = glassCardColors()) }
                 } else item {
-                    Text(tr("Noch keine Muskeln festgelegt.", "No muscles set yet."), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    StatusNotice(tr("Noch keine Muskeln festgelegt.", "No muscles set yet."), Ico.BODY)
                 }
                 if (wikiFor(name) != null) item {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

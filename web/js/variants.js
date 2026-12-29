@@ -55,7 +55,7 @@ const variantCount = n => tr(`${n} Ausführungen`, `${n} variations`); // Gruppe
 /** Zeile einer Grundübung mit mehreren Ausführungen; status z. B. „✓ 1 im Workout“ (null = nichts davon gewählt). */
 export function variantGroupRow(item, status, onClick, size = 72) {
   const first = item.names[0];
-  return h('button', { class: 'pick-row', onclick: onClick },
+  return h('button', { class: ['pick-row', status && 'chosen'], onclick: onClick },
     h('span', { html: exerciseIconHtml(first, store.groupOf(first), size) }),
     h('span', { class: 'grow' },
       h('span', null, baseName(item.base), item.names.some(isFav) ? [' ', favoriteMark()] : null),

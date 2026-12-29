@@ -1,6 +1,14 @@
 package com.example.gymtracker
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -36,10 +44,21 @@ fun BotScreen(
         ?.let { ex -> catalogOf(ex)?.base }
         ?.takeIf { Wiki.entries.containsKey(it) }
         ?.let { baseName(it) }
+    val list = rememberLazyListState()
+    val scope = rememberCoroutineScope()
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(tr("Fragen", "Ask")) },
+                title = { Text(tr("Fragen", "Ask"), fontWeight = FontWeight.Bold) },
+                actions = {
+                    if (Bot.history.size > 1) {
+                        val label = tr("Zur letzten Antwort", "Latest answer")
+                        IconButton(onClick = { scope.launch { list.animateScrollToItem(Bot.history.lastIndex) } },
+                            modifier = Modifier.semantics { contentDescription = label }) {
+                            AppIcon(Ico.CHEVRON, Modifier.rotate(90f).size(24.dp))
+                        }
+                    }
+                },
                 navigationIcon = { IconAction(Ico.BACK, onClick = onBack) }
             )
         },
@@ -51,7 +70,7 @@ fun BotScreen(
         }
     ) { padding ->
         // consumeWindowInsets: imePadding im Chat rechnet den schon belegten Platz unten nicht doppelt
-        BotTab(Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize(), recent, store, onOpenWorkout)
+        BotTab(Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize(), list, recent, store, onOpenWorkout)
     }
 }
 
@@ -62,19 +81,24 @@ fun BotScreen(
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun BotTab(modifier: Modifier, recent: String? = null, store: GymStore? = null, onOpenWorkout: (Long) -> Unit = {}) {
+fun BotTab(modifier: Modifier, list: LazyListState, recent: String? = null, store: GymStore? = null, onOpenWorkout: (Long) -> Unit = {}) {
     // Für persönliche Antworten (Puls, Health-Connect-Status)
     Bot.store = store
     Bot.appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
     val messages = Bot.history
     if (messages.isEmpty()) messages.add(Bot.greeting(recent))
-    var input by remember { mutableStateOf("") }
-    var wiki by remember { mutableStateOf<String?>(null) }
-    val list = rememberLazyListState()
-    // Neue Nachricht → nach unten scrollen (zum Anfang der neuen Nachricht, damit lange Schritte lesbar bleiben)
-    LaunchedEffect(messages.size) { list.animateScrollToItem(messages.lastIndex) }
+    var input by rememberSaveable { mutableStateOf("") }
+    var wiki by rememberSaveable { mutableStateOf<String?>(null) }
+    val focus = LocalFocusManager.current
+    LaunchedEffect(messages.size) {
+        val question = messages.lastIndex - 1
+        val showQuestion = messages.getOrNull(question)?.let { it.fromUser && it.text.length < 100 && !it.text.contains('\n') } == true
+        list.scrollToItem(if (showQuestion) question else messages.lastIndex)
+    }
 
     fun send(text: String) {
+        if (text.isBlank()) return
+        focus.clearFocus()
         Bot.ask(text)
         input = ""
     }
@@ -88,21 +112,28 @@ fun BotTab(modifier: Modifier, recent: String? = null, store: GymStore? = null, 
         ) {
             itemsIndexed(messages) { i, m ->
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Bubble(m, onExercise = { wiki = it })
+                    if (m.welcome && messages.size == 1) {
+                        WikiPanel {
+                            AppIcon(Ico.CHAT, tint = MaterialTheme.colorScheme.primary)
+                            Text(tr("Wie kann ich dir helfen?", "How can I help?"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Text(m.text, style = MaterialTheme.typography.bodyMedium)
+                        }
+                        m.suggestions.forEachIndexed { index, question ->
+                            WikiRow(question, null, { send(question) }, leading = {
+                                AppIcon(if (index == 0) Ico.DUMBBELL else Ico.CHAT,
+                                    Modifier.size(20.dp), MaterialTheme.colorScheme.primary)
+                            })
+                        }
+                    } else Bubble(m, onExercise = { focus.clearFocus(); wiki = it })
                     // Workout-Assistent: nur der letzte Schritt ist bedienbar
                     val active = i == messages.lastIndex
                     if (m.widget != null) Card(Modifier.fillMaxWidth()) {
                         Box(Modifier.padding(12.dp)) {
                             when (m.widget) {
                                 BotWidget.MUSCLES -> WizardMuscleStep(active, onNext = { Bot.wizardMusclesDone() })
-                                BotWidget.EQUIPMENT -> WizardEquipmentStep(active, onCreate = { store?.let { Bot.wizardCreate(it) } })
+                                BotWidget.EQUIPMENT -> store?.let { WizardEquipmentStep(it, active, onCreate = { Bot.wizardCreate(it) }) }
                             }
                         }
-                    }
-                    m.article?.let { id ->
-                        var open by remember { mutableStateOf(false) }
-                        Button(onClick = { open = true }) { Text(tr("📚 Artikel öffnen", "📚 Open article")) }
-                        if (open) KnowledgeSheet(id) { open = false }
                     }
                     m.workoutId?.let { id ->
                         Button(onClick = { onOpenWorkout(id) }) {
@@ -115,13 +146,14 @@ fun BotTab(modifier: Modifier, recent: String? = null, store: GymStore? = null, 
             }
         }
         // Vorschläge der letzten Antwort
-        val suggestions = messages.lastOrNull()?.suggestions.orEmpty()
+        val suggestions = messages.lastOrNull()?.takeUnless { it.welcome }?.suggestions.orEmpty()
         if (suggestions.isNotEmpty()) Row(
             Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             suggestions.forEach { s -> SuggestionChip(onClick = { send(s) }, label = { Text(s) }) }
         }
+        HorizontalDivider()
         Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
                 value = input,
@@ -134,7 +166,8 @@ fun BotTab(modifier: Modifier, recent: String? = null, store: GymStore? = null, 
                 modifier = Modifier.weight(1f)
             )
             Spacer(Modifier.width(8.dp))
-            FilledIconButton(onClick = { send(input) }, enabled = input.isNotBlank(), modifier = Modifier.size(52.dp)) {
+            val sendLabel = tr("Senden", "Send")
+            FilledIconButton(onClick = { send(input) }, enabled = input.isNotBlank(), modifier = Modifier.size(52.dp).semantics { contentDescription = sendLabel }) {
                 AppIcon(Ico.SEND)
             }
         }
@@ -142,35 +175,78 @@ fun BotTab(modifier: Modifier, recent: String? = null, store: GymStore? = null, 
     wiki?.let { WikiSheet(it) { wiki = null } }
 }
 
-/** Sprechblase: eigene Fragen rechts (Akzentfarbe), Antworten links; darunter Übungs-Chips. */
+private val answerBullet = Regex("""^(\d+\.|[•✓⚠]) (.+)$""")
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Bubble(m: BotMessage, onExercise: (String) -> Unit) {
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = if (m.fromUser) Alignment.End else Alignment.Start) {
-        Column(
-            Modifier
-                .widthIn(max = 320.dp)
-                .background(
-                    if (m.fromUser) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-                    RoundedCornerShape(
-                        topStart = 18.dp, topEnd = 18.dp,
-                        bottomStart = if (m.fromUser) 18.dp else 4.dp, bottomEnd = if (m.fromUser) 4.dp else 18.dp
-                    )
-                )
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(
-                m.text,
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (m.fromUser) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
-            )
+    val colors = MaterialTheme.colorScheme
+    if (m.fromUser) {
+        Row(Modifier.fillMaxWidth().padding(start = 36.dp), horizontalArrangement = Arrangement.End) {
+            Text(m.text, style = MaterialTheme.typography.bodyLarge, color = colors.onPrimary,
+                modifier = Modifier.background(colors.primary, RoundedCornerShape(20.dp, 20.dp, 5.dp, 20.dp))
+                    .padding(horizontal = 16.dp, vertical = 10.dp))
+        }
+        return
+    }
+
+    var open by rememberSaveable { mutableStateOf(false) }
+    val linked = m.article != null || m.supplement != null || m.muscle != null || m.groups.isNotEmpty()
+    Surface(color = colors.surfaceContainerHigh, shape = RoundedCornerShape(20.dp)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (linked) {
+                val lines = m.text.lines()
+                Text(lines.first(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                val exercise = if (m.muscle == null) m.groups.singleOrNull()?.second?.singleOrNull() else null
+                when {
+                    m.muscle != null -> WikiLink(muscleLabel(m.muscle)) { open = true }
+                    m.article != null || m.supplement != null -> WikiLink { open = true }
+                    exercise != null -> WikiLink { onExercise(exercise) }
+                }
+                lines.drop(1).forEach { line ->
+                    val match = answerBullet.matchEntire(line)
+                    when {
+                        line.isBlank() -> Spacer(Modifier.height(2.dp))
+                        match != null -> {
+                            val (marker, text) = match.destructured
+                            WikiLine(marker.removeSuffix("."), text, if (marker == "⚠") colors.error else colors.primary)
+                        }
+                        line.endsWith(":") -> Text(line, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        else -> Text(line, style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+            } else Text(m.text, style = MaterialTheme.typography.bodyLarge)
+
             for ((title, bases) in m.groups) {
-                Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    bases.forEach { b -> AssistChip(onClick = { onExercise(b) }, label = { Text(baseName(b)) }) }
+                if (m.muscle != null || m.groups.size > 1 || bases.size > 1) {
+                    WikiGroup(title, bases.size)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        bases.forEach { b ->
+                            AssistChip(onClick = { onExercise(b) }, label = { Text(baseName(b)) },
+                                trailingIcon = { AppIcon(Ico.CHEVRON, Modifier.size(14.dp)) })
+                        }
+                    }
                 }
             }
+        }
+    }
+    if (open) when {
+        m.article != null -> KnowledgeSheet(m.article) { open = false }
+        m.supplement != null -> SupplementSheet(m.supplement) { open = false }
+        m.muscle != null -> MuscleSheet(m.muscle) { open = false }
+    }
+}
+
+@Composable
+private fun WikiLink(title: String? = null, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(onClick = onClick, color = colors.primaryContainer, shape = RoundedCornerShape(14.dp)) {
+        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            AppIcon(Ico.BOOK, Modifier.size(20.dp))
+            Text(tr("Im Wiki öffnen", "Open in wiki") + (title?.let { " · $it" } ?: ""), Modifier.weight(1f),
+                style = MaterialTheme.typography.labelLarge)
+            AppIcon(Ico.CHEVRON, Modifier.size(16.dp))
         }
     }
 }

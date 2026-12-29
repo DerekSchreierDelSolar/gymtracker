@@ -6,6 +6,11 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.MotionDurationScale
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -32,47 +37,45 @@ import kotlin.random.Random
 @Composable
 fun AchievementsCard(list: List<Achievement>, fresh: Boolean) {
     if (list.isEmpty()) return
-    var all by remember { mutableStateOf(false) }
+    var all by rememberSaveable(list) { mutableStateOf(false) }
     val top = list.first()
-    val head = remember { headline(list) }
+    val head = remember(list) { headline(list) }
     val rest = list.drop(1)
     val shown = if (all) rest else rest.take(5)
-    Card(
-        Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = if (top.big) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.primaryContainer
-        )
-    ) {
-        Column(Modifier.padding(16.dp)) {
-            if (fresh) Text(
-                head, style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(top.emoji, style = MaterialTheme.typography.displaySmall)
-                Spacer(Modifier.width(12.dp))
+    val colors = MaterialTheme.colorScheme
+    val accent = if (top.big) colors.tertiaryContainer else colors.primaryContainer
+    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerHigh)) {
+        Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(accent, colors.surfaceContainerHigh)))
+            .padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (fresh) Text(head, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(top.emoji, style = MaterialTheme.typography.headlineMedium,
+                    modifier = Modifier.background(colors.surface.copy(alpha = 0.65f), RoundedCornerShape(16.dp)).padding(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(top.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     top.detail?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
                 }
             }
-            if (shown.isNotEmpty()) {
-                Spacer(Modifier.height(8.dp))
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            }
-            shown.forEach { a ->
-                Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.Top) {
-                    Text(a.emoji, style = MaterialTheme.typography.titleMedium, modifier = Modifier.width(36.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(a.title, style = MaterialTheme.typography.titleSmall)
-                        a.detail?.let {
-                            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (shown.isNotEmpty()) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                shown.forEach { a ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(a.emoji, style = MaterialTheme.typography.titleMedium, modifier = Modifier
+                            .background(if (a.big) accent else colors.surface, RoundedCornerShape(12.dp)).padding(8.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(a.title, style = MaterialTheme.typography.titleSmall)
+                            a.detail?.let {
+                                Text(it, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                            }
                         }
                     }
                 }
-            }
-            if (rest.size > 5) TextButton(onClick = { all = !all }) {
-                Text(if (all) tr("Weniger anzeigen", "Show less") else tr("+${rest.size - 5} weitere", "+${rest.size - 5} more"))
+                if (rest.size > 5) FilledTonalButton(onClick = { all = !all }, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (all) tr("Weniger anzeigen", "Show less") else tr("+${rest.size - 5} weitere", "+${rest.size - 5} more"))
+                }
             }
         }
     }
@@ -99,16 +102,17 @@ private val CONFETTI_COLORS = listOf(
 )
 
 /**
- * Konfetti, das einmal von oben durch den Bildschirm fällt (ca. 3 s), ohne Bibliothek: Canvas + Frame-Uhr.
+ * Zwei seitliche Konfettiwellen (ca. 2,5 s), ohne Bibliothek: Canvas + Frame-Uhr.
  * Fängt keine Berührungen ab. `onEnd` wird nach dem Durchlauf aufgerufen.
  */
 @Composable
 fun ConfettiOverlay(modifier: Modifier = Modifier, onEnd: () -> Unit) {
     val particles = remember {
-        List(110) {
+        List(76) { i ->
             Particle(
-                x = Random.nextFloat(), delay = Random.nextFloat() * 0.6f, speed = 0.35f + Random.nextFloat() * 0.35f,
-                sway = 0.01f + Random.nextFloat() * 0.03f, phase = Random.nextFloat() * 2 * PI.toFloat(),
+                x = if (i % 2 == 0) 0f else 1f, delay = (if (i < 44) 0f else 0.32f) + Random.nextFloat() * 0.16f,
+                speed = 0.65f + Random.nextFloat() * 0.35f,
+                sway = 0.04f + Random.nextFloat() * 0.28f, phase = Random.nextFloat() * 2 * PI.toFloat(),
                 spin = (Random.nextFloat() - 0.5f) * 720f, w = 6f + Random.nextFloat() * 6f, h = 10f + Random.nextFloat() * 8f,
                 color = CONFETTI_COLORS[Random.nextInt(CONFETTI_COLORS.size)]
             )
@@ -116,8 +120,10 @@ fun ConfettiOverlay(modifier: Modifier = Modifier, onEnd: () -> Unit) {
     }
     var time by remember { mutableFloatStateOf(0f) } // Sekunden seit Start
     LaunchedEffect(Unit) {
+        val scale = coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f
+        if (scale == 0f) { onEnd(); return@LaunchedEffect }
         val start = withFrameNanos { it }
-        while (time < 3.2f) time = (withFrameNanos { it } - start) / 1e9f
+        while (time < 2.5f) time = (withFrameNanos { it } - start) / 1e9f / scale
         onEnd()
     }
     Canvas(modifier.fillMaxSize()) {
@@ -125,13 +131,17 @@ fun ConfettiOverlay(modifier: Modifier = Modifier, onEnd: () -> Unit) {
         particles.forEach { p ->
             val t = time - p.delay
             if (t <= 0f) return@forEach
-            // fällt von knapp über dem oberen Rand nach unten, pendelt seitlich, dreht sich; am Ende ausblenden
-            val y = (-0.05f + t * p.speed) * size.height
-            val x = (p.x + sin(p.phase + t * 4f) * p.sway) * size.width
-            val alpha = (1f - ((time - 2.4f) / 0.8f)).coerceIn(0f, 1f)
+            val u = t / 2f
+            val y = (0.62f - 2.5f * p.speed * u + 2.8f * u * u) * size.height
+            val drift = p.sway * (2f * u - u * u) + sin(p.phase + t * 5f) * 0.018f
+            val x = (p.x + (1f - 2f * p.x) * drift) * size.width
+            // Zur Bildschirmmitte hin ausblenden, damit längere Titel lesbar bleiben.
+            val edge = (1.3f - kotlin.math.abs(drift) * 5f).coerceIn(0.15f, 1f)
+            val alpha = ((1f - u) * 2.5f).coerceIn(0f, 0.9f) * edge
             if (y > size.height || alpha <= 0f) return@forEach
             rotate(p.spin * t, Offset(x, y)) {
-                drawRect(p.color.copy(alpha = alpha), Offset(x - p.w * density / 2, y - p.h * density / 2), Size(p.w * density, p.h * density))
+                val width = p.w * density * (0.6f + 0.4f * sin(p.phase + t * 10f))
+                drawRect(p.color.copy(alpha = alpha), Offset(x - width / 2, y - p.h * density / 2), Size(width, p.h * density))
             }
         }
     }

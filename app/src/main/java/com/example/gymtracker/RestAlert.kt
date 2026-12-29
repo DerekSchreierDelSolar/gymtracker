@@ -110,11 +110,10 @@ fun RestAlertSettings() {
         RestAlert.setSound(context, uri)
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        HorizontalDivider(Modifier.padding(vertical = 8.dp))
         Text(tr("Am Ende der Pause", "When the rest ends"), style = MaterialTheme.typography.titleSmall)
         RestAlertMode.entries.chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                row.forEach { m -> SegmentChip(m.label, mode == m, { RestAlert.setMode(context, m) }, Modifier.weight(1f)) }
+                row.forEach { m -> SettingsChoice(m.label, mode == m, { RestAlert.setMode(context, m) }, Modifier.weight(1f)) }
             }
         }
         if (mode.sound) {

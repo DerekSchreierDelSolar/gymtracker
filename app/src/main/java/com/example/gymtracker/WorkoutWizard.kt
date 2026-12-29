@@ -3,7 +3,6 @@ package com.example.gymtracker
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
@@ -115,12 +114,31 @@ object WorkoutWizard {
     }
 }
 
+@Composable
+private fun WizardHeader(step: Int, title: String) {
+    val colors = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        Text("$step / 2", style = MaterialTheme.typography.labelLarge, color = colors.primary)
+    }
+    LinearProgressIndicator(progress = { step / 2f }, modifier = Modifier.fillMaxWidth())
+}
+
 /** Schritt 1 im Chat: Figur zum Antippen + alle Muskeln als Knöpfe (kleine Muskeln sind schwer zu treffen) */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun WizardMuscleStep(active: Boolean, onNext: () -> Unit) {
     val sel = WorkoutWizard.muscles
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        WizardHeader(1, tr("Muskeln", "Muscles"))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            WIZARD_STAGES.forEachIndexed { index, stage ->
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    levelColor(stage)?.let { LegendDot(it) }
+                    Text("${index + 1}× " + wizardStageTitle(stage), style = MaterialTheme.typography.labelMedium)
+                }
+            }
+        }
         BodyFigure(
             colorOf = { region -> levelColor(sel[muscleOfRegion(region)]) },
             widthFraction = 1f,
@@ -138,7 +156,7 @@ fun WizardMuscleStep(active: Boolean, onNext: () -> Unit) {
                 )
             }
         }
-        if (active) Button(onClick = onNext, enabled = sel.isNotEmpty(), modifier = Modifier.align(Alignment.End)) {
+        if (active) Button(onClick = onNext, enabled = sel.isNotEmpty(), modifier = Modifier.fillMaxWidth()) {
             Text(tr("Weiter", "Next"))
         }
     }
@@ -147,9 +165,13 @@ fun WizardMuscleStep(active: Boolean, onNext: () -> Unit) {
 /** Schritt 2 im Chat: Geräte (Mehrfachauswahl, keine Auswahl = alle) */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun WizardEquipmentStep(active: Boolean, onCreate: () -> Unit) {
+fun WizardEquipmentStep(store: GymStore, active: Boolean, onCreate: () -> Unit) {
     val sel = WorkoutWizard.equipment
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val picked = remember(store, active, sel.toList(), WorkoutWizard.muscles.toMap(), store.exercises.toList()) {
+        if (active) WorkoutWizard.pick(store) else emptyList()
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        WizardHeader(2, tr("Geräte", "Equipment"))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             FilterChip(
                 selected = sel.isEmpty(), enabled = active,
@@ -164,7 +186,16 @@ fun WizardEquipmentStep(active: Boolean, onCreate: () -> Unit) {
                 )
             }
         }
-        if (active) Button(onClick = onCreate, modifier = Modifier.align(Alignment.End)) { Text(tr("Workout erstellen", "Create workout")) }
+        if (active) {
+            if (picked.isEmpty()) Text(
+                tr("Dazu habe ich mit diesen Geräten keine passenden Übungen gefunden. Wähle bitte andere oder mehr Geräte.",
+                    "I couldn't find matching exercises with that equipment. Please pick other or more equipment."),
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            else WorkoutPreview(picked)
+            Button(onClick = onCreate, enabled = picked.isNotEmpty(), modifier = Modifier.fillMaxWidth()) {
+                Text(tr("Workout erstellen", "Create workout"))
+            }
+        }
     }
 }
 

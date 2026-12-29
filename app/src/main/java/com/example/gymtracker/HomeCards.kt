@@ -84,6 +84,7 @@ fun HomeCardSettings(store: GymStore) {
     var dragOffset by remember { mutableFloatStateOf(0f) }
     val heights = remember { mutableStateMapOf<HomeCardId, Int>() }
 
+    Text(homeCardsSummary(store), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
     Text(
         tr("Reihenfolge am Griff ziehen, Karten mit dem Schalter ein- oder ausblenden.",
             "Drag the handle to reorder, use the switch to show or hide a card."),
@@ -106,9 +107,9 @@ fun HomeCardSettings(store: GymStore) {
                             .padding(start = 16.dp, end = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(id.emoji, style = MaterialTheme.typography.titleMedium, modifier = Modifier.width(36.dp))
+                        SettingsSymbol(id.emoji)
                         Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
-                            Text(id.title, style = MaterialTheme.typography.bodyLarge,
+                            Text(id.title, style = MaterialTheme.typography.titleSmall,
                                 color = if (visible) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
                             homeCardHint(store, id)?.let {
                                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,

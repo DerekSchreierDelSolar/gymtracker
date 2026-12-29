@@ -12,7 +12,7 @@ import { fmtVol, fmtKg,
 } from '../core.js';
 import { sessionStats, maxHeartRate, heartZoneMinutes, heartZoneNames, setHeartRates } from '../stats.js';
 import { exerciseIconHtml, exerciseImageUrl, muscleIconHtml } from '../pictograms.js';
-import {
+import { statusNotice,
   h, chip, dialog, statBox, chartCard, horizontalBars, historyBars, lineChart, percentRing, onTick, muted, icon, iconBtn, showHint, hintUsed, toast, restSoundOn, textField, categoryRow,
 } from '../ui.js';
 import { nav, update, go, openDialog, closeDialog, onSwipe, rerender, emptyFilter } from '../nav.js';
@@ -92,10 +92,10 @@ function adjustRest(delta) {
 
 /** Schlanker Kreis (SVG) mit Wert in der Mitte, Beschriftung darunter. set(progress, value, label, color) aktualisiert ihn. */
 function circleStat(big, onClick) {
-  const size = big ? 104 : 88, sw = 5, r = (size - sw) / 2 - 4, c = 2 * Math.PI * r;
+  const size = big ? 104 : 88, sw = big ? 7 : 5, r = (size - sw) / 2 - 4, c = 2 * Math.PI * r;
   const el = h('div', { class: 'circle-stat' },
-    h('div', { class: ['circle', onClick && 'tap'], style: `width:${size}px;height:${size}px`, onclick: onClick },
-      h('span', { html: `<svg width="${size}" height="${size}"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" class="c-track" stroke-width="${sw}"/><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" class="c-arc" stroke-width="${sw}" stroke-linecap="round" transform="rotate(-90 ${size / 2} ${size / 2})"/></svg>` }),
+    h(onClick ? 'button' : 'div', { class: ['circle', onClick && 'tap'], style: `max-width:${size}px`, onclick: onClick },
+      h('span', { html: `<svg viewBox="0 0 ${size} ${size}"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" class="c-track" stroke-width="${sw}"/><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" class="c-arc" stroke-width="${sw}" stroke-linecap="round" transform="rotate(-90 ${size / 2} ${size / 2})"/></svg>` }),
       h('b', { class: big ? 'big' : null })),
     h('small'));
   el.set = (progress, value, label, color) => {
@@ -105,6 +105,11 @@ function circleStat(big, onClick) {
     arc.setAttribute('stroke-dasharray', `${c * p} ${c}`);
     arc.style.opacity = p > 0 ? 1 : 0;
     el.querySelector('.c-track').setAttribute('stroke', color);
+    if (onClick) {
+      const button = el.querySelector('.circle');
+      button.style.background = 'color-mix(in srgb, ' + color + ' 10%, transparent)';
+      button.setAttribute('aria-label', label + ' · ' + value);
+    }
     el.querySelector('b').textContent = value;
     el.querySelector('small').textContent = label;
   };
@@ -175,7 +180,7 @@ function restCircle(w, name) {
     if (nav.restEnd != null && nav.restEnd > now) { // Ton/Vibration am Ende: restWatch()
       const remaining = nav.restEnd - now;
       el.classList.toggle('final', remaining <= 3000);
-      el.set(remaining / nav.restTotal, fmtDuration(remaining + 999), tr('Pause · tippen = weiter', 'Rest · tap to skip'), '#E8703A');
+      el.set(remaining / nav.restTotal, fmtDuration(remaining + 999), tr('Pause', 'Rest'), '#E8703A');
     } else {
       el.classList.remove('final');
       // w wird nach jeder Änderung neu aufgebaut (render) → w.rests ist aktuell
@@ -321,7 +326,11 @@ function goalBar(w, start) {
   const fill = h('span', { style: `width:${lastGoalPct ?? pct}%;background:${done >= total - 1e-9 ? completionColor(1) : 'var(--primary)'}` });
   if (lastGoalPct != null && lastGoalPct !== pct) requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.width = pct + '%'; }));
   lastGoalPct = pct;
-  return h('div', { class: 'training-goal', role: 'progressbar', 'aria-valuenow': Math.round(pct), 'aria-valuemin': 0, 'aria-valuemax': 100 }, fill);
+  const label = tr('Ziel-Sätze', 'Target sets');
+  return h('div', { class: 'training-progress' }, label,
+    h('div', { class: 'training-goal', role: 'progressbar', 'aria-label': label,
+      'aria-valuenow': Math.round(pct), 'aria-valuemin': 0, 'aria-valuemax': 100 }, fill),
+    h('b', { class: 'accent' }, Math.round(pct) + ' %'));
 }
 
 export function trainingScreen(w, onFinish) {
@@ -411,18 +420,22 @@ function exercisePage(w, start, name, index, onFinish) {
   reps.set(1, goal?.[0] ?? '–', goal?.[1] ?? tr('Wdh.-Ziel', 'Rep goal'), 'var(--primary)');
   const sets = circleStat(false, null);
   sets.set(target > 0 ? done / target : done ? 1 : 0, target > 0 ? `${done}/${target}` : String(done),
-    reached ? tr('Ziel erreicht ✓', 'Goal reached ✓') : tr('Sätze erledigt', 'Sets done'), reached ? completionColor(1) : '#E88A93');
+    reached ? tr('Ziel erreicht ✓', 'Goal reached ✓') : tr('Sätze erledigt', 'Sets done'), reached ? completionColor(1) : 'var(--primary)');
 
   return [
     // Übungsname, rechts ⓘ fürs Wiki
     // ⓘ fürs Wiki, ⇄ = für heute eine ähnliche Übung (Workout bleibt unverändert)
-    h('div', { class: 'training-title' }, trainingPhoto(name), h('h2', { class: 'grow training-name' }, exName(name)), wikiButton(name),
+    h('div', { class: 'training-title' }, trainingPhoto(name), h('div', { class: 'grow training-name' },
+      h('small', { class: 'accent' }, groupLabel(group)), h('h2', null, exName(name))), wikiButton(name),
       iconBtn('swap', () => swapSheet(w, start, name), { label: tr('Übung austauschen', 'Swap exercise'), cls: 'accent' })),
     originalOf(name) ? h('div', { class: 'accent swap-note' }, tr(`Heute statt „${exName(originalOf(name))}“`, `Today instead of "${exName(originalOf(name))}"`)) : null,
     // Sicherheitshinweis bei riskanten Übungen, nur in den ersten Sätzen (Roadmap 44)
     store.setsOf(name).filter(s => s.type !== 'WARMUP').length < HINT_UNTIL_SETS ? safetyLine(name) : null,
-    recordLine(store.setsFor(name), cardio, timed),
-    h('div', { class: 'circle-row' }, reps, restCircle(w, name), sets),
+    h('div', { class: 'circle-row' }, reps, restCircle(w, name), sets,
+      nav.restEnd == null ? null : h('div', { class: 'rest-actions' },
+        h('button', { class: 'btn tonal', onclick: () => adjustRest(-15000) }, '−15 s'),
+        h('button', { class: 'btn outline', onclick: () => update({ restEnd: null }) }, tr('Überspringen', 'Skip')),
+        h('button', { class: 'btn tonal', onclick: () => adjustRest(15000) }, '+15 s'))),
     // Übung in diesem Training noch nicht gemacht → erster Satz „Aufwärmen“
     // % vom 1RM (Roadmap 76): Zielgewicht des nächsten Satzes, antippen = ins kg-Feld
     (lt => (lt ? loadTargetLine(name, lt) : null))(loadTarget(store, w, name, done, start)),
@@ -439,6 +452,7 @@ function exercisePage(w, start, name, index, onFinish) {
       if (!warmup && store.autoNextOn && allGoalsJustDone(w, name, start)) { cancelAutoNext(); allGoalsDialog(onFinish); }
     }, today.length ? null : start, start, w.defaultWeights?.[name] ?? null),
     noteButton(name),
+    recordLine(store.setsFor(name), cardio, timed),
     today.length ? [h('h2', { class: 'section' }, tr('Heute', 'Today')),
       setRows(today, cardio)] : null,
     // Verlauf: frühere Trainings dieser Übung
@@ -538,20 +552,19 @@ export function summaryScreen(t, onDone, onOpenWorkout = () => {}) {
     actions: [h('button', { class: 'btn text', onclick: onDone }, tr('Fertig', 'Done'))],
     content: h('div', { class: 'stack pad' },
       achievementsCard(wins, celebrate, t.id),
-      store.quotesOn ? quoteBubble(quoteFor(t, wins, stats)) : null, // Meerschweinchen-Spruch (quotes.js), abschaltbar (Roadmap 64)
-      h('div', null,
-        h('h2', { class: 'headline' }, t.workoutName),
-        muted(fmtDateTime(t.start)),
-        h('div', { class: 'row-center' }, percentRing(stats.completion, 44),
+      h('div', { class: 'summary-head' }, percentRing(stats.completion, 76),
+        h('div', { class: 'grow' }, muted(fmtDateTime(t.start), 'small'),
+          h('h2', { class: 'headline' }, t.workoutName),
           h('b', null, t.id < 0 || t.workoutId === FREE_WORKOUT_ID ? tr('Freies Training – zählt als 100 %', 'Free workout – counts as 100 %')
             : stats.total === 0 ? tr('Ohne Ziel-Sätze – zählt als 100 %', 'No target sets – counts as 100 %')
               : tr(`${stats.done} von ${stats.total} Ziel-Sätzen erledigt`, `${stats.done} of ${stats.total} target sets done`)))),
       // freies Training → als Workout speichern (free.js)
       t.workoutId === FREE_WORKOUT_ID ? saveAsWorkoutButton(t, onOpenWorkout) : null,
-      h('div', { class: 'stat-grid' }, tiles.map(([l, v, e]) => explainable(statBox(l, v), e))),
+      h('div', { class: ['stat-grid', 'summary-stats', tiles.length % 3 && 'pairs'] }, tiles.map(([l, v, e]) => explainable(statBox(l, v), e))),
       showHint('stats') ? muted(tr('Tippe auf eine Zahl für eine Erklärung.', 'Tap a number for an explanation.'), 'small') : null,
       stats.kcal == null ? muted(tr('Tipp: Trag unter „Körper“ dein Gewicht ein, dann schätzt die App den Kalorienverbrauch.',
         'Tip: enter your weight under "Body" and the app will estimate calories burned.'), 'small') : null,
+      store.quotesOn ? quoteBubble(quoteFor(t, wins, stats)) : null, // Meerschweinchen-Spruch (quotes.js), abschaltbar (Roadmap 64)
       t.hr ? heartRateCard(t, stats.kcalFromHr) : null,
       (sh => (sh.length ? setHeartCard(sh) : null))(setHeartRates(store, t, stats.results)),
       sessionSets.length ? heatCard({
@@ -614,7 +627,7 @@ function swapSheet(w, start, name) {
     if (st.query.trim()) {
       const f = { ...emptyFilter(), query: st.query };
       const hits = all.filter(n => matches(f, n, store.groupOf(n)) && studioAllows(n));
-      return hits.length ? lines(hits, st.query) : muted(tr('Keine Übung gefunden.', 'No exercise found.'));
+      return hits.length ? lines(hits, st.query) : statusNotice(tr('Keine Übung gefunden.', 'No exercise found.'), 'search');
     }
     const sim = similar();
     return [

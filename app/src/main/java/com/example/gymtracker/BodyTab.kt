@@ -4,6 +4,11 @@ import java.util.Calendar
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Brush
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalConfiguration
@@ -15,6 +20,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+
+@Composable
+private fun BodyShortcut(label: String, value: String, modifier: Modifier, compact: Boolean, onClick: () -> Unit) {
+    Card(onClick = onClick, modifier = modifier, shape = RoundedCornerShape(18.dp)) {
+        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (compact) {
+                Text(label, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            } else Column(Modifier.weight(1f)) {
+                Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            }
+            AppIcon(Ico.CHEVRON, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+        }
+    }
+}
 
 // ---------- Tab „Körper“: Gewicht & Kalorienverbrauch ----------
 
@@ -41,20 +63,43 @@ fun BodyTab(store: GymStore, modifier: Modifier, nutritionDay: Int?, onNutrition
 
     var showMet by remember { mutableStateOf(false) } // Erklärung der kcal-Schätzung (ⓘ)
 
+    val scroll = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val latestMeasure = store.measures.maxByOrNull { it.time }
     LazyColumn(
+        state = scroll,
         modifier = modifier,
-        contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = screenInset(), top = 8.dp, end = screenInset(), bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Ernährung (NutritionScreens.kt) ganz oben: wird täglich mehrmals benutzt
+        // Sprungziele: Übersicht, Ernährung, Bilanz, Gewicht, Hinweis, Verlauf, Maße.
+        item {
+            val compact = compactLayout()
+            val shortcuts: @Composable (Modifier) -> Unit = { size ->
+                BodyShortcut(tr("Aktuelles Gewicht", "Current weight"), last?.let { fmtKg(it.kg) } ?: "–", size, compact) {
+                    scope.launch { scroll.animateScrollToItem(3) }
+                }
+                BodyShortcut(tr("📏 Körpermaße", "📏 Body measurements"), latestMeasure?.let { fmtDate(it.time) } ?: "–", size, compact) {
+                    scope.launch { scroll.animateScrollToItem(6) }
+                }
+            }
+            if (compact) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { shortcuts(Modifier.fillMaxWidth()) }
+            else Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                shortcuts(Modifier.weight(1f).fillMaxHeight())
+            }
+        }
+        // Ernährung bleibt der erste ausführliche Abschnitt.
         item { NutritionCard(store, nutritionDay, onNutritionDay, onAddFood, onSaveAsMeal) }
         // Bilanz (gegessen vs. Verbrauch) + Gewichtstrend mit Prognose (Balance.kt)
         item { BalanceCard(store) }
 
         // Aktuelles Gewicht groß
         item {
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(20.dp)) {
+            val colors = MaterialTheme.colorScheme
+            Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(
+                colors.primaryContainer, colors.surfaceContainerHigh)), RoundedCornerShape(22.dp)).padding(16.dp)) {
+                last?.let { Text(fmtDate(it.time), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant) }
+                Column {
                     Text(
                         tr("Aktuelles Gewicht", "Current weight"),
                         style = MaterialTheme.typography.labelLarge,
@@ -83,13 +128,10 @@ fun BodyTab(store: GymStore, modifier: Modifier, nutritionDay: Int?, onNutrition
                     Spacer(Modifier.height(4.dp))
                     BodyIndexLine(store)
                 }
-            }
-        }
+                HorizontalDivider(Modifier.padding(vertical = 12.dp))
 
-        // Eingabe: Feld leer (letzter Wert nur als Platzhalter → kein versehentlicher Doppel-Eintrag),
-        // darunter das Datum (Standard heute, antippen = vergessenen Tag nachtragen)
-        item {
-            Column {
+                // Eingabe: Feld leer (letzter Wert nur als Platzhalter → kein versehentlicher Doppel-Eintrag),
+                // darunter das Datum (Standard heute, antippen = vergessenen Tag nachtragen)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     OutlinedTextField(
                         value = input,
@@ -101,8 +143,9 @@ fun BodyTab(store: GymStore, modifier: Modifier, nutritionDay: Int?, onNutrition
                         modifier = Modifier.weight(1f)
                     )
                     Spacer(Modifier.width(8.dp))
-                    Button(onClick = {
-                        val kg = parseW(input)
+                    val kg = parseW(input)
+                    Button(modifier = Modifier.heightIn(min = 52.dp), shape = RoundedCornerShape(14.dp),
+                        enabled = kg != null && kg in 20.0..400.0, onClick = {
                         // Plausibilitätsprüfung gegen Tippfehler (z. B. 824 statt 82,4)
                         if (kg != null && kg in 20.0..400.0) {
                             store.addWeight(kg, day ?: nowMs())
@@ -143,8 +186,8 @@ fun BodyTab(store: GymStore, modifier: Modifier, nutritionDay: Int?, onNutrition
         }
 
         // Gewichtsverlauf (letzte 30 Einträge); Punkt antippen = Eintrag anpassen oder löschen (statt einer Liste)
-        if (store.weights.isNotEmpty()) {
-            item {
+        item {
+            if (store.weights.isNotEmpty()) {
                 val shown = store.weights.takeLast(30)
                 ChartCard(
                     tr("Gewichtsverlauf", "Weight trend"),
@@ -173,7 +216,8 @@ fun BodyTab(store: GymStore, modifier: Modifier, nutritionDay: Int?, onNutrition
 
     }
 
-    if (showMet) AlertDialog(
+    if (showMet) AppDialog(
+        symbol = Ico.INFO,
         onDismissRequest = { showMet = false },
         title = { Text(tr("Wie wird der Verbrauch geschätzt?", "How are calories estimated?")) },
         text = {
@@ -182,7 +226,7 @@ fun BodyTab(store: GymStore, modifier: Modifier, nutritionDay: Int?, onNutrition
                 "With the MET method: body weight × duration × exercise intensity. Cardio uses the logged minutes, strength training the workout duration. With a complete profile (settings: sex, birth year, height) the app uses your basal metabolic rate instead of body weight, which is more accurate. It is still an estimate."
             ))
         },
-        confirmButton = { TextButton(onClick = { showMet = false }) { Text("OK") } }
+        confirmButton = { Button(onClick = { showMet = false }) { Text("OK") } }
     )
 
     editEntry?.let { e -> WeightEditDialog(store, e, onDismiss = { editEntry = null }) }
@@ -264,7 +308,7 @@ private fun WeightEditDialog(store: GymStore, entry: WeightEntry, onDismiss: () 
     var time by remember(entry) { mutableLongStateOf(entry.time) }
     var pickDay by remember { mutableStateOf(false) }
     val kg = parseW(text)?.takeIf { it in 20.0..400.0 } // wie beim Eintragen
-    AlertDialog(
+    AppDialog(
         onDismissRequest = onDismiss,
         title = { Text(tr("Eintrag bearbeiten", "Edit entry")) },
         text = {
@@ -287,7 +331,7 @@ private fun WeightEditDialog(store: GymStore, entry: WeightEntry, onDismiss: () 
             }
         },
         confirmButton = {
-            TextButton(enabled = kg != null, onClick = {
+            Button(enabled = kg != null, onClick = {
                 kg?.let { store.updateWeight(entry, it, time) }
                 onDismiss()
             }) { Text(tr("Speichern", "Save")) }

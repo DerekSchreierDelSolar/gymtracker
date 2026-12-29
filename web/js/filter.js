@@ -3,7 +3,7 @@
 
 import { equipmentOf, groupLabel, equipmentLabel, tr } from './core.js';
 import { muscleIconHtml } from './pictograms.js';
-import { h, iconBtn, icon, chip } from './ui.js';
+import { statusNotice, h, iconBtn, icon, chip } from './ui.js';
 import { nav, rerender, emptyFilter } from './nav.js';
 import { store } from './store.js';
 import { nameMatches, machineHits, studioFilterOn } from './machines.js';
@@ -23,12 +23,12 @@ export function filterActions(key) {
   const ui = nav.filterUi[key], f = nav[key + 'Filter'];
   const count = f.groups.size + f.equipment.size;
   return [
-    iconBtn('search', () => {
+    key === 'list' ? iconBtn('search', () => {
       if (ui.search) f.query = ''; // Zuklappen leert die Suche – sonst würde unsichtbar weiter gefiltert
       ui.search = !ui.search;
       rerender();
       if (ui.search) document.getElementById(`search-${key}`)?.focus();
-    }, { active: ui.search, label: tr('Suchen', 'Search') }),
+    }, { active: ui.search, label: tr('Suchen', 'Search') }) : null,
     iconBtn('filter', () => { ui.filters = !ui.filters; rerender(); },
       { active: ui.filters, badge: count || null, label: tr('Filter', 'Filter') }),
   ];
@@ -38,7 +38,7 @@ export function filterActions(key) {
 export function filterBar(key, groups, equipment) {
   const ui = nav.filterUi[key], f = nav[key + 'Filter'];
   return h('div', { class: 'filter-bar' },
-    ui.search ? h('div', { class: 'search' },
+    key !== 'list' || ui.search ? h('div', { class: 'search' },
       icon('search', 20),
       h('input', {
         id: `search-${key}`, type: 'search', value: f.query, placeholder: tr('Übung suchen …', 'Search exercises …'),
@@ -46,7 +46,7 @@ export function filterBar(key, groups, equipment) {
         oninput: e => { f.query = e.target.value; rerender(); },
         onkeydown: e => { if (e.key === 'Enter') e.target.blur(); },
       }),
-      h('button', { class: 'icon-btn small', onclick: () => { f.query = ''; ui.search = false; rerender(); } }, icon('close', 20)),
+      key === 'list' || f.query ? h('button', { class: 'icon-btn small', onclick: () => { f.query = ''; ui.search = false; rerender(); } }, icon('close', 20)) : null,
     ) : null,
     ui.filters ? h('div', { class: 'filter-chips' },
       h('div', { class: 'hscroll' },
@@ -62,7 +62,7 @@ export function filterBar(key, groups, equipment) {
 
 export function noFilterResults(key) {
   return h('div', { class: 'pad' },
-    h('p', null, tr('Keine Übungen für diesen Filter.', 'No exercises match this filter.')),
+    statusNotice(tr('Keine Übungen für diesen Filter.', 'No exercises match this filter.'), 'filter'),
     h('button', { class: 'btn text', onclick: () => { nav[key + 'Filter'] = emptyFilter(); rerender(); } },
       tr('Filter zurücksetzen', 'Reset filter')),
     // „Mein Studio“ blendet evtl. passende Übungen aus (machines.js)

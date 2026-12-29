@@ -15,7 +15,7 @@ private val Base = Typography()
  * vollzumachen und ein einzelnes Wort („hast.“) allein in die nächste zu schieben (wie CSS `text-wrap: balance`).
  */
 private val Balanced = LineBreak(LineBreak.Strategy.Balanced, LineBreak.Strictness.Normal, LineBreak.WordBreak.Default)
-private fun TextStyle.balanced() = copy(lineBreak = Balanced)
+private fun TextStyle.balanced() = copy(lineBreak = Balanced, fontFeatureSettings = "tnum")
 
 val Typography = Typography(
     displayLarge = Base.displayLarge.balanced(),
@@ -33,8 +33,8 @@ val Typography = Typography(
         letterSpacing = 0.2.sp
     ).balanced(),
     bodyMedium = Base.bodyMedium.balanced(),
-    bodySmall = Base.bodySmall.balanced(),
+    bodySmall = Base.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp, letterSpacing = 0.1.sp).balanced(),
     labelLarge = Base.labelLarge.copy(fontWeight = FontWeight.SemiBold).balanced(),
-    labelMedium = Base.labelMedium.balanced(),
-    labelSmall = Base.labelSmall.balanced(),
+    labelMedium = Base.labelMedium.copy(letterSpacing = 0.15.sp).balanced(),
+    labelSmall = Base.labelSmall.copy(fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.1.sp).balanced(),
 )

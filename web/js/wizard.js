@@ -4,8 +4,17 @@
 
 import { CATALOG } from './data.js';
 import { isCompound } from './wiki.js';
-import { tr, isCardio, EQUIPMENT_KEYS, catalogEntry } from './core.js';
+import { h } from './ui.js';
+import { tr, isCardio, EQUIPMENT_KEYS, catalogEntry, catalogGroup, exName, plural } from './core.js';
 import { musclesOf, levelsOf, muscleOfRegion, muscleLabel } from './bodymap.js';
+
+export function workoutPreview(exercises) {
+  const sets = exercises.reduce((sum, e) => sum + (isCardio(catalogGroup(e)) ? 1 : 3), 0);
+  return h('div', { class: 'workout-preview' },
+    h('b', null, plural(exercises.length, tr('Übung', 'exercise'), tr('Übungen', 'exercises')) + ' · ' +
+      plural(sets, tr('Satz', 'set'), tr('Sätze', 'sets'))),
+    h('ol', null, exercises.map(e => h('li', null, exName(e)))));
+}
 
 export const WIZARD_STAGES = [1, 0.6, 0.3];
 export const nextStage = s => (s == null ? 1 : s === 1 ? 0.6 : s === 0.6 ? 0.3 : null);

@@ -1,6 +1,9 @@
 package com.example.gymtracker
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -101,6 +104,7 @@ fun MeasuresCard(store: GymStore) {
     val visible = visibleMeasureTypes(store, type)
     val list = store.measures.filter { it.type == type }
     val last = list.lastOrNull()
+    val latest = store.measures.associateBy { it.type }
     val value = input.replace(',', '.').toDoubleOrNull()?.takeIf { it in type.min..type.max }
 
     Card(Modifier.fillMaxWidth()) {
@@ -109,9 +113,25 @@ fun MeasuresCard(store: GymStore) {
             // umbrechend statt scrollend, damit „＋ Weitere“ sichtbar bleibt
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 visible.forEach { t ->
-                    FilterChip(selected = t == type, onClick = { typeName = t.name }, label = { Text(t.label) })
+                    FilterChip(selected = t == type, onClick = { typeName = t.name }, shape = RoundedCornerShape(16.dp),
+                        label = { Text(t.label + (latest[t]?.let { " · " + fmtW(it.value) + " " + t.unit } ?: "")) })
                 }
                 if (visible.size < MeasureType.entries.size) AssistChip(onClick = { more = true }, label = { Text(tr("＋ Weitere", "＋ More")) })
+            }
+            if (last != null) {
+                val first = list.first()
+                val colors = MaterialTheme.colorScheme
+                Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(colors.primaryContainer, colors.surfaceContainer)),
+                    RoundedCornerShape(16.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(type.label + " · " + fmtDate(last.time), style = MaterialTheme.typography.labelLarge)
+                    Text(fmtW(last.value) + " " + type.unit, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                    if (list.size >= 2) Text(
+                        fmtDelta(last.value - first.value) { fmtW(it) + " " + type.unit } + " " + tr("seit ", "since ") + fmtDate(first.time),
+                        style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    previousDeltaText(list.map { it.time to it.value }) { fmtW(it) + " " + type.unit }?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    }
+                }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
@@ -122,7 +142,7 @@ fun MeasuresCard(store: GymStore) {
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(Modifier.width(8.dp))
-                Button(enabled = value != null, onClick = {
+                Button(enabled = value != null, modifier = Modifier.heightIn(min = 52.dp), shape = RoundedCornerShape(14.dp), onClick = {
                     value?.let { store.addMeasure(type, it) }
                     input = ""
                     focus.clearFocus()
@@ -137,22 +157,6 @@ fun MeasuresCard(store: GymStore) {
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             } else {
-                val first = list.first()
-                val diff = list.last().value - first.value
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text("${fmtW(list.last().value)} ${type.unit}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.width(10.dp))
-                    Column(Modifier.padding(bottom = 4.dp)) {
-                        if (list.size >= 2) Text(
-                            fmtDelta(diff) { "${fmtW(it)} ${type.unit}" } + " " + tr("seit ", "since ") + fmtDate(first.time),
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        // Δ zur vorherigen Messung (Roadmap 93), neutral grau
-                        previousDeltaText(list.map { it.time to it.value }) { "${fmtW(it)} ${type.unit}" }?.let {
-                            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                }
                 val shown = list.takeLast(30)
                 LineChart(shown.map { it.value }, type.unit, onTapPoint = { edit = shown[it] })
                 Row(Modifier.fillMaxWidth()) {
@@ -171,7 +175,7 @@ fun MeasuresCard(store: GymStore) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MoreMeasuresDialog(types: List<MeasureType>, onPick: (MeasureType) -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
+    AppDialog(
         onDismissRequest = onDismiss,
         title = { Text(tr("Weitere Maße", "More measurements")) },
         text = {
@@ -197,7 +201,7 @@ private fun MeasureEditDialog(store: GymStore, m: Measure, onDismiss: () -> Unit
     var time by remember(m) { mutableLongStateOf(m.time) }
     var pickDay by remember { mutableStateOf(false) }
     val v = text.replace(',', '.').toDoubleOrNull()?.takeIf { it in m.type.min..m.type.max }
-    AlertDialog(
+    AppDialog(
         onDismissRequest = onDismiss,
         title = { Text(tr("${m.type.label} bearbeiten", "Edit ${m.type.label}")) },
         text = {
@@ -215,7 +219,7 @@ private fun MeasureEditDialog(store: GymStore, m: Measure, onDismiss: () -> Unit
             }
         },
         confirmButton = {
-            TextButton(enabled = v != null, onClick = { v?.let { store.updateMeasure(m, it, time) }; onDismiss() }) { Text(tr("Speichern", "Save")) }
+            Button(enabled = v != null, onClick = { v?.let { store.updateMeasure(m, it, time) }; onDismiss() }) { Text(tr("Speichern", "Save")) }
         },
         dismissButton = {
             TextButton(onClick = {

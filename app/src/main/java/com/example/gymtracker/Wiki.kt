@@ -1,7 +1,20 @@
 package com.example.gymtracker
 
 import android.content.Context
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -127,9 +140,11 @@ fun wikiFor(name: String): WikiEntry? {
     )
 }
 
+internal val wikiVariants by lazy { CATALOG.groupBy { it.base } }
+
 /** Übersetzter Anzeigename einer Grundübung. Englisch: kürzester EN-Name der Varianten (z. B. „Bench Press“). */
 fun baseName(base: String): String {
-    val variants = CATALOG.filter { it.base == base }
+    val variants = wikiVariants[base].orEmpty()
     return tr(base, variants.minByOrNull { it.en.length }?.en ?: base)
 }
 
@@ -151,7 +166,7 @@ fun WikiButton(name: String) {
 @Composable
 fun WikiSheet(name: String, onDismiss: () -> Unit) {
     if (wikiFor(name) == null) return
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
             Modifier
                 .fillMaxWidth()
@@ -171,27 +186,29 @@ fun ColumnScope.WikiContent(name: String, showHeader: Boolean, showMuscles: Bool
     val entry = wikiFor(name) ?: return
     val catalogEntry = catalogOf(name)
     val base = catalogEntry?.base ?: name
-    val group = catalogEntry?.group ?: CATALOG.first { it.base == base }.group
+    val group = catalogEntry?.group ?: wikiVariants.getValue(base).first().group
     // Welche Varianten-Hinweise zeigen? Bei einer konkreten Übung nur deren, sonst alle (mit Gerät davor)
     val notes: List<Pair<String, WikiText>> =
         if (catalogEntry != null) listOfNotNull(entry.variants[variantKey(catalogEntry)]?.let { catalogEntry.equipment.label to it })
-        else CATALOG.filter { it.base == base }.mapNotNull { c ->
+        else wikiVariants[base].orEmpty().mapNotNull { c ->
             entry.variants[variantKey(c)]?.let { exName(c.name) to it }
         }
 
-    if (showHeader) Row(verticalAlignment = Alignment.CenterVertically) {
-        ExerciseIcon(catalogEntry?.name ?: CATALOG.first { it.base == base }.name, group, Modifier.size(72.dp))
-        Spacer(Modifier.width(12.dp))
-        Column {
-            Text(
-                if (catalogEntry != null) exName(name) else baseName(base),
-                style = MaterialTheme.typography.titleLarge
-            )
-            Text(
-                entry.muscles.text,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.primary
-            )
+    if (showHeader) WikiPanel {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            ExerciseIcon(catalogEntry?.name ?: wikiVariants.getValue(base).first().name, group, Modifier.size(72.dp))
+            Spacer(Modifier.width(12.dp))
+            Column {
+                Text(
+                    if (catalogEntry != null) exName(name) else baseName(base),
+                    style = MaterialTheme.typography.titleLarge
+                )
+                Text(
+                    entry.muscles.text,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
         }
     }
     if (showMuscles) musclesOf(name)?.let { MuscleMap(it.levels(), Modifier.padding(top = 8.dp)) }
@@ -202,7 +219,7 @@ fun ColumnScope.WikiContent(name: String, showHeader: Boolean, showMuscles: Bool
 
     if (entry.how.isNotEmpty()) {
         WikiHeading(tr("Ausführung", "How to"))
-        entry.how.forEachIndexed { i, t -> WikiLine("${i + 1}.", t.text) }
+        entry.how.forEachIndexed { i, t -> WikiLine("${i + 1}", t.text) }
     }
     if (entry.tips.isNotEmpty()) {
         WikiHeading(tr("Darauf achten", "Watch out"))
@@ -226,121 +243,169 @@ fun ColumnScope.WikiContent(name: String, showHeader: Boolean, showMuscles: Bool
     )
 }
 
+/** Eine Karte je Treffer, auch bei den verknüpften Übungen im Muskellexikon. */
 @Composable
-private fun WikiHeading(text: String) =
-    Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp))
-
-/** Zeile mit Aufzählungszeichen (Nummer oder ⚠) und hängendem Einzug. */
-@Composable
-private fun WikiLine(bullet: String, text: String, bulletColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.primary) {
-    Row {
-        Text(
-            bullet,
-            style = MaterialTheme.typography.bodyMedium,
-            color = bulletColor,
-            modifier = Modifier.width(24.dp)
-        )
-        Text(text, style = MaterialTheme.typography.bodyMedium)
+fun WikiRow(title: String, subtitle: String?, onClick: () -> Unit,
+            leading: (@Composable () -> Unit)? = null, badge: (@Composable () -> Unit)? = null) {
+    val colors = MaterialTheme.colorScheme
+    Surface(onClick = onClick, color = colors.surfaceContainerHigh, shape = RoundedCornerShape(18.dp)) {
+        Row(Modifier.fillMaxWidth().padding(start = if (leading == null) 16.dp else 10.dp,
+            end = 12.dp, top = 10.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            leading?.invoke()
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                badge?.invoke()
+                if (!subtitle.isNullOrBlank()) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            }
+            AppIcon(Ico.CHEVRON, Modifier.size(18.dp), colors.primary)
+        }
     }
 }
 
-/** Wiki-Übersicht mit Reitern Übungen (Grundübungen nach Muskelgruppe) / Muskeln / Supplements, jeweils mit Suche. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun WikiScreen(onBack: () -> Unit, onAsk: () -> Unit) {
-    var query by remember { mutableStateOf("") }
-    var open by remember { mutableStateOf<String?>(null) }
-    var tab by rememberSaveable { mutableIntStateOf(0) } // 0 Übungen, 1 Muskeln, 2 Supplements, 3 Wissen
-    var openMuscle by remember { mutableStateOf<String?>(null) }
-    var openSupplement by remember { mutableStateOf<String?>(null) }
-    var openArticle by remember { mutableStateOf<String?>(null) }
-    // Grundübungen in Katalog-Reihenfolge, gruppiert
-    val bases = CATALOG.distinctBy { it.base }.filter { Wiki.entries.containsKey(it.base) }
-    val q = query.trim()
-    val visible = bases.filter { c ->
-        q.isEmpty() || CATALOG.any { it.base == c.base && (nameMatches(it.name, q) || Machines.hits(q).containsKey(it.name)) }
+fun WikiGroup(label: String, count: Int, dot: Color? = null) {
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (dot != null) LegendDot(dot)
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        Text(count.toString(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
     }
+}
 
-    Scaffold(topBar = {
-        TopAppBar(
-            title = { Text(tr("Wiki", "Wiki")) },
-            actions = { IconAction(Ico.CHAT, onClick = onAsk) }, // Frage an den Bot stellen
-            navigationIcon = { IconAction(Ico.BACK, onClick = onBack) }
-        )
-    }) { padding ->
-        LazyColumn(
-            modifier = Modifier
-                .padding(padding)
-                .fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            item {
-                Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(tr("Übungen", "Exercises"), tr("Muskeln", "Muscles"), "Supplements", tr("Wissen", "Learn")).forEachIndexed { i, label ->
-                        SegmentChip(label, tab == i, { tab = i; query = "" }, Modifier.weight(1f))
-                    }
-                }
-            }
-            item {
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    placeholder = { Text(when (tab) { 1 -> tr("Muskel suchen", "Search muscle"); 2 -> tr("Supplement suchen", "Search supplement"); 3 -> tr("Artikel suchen", "Search articles"); else -> tr("Übung suchen", "Search exercise") }) },
-                    leadingIcon = { AppIcon(Ico.SEARCH) },
-                    trailingIcon = { if (query.isNotEmpty()) IconAction(Ico.CLOSE, onClick = { query = "" }) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-            if (tab == 1) {
-                muscleWikiItems(query) { openMuscle = it }
-                return@LazyColumn
-            }
-            if (tab == 2) {
-                supplementWikiItems(query) { openSupplement = it }
-                return@LazyColumn
-            }
-            if (tab == 3) {
-                knowledgeWikiItems(query) { openArticle = it }
-                return@LazyColumn
-            }
-            if (visible.isEmpty()) item {
-                Text(
-                    tr("Keine Übung gefunden.", "No exercise found."),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 16.dp)
-                )
-            }
-            visible.sortedByName { baseName(it.base) }.groupBy { it.group }.toSortedMap().forEach { (group, list) -> // alphabetisch je Kategorie
-                item(key = group.name) { GroupHeader(group) }
-                items(list, key = { it.base }) { c ->
-                    val entry = Wiki.entries.getValue(c.base)
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .clickable { open = c.base }
-                            .padding(vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        ExerciseIcon(c.name, group, Modifier.size(72.dp))
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(baseName(c.base))
-                            Text(
-                                entry.muscles.text,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        AppIcon(Ico.CHEVRON, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+@Composable
+fun WikiPanel(content: @Composable ColumnScope.() -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(colors.primaryContainer, colors.surfaceContainerHigh)),
+        RoundedCornerShape(18.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp), content = content)
+}
+
+@Composable
+fun WikiHeading(text: String) {
+    HorizontalDivider(Modifier.padding(top = 10.dp, bottom = 4.dp))
+    Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+}
+
+@Composable
+fun WikiLine(bullet: String, text: String, bulletColor: Color = MaterialTheme.colorScheme.primary) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(bullet, style = MaterialTheme.typography.labelLarge, color = bulletColor, textAlign = TextAlign.Center,
+            modifier = Modifier.widthIn(min = 26.dp).background(bulletColor.copy(alpha = 0.12f), RoundedCornerShape(8.dp))
+                .padding(4.dp))
+        Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 3.dp))
+    }
+}
+
+@Composable
+private fun WikiTabs(tab: Int, onTab: (Int) -> Unit) {
+    val labels = listOf(tr("Übungen", "Exercises"), tr("Muskeln", "Muscles"), "Supplements", tr("Wissen", "Learn"))
+    val icons = listOf(Ico.DUMBBELL, Ico.BODY, Ico.INFO, Ico.BOOK)
+    val colors = MaterialTheme.colorScheme
+    labels.indices.chunked(2).forEach { pair ->
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            pair.forEach { index ->
+                Surface(selected = index == tab, onClick = { onTab(index) }, modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(14.dp),
+                    color = if (index == tab) colors.primary else colors.surfaceContainerHigh) {
+                    Row(Modifier.heightIn(min = 44.dp).padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        AppIcon(icons[index], Modifier.size(18.dp))
+                        Text(labels[index], style = MaterialTheme.typography.labelLarge)
                     }
                 }
             }
         }
     }
-    open?.let { WikiSheet(it, onDismiss = { open = null }) }
-    openMuscle?.let { MuscleSheet(it, onDismiss = { openMuscle = null }) }
-    openSupplement?.let { SupplementSheet(it, onDismiss = { openSupplement = null }) }
-    openArticle?.let { KnowledgeSheet(it, onDismiss = { openArticle = null }) }
+}
+
+/** Jeder Bereich behält Suche und Listenposition. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun WikiScreen(onBack: () -> Unit, onAsk: () -> Unit) {
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    val queries = List(4) { rememberSaveable { mutableStateOf("") } }
+    val states = List(4) { rememberLazyListState() }
+    val query = queries[tab].value
+    var evidence by rememberSaveable { mutableStateOf<Int?>(null) }
+    var article by rememberSaveable { mutableStateOf<String?>(null) }
+    val focus = LocalFocusManager.current
+    fun search(value: String) {
+        queries[tab].value = value
+        states[tab].requestScrollToItem(0)
+    }
+    fun open(id: String) {
+        focus.clearFocus()
+        article = id
+    }
+
+    Scaffold(topBar = {
+        TopAppBar(
+            title = { Text(tr("Wiki", "Wiki"), fontWeight = FontWeight.Bold) },
+            actions = { IconAction(Ico.CHAT, onClick = onAsk) },
+            navigationIcon = { IconAction(Ico.BACK, onClick = onBack) }
+        )
+    }) { padding ->
+        Column(Modifier.padding(padding).consumeWindowInsets(padding).imePadding().fillMaxSize().padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val short = LocalConfiguration.current.screenHeightDp < 480
+            val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+            val tabs: @Composable () -> Unit = {
+                WikiTabs(tab) { index -> focus.clearFocus(); tab = index }
+            }
+            if (!short && !typing) tabs()
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedTextField(
+                    value = query, onValueChange = ::search, shape = RoundedCornerShape(18.dp),
+                    placeholder = { Text(when (tab) { 1 -> tr("Muskel suchen", "Search muscle"); 2 -> tr("Supplement suchen", "Search supplement"); 3 -> tr("Artikel suchen", "Search articles"); else -> tr("Übung suchen", "Search exercise") }) },
+                    leadingIcon = { AppIcon(Ico.SEARCH) },
+                    trailingIcon = { if (query.isNotEmpty()) IconAction(Ico.CLOSE, onClick = { search("") }) },
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
+                    singleLine = true, modifier = Modifier.weight(1f)
+                )
+                if (tab == 2) EvidenceFilter(evidence) { evidence = it; states[tab].requestScrollToItem(0) }
+            }
+            if (tab == 2) evidence?.let { level ->
+                InputChip(selected = true, onClick = {
+                    evidence = null; states[tab].requestScrollToItem(0)
+                }, label = { Text(evidenceLabel(level)) }, trailingIcon = { AppIcon(Ico.CLOSE, Modifier.size(16.dp)) })
+            }
+
+            LazyColumn(state = states[tab], modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (short && !typing) item { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { tabs() } }
+                when (tab) {
+                    1 -> muscleWikiItems(query, ::open)
+                    2 -> supplementWikiItems(query, evidence, ::open)
+                    3 -> knowledgeWikiItems(query, ::open)
+                    else -> exerciseWikiItems(query, ::open)
+                }
+            }
+        }
+    }
+    article?.let { id ->
+        when (tab) {
+            1 -> MuscleSheet(id) { article = null }
+            2 -> SupplementSheet(id) { article = null }
+            3 -> KnowledgeSheet(id) { article = null }
+            else -> WikiSheet(id) { article = null }
+        }
+    }
+}
+
+private fun LazyListScope.exerciseWikiItems(query: String, onOpen: (String) -> Unit) {
+    val q = query.trim()
+    val hits = if (q.isEmpty()) null else Machines.hits(q)
+    val matching = hits?.let { CATALOG.filter { nameMatches(it.name, q) || it.name in hits }.mapTo(hashSetOf()) { it.base } }
+    val visible = wikiVariants.values.map { it.first() }.filter { it.base in Wiki.entries && (matching == null || it.base in matching) }
+    if (visible.isEmpty()) item {
+        StatusNotice(tr("Keine Übung gefunden.", "No exercise found."), Ico.SEARCH)
+    }
+    visible.sortedByName { baseName(it.base) }.groupBy { it.group }.toSortedMap().forEach { (group, list) ->
+        item(key = "group-${group.name}") { WikiGroup(group.label, list.size, group.color) }
+        items(list, key = { it.base }) { c ->
+            WikiRow(baseName(c.base), Wiki.entries.getValue(c.base).muscles.text, { onOpen(c.base) },
+                leading = { ExerciseIcon(c.name, group, Modifier.size(64.dp)) })
+        }
+    }
 }

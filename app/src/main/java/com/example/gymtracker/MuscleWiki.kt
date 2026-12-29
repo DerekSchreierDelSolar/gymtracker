@@ -1,7 +1,6 @@
 package com.example.gymtracker
 
 import android.content.Context
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -76,7 +75,7 @@ fun mainExercisesFor(muscle: String): List<String> =
 fun MuscleSheet(id: String, onDismiss: () -> Unit) {
     if (id !in MuscleWiki.entries) return
     var exercise by remember { mutableStateOf<String?>(null) }
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
             Modifier
                 .fillMaxWidth()
@@ -91,54 +90,51 @@ fun MuscleSheet(id: String, onDismiss: () -> Unit) {
 @Composable
 fun ColumnScope.MuscleContent(id: String, onExercise: (String) -> Unit) {
     val m = MuscleWiki.entries[id] ?: return
-    Text(muscleLabel(id), style = MaterialTheme.typography.titleLarge)
-    Text(m.latin, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
-    // Figur: der ganze Muskel (alle Regionen) rot
-    BodyFigure({ key -> if (muscleOfRegion(key) == id) PRIMARY_COLOR else null }, Modifier.padding(vertical = 8.dp))
-    Text(m.parts.text, style = MaterialTheme.typography.bodyMedium)
+    WikiPanel {
+        Text(muscleLabel(id), style = MaterialTheme.typography.titleLarge)
+        Text(m.latin, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+        BodyFigure({ key -> if (muscleOfRegion(key) == id) PRIMARY_COLOR else null },
+            Modifier.padding(vertical = 8.dp).align(Alignment.CenterHorizontally))
+        Text(m.parts.text, style = MaterialTheme.typography.bodyMedium)
+    }
 
-    MuscleHeading(tr("Anatomie", "Anatomy"))
-    MuscleFact(tr("Ursprung", "Origin"), m.origin.text)
-    MuscleFact(tr("Ansatz", "Insertion"), m.insertion.text)
-    MuscleFact(tr("Nerv", "Nerve"), m.nerve.text)
+    WikiHeading(tr("Anatomie", "Anatomy"))
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            MuscleFact(tr("Ursprung", "Origin"), m.origin.text)
+            MuscleFact(tr("Ansatz", "Insertion"), m.insertion.text)
+            MuscleFact(tr("Nerv", "Nerve"), m.nerve.text)
+        }
+    }
 
     if (m.function.isNotEmpty()) {
-        MuscleHeading(tr("Funktion", "Function"))
-        m.function.forEach { MuscleBullet("•", it.text) }
+        WikiHeading(tr("Funktion", "Function"))
+        m.function.forEach { WikiLine("•", it.text) }
     }
     m.everyday?.let {
-        MuscleHeading(tr("Im Alltag", "In everyday life"))
+        WikiHeading(tr("Im Alltag", "In everyday life"))
         Text(it.text, style = MaterialTheme.typography.bodyMedium)
     }
     if (m.problems.isNotEmpty()) {
-        MuscleHeading(tr("Häufige Beschwerden & Verletzungen", "Common problems & injuries"))
-        m.problems.forEach { MuscleBullet("⚠", it.text, MaterialTheme.colorScheme.error) }
+        WikiHeading(tr("Häufige Beschwerden & Verletzungen", "Common problems & injuries"))
+        m.problems.forEach { WikiLine("⚠", it.text, MaterialTheme.colorScheme.error) }
     }
     if (m.stretch.isNotEmpty()) {
-        MuscleHeading(tr("Dehnen", "Stretching"))
-        m.stretch.forEach { MuscleBullet("↔", it.text) }
+        WikiHeading(tr("Dehnen", "Stretching"))
+        m.stretch.forEach { WikiLine("↔", it.text) }
     }
     if (m.facts.isNotEmpty()) {
-        MuscleHeading(tr("Wissenswertes", "Good to know"))
-        m.facts.forEach { MuscleBullet("💡", it.text) }
+        WikiHeading(tr("Wissenswertes", "Good to know"))
+        m.facts.forEach { WikiLine("💡", it.text) }
     }
     val exercises = mainExercisesFor(id)
     if (exercises.isNotEmpty()) {
-        MuscleHeading(tr("Übungen (Hauptarbeit)", "Exercises (main work)"))
+        WikiHeading(tr("Übungen (Hauptarbeit)", "Exercises (main work)"))
         exercises.forEach { base ->
-            val first = CATALOG.first { it.base == base }
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clickable { onExercise(base) }
-                    .padding(vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                ExerciseIcon(first.name, first.group, Modifier.size(64.dp))
-                Spacer(Modifier.width(12.dp))
-                Text(baseName(base), Modifier.weight(1f))
-                AppIcon(Ico.CHEVRON, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            val first = wikiVariants.getValue(base).first()
+            WikiRow(baseName(base), null, { onExercise(base) }, leading = {
+                ExerciseIcon(first.name, first.group, Modifier.size(52.dp))
+            })
         }
     }
     Text(
@@ -152,23 +148,11 @@ fun ColumnScope.MuscleContent(id: String, onExercise: (String) -> Unit) {
     )
 }
 
-@Composable
-private fun MuscleHeading(text: String) =
-    Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp))
-
 /** „Ursprung: …“ – Titel fett über dem Text */
 @Composable
 private fun MuscleFact(label: String, text: String) {
     Column(Modifier.padding(bottom = 2.dp)) {
         Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-        Text(text, style = MaterialTheme.typography.bodyMedium)
-    }
-}
-
-@Composable
-private fun MuscleBullet(bullet: String, text: String, color: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.primary) {
-    Row {
-        Text(bullet, style = MaterialTheme.typography.bodyMedium, color = color, modifier = Modifier.width(24.dp))
         Text(text, style = MaterialTheme.typography.bodyMedium)
     }
 }
@@ -185,40 +169,21 @@ fun muscleSearch(query: String): List<String> {
 fun LazyListScope.muscleWikiItems(query: String, onOpen: (String) -> Unit) {
     val list = muscleSearch(query)
     if (query.isBlank()) item(key = "figure") {
-        Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            BodyFigure({ null }, onTapMuscle = { if (it in MuscleWiki.entries) onOpen(it) })
+        WikiPanel {
+            BodyFigure({ null }, modifier = Modifier.align(Alignment.CenterHorizontally), widthFraction = 0.84f, onTapMuscle = { if (it in MuscleWiki.entries) onOpen(it) })
             Text(
                 tr("Muskel antippen oder aus der Liste wählen", "Tap a muscle or pick one from the list"),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp)
+                modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp)
             )
         }
     }
     if (list.isEmpty()) item {
-        Text(
-            tr("Kein Muskel gefunden.", "No muscle found."),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 16.dp)
-        )
+        StatusNotice(tr("Kein Muskel gefunden.", "No muscle found."), Ico.SEARCH)
     }
+    if (list.isNotEmpty()) item { WikiGroup(tr("Muskeln", "Muscles"), list.size) }
     items(list, key = { "m-$it" }) { id ->
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clickable { onOpen(id) }
-                .padding(vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(muscleLabel(id))
-                Text(
-                    MuscleWiki.entries.getValue(id).latin,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            AppIcon(Ico.CHEVRON, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        WikiRow(muscleLabel(id), MuscleWiki.entries.getValue(id).latin, { onOpen(id) })
     }
 }

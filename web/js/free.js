@@ -7,7 +7,7 @@ import { CATALOG } from './data.js';
 import { tr, exName, fmtDate, sortByName, favoritesFirst, GROUP_KEYS, groupLabel, groupColor, isWork, catalogEntry } from './core.js';
 import { allSessions } from './stats.js';
 import { exerciseIconHtml, muscleIconHtml } from './pictograms.js';
-import { h, icon, chip, dialog, textField, muted, categoryRow } from './ui.js';
+import { statusNotice, h, icon, chip, dialog, textField, muted, categoryRow } from './ui.js';
 import { nav, update, rerender, openDialog, closeDialog, emptyFilter } from './nav.js';
 import { isFav, nameWithStar } from './favorites.js';
 import { matches } from './filter.js';
@@ -74,7 +74,7 @@ export function freeAddPage(w, start) {
   if (query.trim()) {
     const f = { ...emptyFilter(), query };
     const hits = favoritesFirst(sortByName(all.filter(n => matches(f, n, store.groupOf(n)) && studioAllows(n)), exName), isFav).slice(0, 60);
-    rest = hits.length ? lines(hits, query) : muted(tr('Keine Übung gefunden.', 'No exercise found.'));
+    rest = hits.length ? lines(hits, query) : statusNotice(tr('Keine Übung gefunden.', 'No exercise found.'), 'search');
   } else {
     rest = h('div', { class: 'category-list' }, GROUP_KEYS.map(g => {
       const names = all.filter(n => store.groupOf(n) === g && studioAllows(n));

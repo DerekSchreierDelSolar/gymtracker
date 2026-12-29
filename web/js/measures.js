@@ -76,6 +76,7 @@ export function measuresCard() {
   const t = ui.type;
   const list = store.measures.filter(m => m.type === t);
   const last = list.at(-1);
+  const latest = new Map(store.measures.map(m => [m.type, m.value]));
   const add = () => {
     const v = parseNum(ui.input);
     if (!valid(t, v)) { toast(tr(`Bitte einen Wert zwischen ${MEASURE_TYPES[t][1]} und ${MEASURE_TYPES[t][2]} ${unit(t)} eingeben.`, `Please enter a value between ${MEASURE_TYPES[t][1]} and ${MEASURE_TYPES[t][2]} ${unit(t)}.`)); return; }
@@ -83,7 +84,7 @@ export function measuresCard() {
     document.activeElement?.blur();
     store.addMeasure(t, v);
   };
-  let body;
+  let body, summary;
   if (!list.length) {
     body = muted(t === 'BODYFAT' ? tr('Noch kein Wert. In der Android-App kommt das Körperfett auch automatisch über Health Connect.', 'No value yet. In the Android app body fat also comes in automatically via Health Connect.')
       : tr('Noch kein Wert.', 'No value yet.'), 'small');
@@ -91,12 +92,14 @@ export function measuresCard() {
     const first = list[0];
     const diff = last.value - first.value;
     const shown = list.slice(-30);
-    body = [
-      h('div', { class: 'measure-now' }, h('b', null, `${fmtW(last.value)} ${unit(t)}`),
+    summary = h('div', { class: 'measure-now' },
+      h('small', null, label(t) + ' · ' + fmtDate(last.time)),
+      h('b', null, `${fmtW(last.value)} ${unit(t)}`),
         h('div', { class: 'measure-deltas' },
           list.length >= 2 ? h('small', { class: 'muted' }, fmtDelta(diff, v => `${fmtW(v)} ${unit(t)}`) + ' ' + tr('seit ', 'since ') + fmtDate(first.time)) : null,
           // Δ zur vorherigen Messung (Roadmap 93), neutral grau
-          (p => (p ? h('small', { class: 'muted' }, p) : null))(previousDeltaText(list.map(m => [m.time, m.value]), v => `${fmtW(v)} ${unit(t)}`)))),
+          (p => (p ? h('small', { class: 'muted' }, p) : null))(previousDeltaText(list.map(m => [m.time, m.value]), v => `${fmtW(v)} ${unit(t)}`))));
+    body = [
       lineChart(shown.map(m => m.value), unit(t), i => editDialog(shown[i])),
       h('div', { class: 'axis' }, h('small', null, fmtShortDate(shown[0].time)), shown.length > 1 ? h('small', null, fmtShortDate(shown.at(-1).time)) : null),
     ];
@@ -104,9 +107,10 @@ export function measuresCard() {
   return h('div', { class: 'card pad-m measures-card' },
     h('h3', null, tr('📏 Körpermaße', '📏 Body measurements')),
     // umbrechend statt scrollend, damit „＋ Weitere“ sichtbar bleibt
-    (visible => h('div', { class: 'chips wrap' }, visible.map(k => chip(label(k), k === t, () => { ui.type = k; ui.input = ''; rerender(); })),
+    (visible => h('div', { class: 'chips wrap' }, visible.map(k => chip(label(k) + (latest.has(k) ? " · " + fmtW(latest.get(k)) + " " + unit(k) : ""), k === t, () => { ui.type = k; ui.input = ''; rerender(); })),
       visible.length < Object.keys(MEASURE_TYPES).length ? chip(tr('＋ Weitere', '＋ More'), false, () => moreDialog(visible)) : null))(visibleMeasureTypes(t)),
-    h('div', { class: 'row' },
+    summary,
+    h('div', { class: 'row measure-entry' },
       textField({ id: 'measure-in', label: `${label(t)} (${unit(t)})` + (last ? tr(' · zuletzt ', ' · last ') + fmtW(last.value) : ''), value: ui.input, inputmode: 'decimal',
         oninput: v => { ui.input = v; }, onenter: add }),
       h('button', { class: 'btn', onclick: add }, tr('Eintragen', 'Log'))),

@@ -3,13 +3,13 @@
 
 import { nowMs } from './core.js';
 import { fmtVol, appLocale, tr, exName, fmtW, fmtVolume, fmtKcal, fmtDate, plural, startOfWeek, addDays, isWork, isTop, isCardio, isTimed, groupLabel, dayKey, fmtDuration } from './core.js';
-import { h, chip, horizontalBars } from './ui.js';
+import { h, chip, horizontalBars, icon, statusNotice } from './ui.js';
 import { allSessions, goalSessions, sessionStats, recordEvents, weekdayOf, weekdayPlural, avgRest, MIN_RESTS_PERIOD } from './stats.js';
 import { regionScore, muscleScoreOf, relativeLoad, muscleLabel } from './bodymap.js';
 import { MUSCLES } from './body-data.js';
 import { nav, update } from './nav.js';
 import { store } from './store.js';
-import { yearReviewButton } from './wrapped.js';
+import { yearReviewButton, defaultReviewYear } from './wrapped.js';
 import { dayBalance, fmtSignedKcal, fmtSignedKg, KCAL_PER_KG } from './balance.js';
 import { fmtProtein } from './nutrition.js';
 import { pauseWeeks } from './pause.js';
@@ -158,7 +158,8 @@ function challengeLines(r) {
       const sets = plural(c.total, tr('Satz', 'set'), tr('Sätzen', 'sets')), count = c.under;
       return h('button', { class: 'challenge-row', onclick: () => openExerciseTab(c.exercise, 1) },
         h('span', { class: 'challenge-name' }, exName(c.exercise) + (c.scheme ? ' · ' + schemeShort(c.scheme) : '')),
-        h('small', { class: 'muted' }, tr(`${count} von ${sets} unter dem Ziel`, `${count} of ${sets} below goal`)));
+        h('small', { class: 'muted' }, tr(`${count} von ${sets} unter dem Ziel`, `${count} of ${sets} below goal`)),
+        h('progress', { class: 'xp-bar', max: c.total, value: count }), icon('chevron', 18));
     })];
 }
 
@@ -168,11 +169,14 @@ export function reviewCard() {
   const back = period === 'MONTH' ? Math.min(Math.max(1, nav.reviewMonth), months) : 1;
   const r = review(store, period, back);
   const empty = x => x.now.sessions === 0 && x.before.sessions === 0;
-  if (empty(r) && empty(review(store, period === 'WEEK' ? 'MONTH' : 'WEEK'))) return null;
+  if (period === 'WEEK' && empty(r) && empty(review(store, 'MONTH')) && defaultReviewYear() == null) return null;
   const vs = period === 'WEEK' ? tr('ggü. Vorwoche', 'vs. week before') : tr('ggü. Vormonat', 'vs. month before');
   const recordNames = [...new Set(r.records.map(x => x.exercise))];
   return h('div', { class: 'card pad-m review-card' },
-    h('h3', null, tr('Rückblick', 'Review')),
+    h('div', { class: 'row' }, h('h3', { class: 'grow' }, tr('Rückblick', 'Review')),
+      h('button', { id: 'review-toggle', class: 'btn text', 'aria-expanded': String(nav.reviewExpanded),
+        onclick: () => update({ reviewExpanded: !nav.reviewExpanded }) },
+        nav.reviewExpanded ? tr('Weniger anzeigen', 'Show less') : tr('Details', 'Details'), icon('chevron', 18))),
     h('div', { class: 'segments' },
       chip(tr('Letzte Woche', 'Last week'), period === 'WEEK', () => update({ reviewPeriod: 'WEEK' })),
       chip(tr('Monat', 'Month'), period === 'MONTH', () => update({ reviewPeriod: 'MONTH' }))),
@@ -184,19 +188,20 @@ export function reviewCard() {
         return c;
       })) : null,
     h('small', { class: 'muted' }, `${fmtDate(r.start)} – ${fmtDate(r.end - 1)} · ${vs}`),
-    r.now.sessions === 0 ? h('p', { class: 'muted' }, tr('Keine Trainingseinheiten in diesem Zeitraum.', 'No workouts in this period.')) : [
+    r.now.sessions === 0 ? statusNotice(tr('Keine Trainingseinheiten in diesem Zeitraum.', 'No workouts in this period.'), 'calendar') : [
       (scope => h('div', { class: 'review-grid' },
         // Trainingstage nur, wenn es weniger Tage als Einheiten sind (Roadmap 97)
         stat(tr('Einheiten', 'Workouts'), String(r.now.sessions), deltaOf(r.now.sessions, r.before.sessions, false),
           r.now.days !== r.now.sessions ? (d => tr(`an ${d}`, `on ${d}`))(plural(r.now.days, tr('Tag', 'day'), tr('Tagen', 'days'))) : null, explain.sessions(scope)),
         stat(tr('Sätze', 'Sets'), String(r.now.sets), deltaOf(r.now.sets, r.before.sets, false), null, explain.sets(scope)),
         stat(tr('Volumen', 'Volume'), `${fmtVol(r.now.volume)}`, deltaOf(r.now.volume, r.before.volume, true), null, explain.volume(scope)),
-        stat(tr('Trainingszeit', 'Training time'), r.now.duration > 0 ? fmtHoursMinutes(r.now.duration) : '–',
+        nav.reviewExpanded ? [stat(tr('Trainingszeit', 'Training time'), r.now.duration > 0 ? fmtHoursMinutes(r.now.duration) : '–',
           r.now.duration > 0 ? deltaOf(r.now.duration, r.before.duration, true) : null, null, explain.trainingTime(scope)),
         stat('🔥 kcal', r.now.kcal != null ? `~${fmtKcal(r.now.kcal)}` : '–', r.now.kcal != null ? deltaOf(r.now.kcal, r.before.kcal ?? 0, true) : null, null, explain.kcal(null, nowMs(), scope)),
-        stat(tr('Rekorde', 'Records'), `🏆 ${r.records.length}`, null, null, explain.records())))(period === 'WEEK' ? 'reviewWeek' : 'reviewMonth'),
-      recordNames.length ? h('p', { class: 'review-line' }, h('span', null, '🏆'),
-        recordNames.slice(0, 3).map(exName).join(', ') + (recordNames.length > 3 ? ' …' : '')) : null,
+        stat(tr('Rekorde', 'Records'), `🏆 ${r.records.length}`, null, null, explain.records())] : null))(period === 'WEEK' ? 'reviewWeek' : 'reviewMonth'),
+      nav.reviewExpanded ? [recordNames.length ? h('div', { class: 'chips hscroll-chips' },
+        recordNames.map(name => h('button', { class: 'chip', onclick: () => openExerciseTab(name, 1) },
+          '🏆 ' + exName(name), icon('chevron', 16)))) : null,
       // tatsächliche Ø-Pause (Roadmap 34), neutral neben der eingestellten – lange Pausen sind für Kraft richtig
       r.now.avgRest != null ? h('p', { class: 'review-line' }, h('span', null, '⏱️'), (rest => tr(`Ø Pause ${rest} zwischen Sätzen`, `Avg rest ${rest} between sets`))(fmtDuration(r.now.avgRest)) +
         (store.restSeconds > 0 ? (s => tr(` · eingestellt ${s}`, ` · set to ${s}`))(fmtDuration(store.restSeconds * 1000)) : '')) : null,
@@ -206,18 +211,19 @@ export function reviewCard() {
         (r.before.restDays != null ? (b => tr(` · davor Ø ${b}`, ` · before avg ${b}`))(fmtW(Math.round(r.before.restDays * 10) / 10)) : '')) : null,
       r.topMuscles.length ? h('p', { class: 'review-line' }, h('span', null, '💪'), tr('Am meisten: ', 'Most: ') + r.topMuscles.map(muscleLabel).join(', ')) : null,
       r.neglected.length ? h('p', { class: 'review-line' }, h('span', null, '💤'), tr('Kaum trainiert: ', 'Barely trained: ') + r.neglected.map(muscleLabel).join(', ')) : null,
+      ] : null,
     ],
     // Ernährung (Release 1.28): auch ohne Training im Zeitraum
-    nutritionLines(period, back, r),
+    nav.reviewExpanded || !r.now.sessions ? nutritionLines(period, back, r) : null,
     // Roadmap 35: wo noch Luft nach oben ist
-    challengeLines(r),
+    nav.reviewExpanded ? challengeLines(r) : null,
     // „Über dich“ und „Dein Jahr“ auch ohne Training im gewählten Zeitraum (z. B. Pause über die Feiertage → 1. Januar)
     // Über dich (Schritt 10): unabhängig vom Zeitraum
-    (me => (me.length ? [h('hr'), h('b', { class: 'small-title' }, tr('Über dich', 'About you')),
+    nav.reviewExpanded ? (me => (me.length ? [h('hr'), h('b', { class: 'small-title' }, tr('Über dich', 'About you')),
       me.map(([icon, text]) => h('p', { class: 'review-line' }, h('span', null, icon), text)),
       // Trainings-Zeitfenster als Balken (Roadmap 37)
       (times => (times ? [h('small', { class: 'muted block' }, tr('Wann du trainierst (90 Tage)', 'When you train (90 days)')),
-        horizontalBars(times, v => String(v))] : null))(trainingTimes())] : null))(identityLines()),
+        horizontalBars(times, v => String(v))] : null))(trainingTimes())] : null))(identityLines()) : null,
     // Jahresrückblick (wrapped.js)
     yearReviewButton());
 }

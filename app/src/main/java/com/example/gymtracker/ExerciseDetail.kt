@@ -2,8 +2,14 @@ package com.example.gymtracker
 
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.border
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -19,7 +25,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import java.text.SimpleDateFormat
 import java.util.Date
 
@@ -46,7 +51,7 @@ fun SetInput(
     /** Standardgewicht (kg) aus dem Workout: steht im Gewichtsfeld, „Wie letztes Mal“ entfällt (DefaultWeight.kt) */
     defaultWeight: Double? = null
 ) {
-    Column { // Stoppuhr, Eingabezeile und −/+ untereinander
+    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(20.dp)).padding(12.dp)) {
     val cardio = store.groupOf(exercise).isCardio
     val timed = isTimed(exercise)
     // Satz-Typ des nächsten Satzes; springt nach jedem Satz auf Normal zurück (erster Satz im Training ggf. Aufwärmen)
@@ -169,96 +174,113 @@ fun SetInput(
             else if (filled && !blank) RepeatFilledLine()
         }
     } ?: if (filled && (weightText.isNotBlank() || repsText.isNotBlank())) RepeatFilledLine() else Unit
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        // Satz-Typ: antippen = nächster Typ (N → A → D → V); bei Cardio nicht sinnvoll
-        if (!cardio) {
-            SetTypeButton(type) {
-                // unverändert vorbelegter Aufwärmsatz → Arbeitssatz: Standardgewicht einsetzen
-                if (type == SetType.WARMUP && defaultText.isNotEmpty() && weightText == initial.first && repsText == initial.second) {
-                    weightText = defaultText; repsText = ""
-                }
-                type = SetType.entries[(type.ordinal + 1) % SetType.entries.size]
-            }
-            Spacer(Modifier.width(8.dp))
+    // Beim Öffnen der Tastatur auch die untere Aktionszeile sichtbar halten.
+    val inputArea = remember { BringIntoViewRequester() }
+    var editing by remember { mutableStateOf(false) }
+    val keyboardHeight = WindowInsets.ime.getBottom(LocalDensity.current)
+    LaunchedEffect(editing, keyboardHeight) {
+        if (editing && keyboardHeight > 0) {
+            delay(60) // erst nach der Größenänderung scrollen
+            inputArea.bringIntoView()
         }
-        // Gewicht: bei Kraftübungen immer, bei Zeitübungen nur, wenn ein Gerät im Spiel ist
-        if (!cardio && (!timed || equipmentOf(exercise) != Equipment.KOERPER)) {
+    }
+    Column(Modifier.bringIntoViewRequester(inputArea).onFocusChanged { editing = it.hasFocus }) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            // Gewicht: bei Kraftübungen immer, bei Zeitübungen nur, wenn ein Gerät im Spiel ist
+            if (!cardio && (!timed || equipmentOf(exercise) != Equipment.KOERPER)) {
+                OutlinedTextField(
+                    value = weightText,
+                    textStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    shape = RoundedCornerShape(14.dp),
+                    onValueChange = { weightText = it; tried = false },
+                    label = { Text(wUnit) },
+                    singleLine = true,
+                    isError = tried && parseW(weightText).let { (it == null && !timed) || (it != null && it < 0) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier.weight(1f)
+                )
+                Spacer(Modifier.width(8.dp))
+            }
             OutlinedTextField(
-                value = weightText,
-                onValueChange = { weightText = it; tried = false },
-                label = { Text(wUnit) },
+                value = repsText,
+                textStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                shape = RoundedCornerShape(14.dp),
+                onValueChange = { repsText = it; tried = false },
+                isError = tried && (repsText.trim().toIntOrNull() ?: 0) <= 0,
+                label = {
+                    Text(
+                        when {
+                            cardio -> tr("Minuten", "Minutes")
+                            timed -> tr("Sekunden", "Seconds")
+                            else -> tr("Wdh.", "Reps")
+                        }
+                    )
+                },
                 singleLine = true,
-                isError = tried && parseW(weightText).let { (it == null && !timed) || (it != null && it < 0) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.weight(1f)
             )
-            Spacer(Modifier.width(8.dp))
         }
-        OutlinedTextField(
-            value = repsText,
-            onValueChange = { repsText = it; tried = false },
-            isError = tried && (repsText.trim().toIntOrNull() ?: 0) <= 0,
-            label = {
-                Text(
-                    when {
-                        cardio -> tr("Minuten", "Minutes")
-                        timed -> tr("Sekunden", "Seconds")
-                        else -> tr("Wdh.", "Reps")
-                    }
-                )
-            },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.weight(1f)
-        )
-        Spacer(Modifier.width(8.dp))
-        Button(onClick = {
-            // Komma als Dezimaltrenner erlauben; bei Cardio (und Zeitübungen ohne Gerät) ist das Gewicht 0
-            val w = if (cardio) 0.0 else parseW(weightText) ?: if (timed) 0.0 else null
-            val r = repsText.trim().toIntOrNull()
-            if (w != null && w >= 0 && r != null && r > 0) { // wie EditSetDialog: kein negatives Gewicht
-                val odd = implausibleSet(store, exercise, w, r)
-                if (odd != null) confirmOdd = Triple(w, r, odd) else add(w, r)
-            } else tried = true // statt still nichts zu tun: Felder rot markieren
-        }, modifier = Modifier.size(56.dp), contentPadding = PaddingValues(0.dp)) {
-            Text("+", style = MaterialTheme.typography.headlineMedium)
-        }
-    }
-    // Schnell ändern ohne Tastatur: −/+ unter den Feldern (Gewicht ±2,5 kg; Wdh. ±1, Minuten ±1, Sekunden ±5)
-    val showWeight = !cardio && (!timed || equipmentOf(exercise) != Equipment.KOERPER)
-    Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (!cardio) Spacer(Modifier.width(64.dp + 8.dp)) // unter dem Satz-Typ-Knopf
-        if (showWeight) {
-            StepButtons(Modifier.weight(1f), if (isLb) "5" else tr("2,5", "2.5")) { d ->
-                // in der angezeigten Einheit rechnen (5 lbs bzw. 2,5 kg pro Tipp)
-                val v = (weightText.replace(',', '.').toDoubleOrNull() ?: 0.0) + d * (if (isLb) 5.0 else 2.5)
-                weightText = fmtW(v.coerceAtLeast(0.0))
+        // Schnell ändern ohne Tastatur: −/+ unter den Feldern (Gewicht ±2,5 kg; Wdh. ±1, Minuten ±1, Sekunden ±5)
+        val showWeight = !cardio && (!timed || equipmentOf(exercise) != Equipment.KOERPER)
+        Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (showWeight) {
+                StepButtons(Modifier.weight(1f), if (isLb) "5" else tr("2,5", "2.5")) { d ->
+                    // in der angezeigten Einheit rechnen (5 lbs bzw. 2,5 kg pro Tipp)
+                    val v = (weightText.replace(',', '.').toDoubleOrNull() ?: 0.0) + d * (if (isLb) 5.0 else 2.5)
+                    weightText = fmtW(v.coerceAtLeast(0.0))
+                }
+                Spacer(Modifier.width(8.dp))
             }
-            Spacer(Modifier.width(8.dp))
+            StepButtons(Modifier.weight(1f), if (timed) "5" else "1") { d ->
+                val v = (repsText.trim().toIntOrNull() ?: 0) + d * (if (timed) 5 else 1)
+                repsText = v.coerceAtLeast(1).toString()
+            }
         }
-        StepButtons(Modifier.weight(1f), if (timed) "5" else "1") { d ->
-            val v = (repsText.trim().toIntOrNull() ?: 0) + d * (if (timed) 5 else 1)
-            repsText = v.coerceAtLeast(1).toString()
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            // Satz-Typ: antippen = nächster Typ (N → A → D → V); bei Cardio nicht sinnvoll
+            if (!cardio) {
+                SetTypeButton(type, Modifier.weight(0.9f)) {
+                    // unverändert vorbelegter Aufwärmsatz → Arbeitssatz: Standardgewicht einsetzen
+                    if (type == SetType.WARMUP && defaultText.isNotEmpty() && weightText == initial.first && repsText == initial.second) {
+                        weightText = defaultText; repsText = ""
+                    }
+                    type = SetType.entries[(type.ordinal + 1) % SetType.entries.size]
+                }
+                Spacer(Modifier.width(8.dp))
+            }
+            Button(onClick = {
+                // Komma als Dezimaltrenner erlauben; bei Cardio (und Zeitübungen ohne Gerät) ist das Gewicht 0
+                val w = if (cardio) 0.0 else parseW(weightText) ?: if (timed) 0.0 else null
+                val r = repsText.trim().toIntOrNull()
+                if (w != null && w >= 0 && r != null && r > 0) { // wie EditSetDialog: kein negatives Gewicht
+                    val odd = implausibleSet(store, exercise, w, r)
+                    if (odd != null) confirmOdd = Triple(w, r, odd) else add(w, r)
+                } else tried = true // statt still nichts zu tun: Felder rot markieren
+            }, modifier = Modifier.weight(1.35f).heightIn(min = 48.dp), shape = RoundedCornerShape(14.dp),
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)) {
+                AppIcon(Ico.ADD, Modifier.size(20.dp))
+                Spacer(Modifier.width(5.dp))
+                Text(if (cardio) tr("Eintragen", "Log") else tr("Satz hinzufügen", "Add set"))
+            }
         }
-        Spacer(Modifier.width(56.dp + 8.dp)) // unter dem ＋
     }
-    if (tried) Text(
+    if (tried) StatusNotice(
         when {
             cardio -> tr("Bitte Minuten eintragen.", "Please enter minutes.")
             timed -> tr("Bitte Sekunden eintragen (oder Stoppuhr nutzen).", "Please enter seconds (or use the stopwatch).")
             else -> tr("Bitte Gewicht und Wiederholungen eintragen.", "Please enter weight and reps.")
         },
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.error,
-        modifier = Modifier.padding(top = 4.dp)
+        symbol = Ico.INFO, error = true, modifier = Modifier.padding(top = 4.dp)
     )
     rirFor?.let { id -> RirPrompt(onPick = { store.setRir(id, it); rirFor = null }, onSkip = { rirFor = null }) }
     confirmOdd?.let { (w, r, text) ->
-        AlertDialog(
+        AppDialog(
+            symbol = Ico.INFO, scrollMessage = true,
             onDismissRequest = { confirmOdd = null },
             title = { Text(tr("Wirklich eintragen?", "Log this set?")) },
             text = { Text(text) },
-            confirmButton = { TextButton(onClick = { confirmOdd = null; add(w, r) }) { Text(tr("Ja, eintragen", "Yes, log it")) } },
+            confirmButton = { Button(onClick = { confirmOdd = null; add(w, r) }) { Text(tr("Ja, eintragen", "Yes, log it")) } },
             dismissButton = { TextButton(onClick = { confirmOdd = null }) { Text(tr("Korrigieren", "Fix it")) } }
         )
     }
@@ -296,7 +318,8 @@ private fun StepButtons(modifier: Modifier, step: String, onStep: (Int) -> Unit)
         listOf(-1 to "−", 1 to "+").forEach { (d, sign) ->
             FilledTonalButton(
                 onClick = { onStep(d) },
-                modifier = Modifier.weight(1f).height(36.dp),
+                modifier = Modifier.weight(1f).height(42.dp),
+                shape = RoundedCornerShape(12.dp),
                 contentPadding = PaddingValues(0.dp)
             ) { Text("$sign$step", style = MaterialTheme.typography.labelLarge, maxLines = 1) }
         }
@@ -309,24 +332,19 @@ private fun StepButtons(modifier: Modifier, step: String, onStep: (Int) -> Unit)
  * Eine Zeile „1. 60 kg × 8“ mit Stift-Icon. Der Stift öffnet einen Dialog zum Ändern oder Löschen.
  * Wird im Übungs-Verlauf und in der „Heute“-Liste des Trainingsmodus verwendet.
  */
-/** Umschalter für den Satz-Typ: Kürzel groß (N/A/D/V), darunter der Name; gleiche Höhe wie die Eingabefelder. */
+/** Satztyp neben dem Speichern-Knopf wechseln. */
 @Composable
-fun SetTypeButton(type: SetType, onClick: () -> Unit) {
+fun SetTypeButton(type: SetType, modifier: Modifier, onClick: () -> Unit) {
     val color = if (type == SetType.NORMAL) MaterialTheme.colorScheme.primary else type.color
-    Column(
-        Modifier
-            .size(width = 64.dp, height = 56.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .border(1.dp, color, RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Text(type.short.ifEmpty { "N" }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = color)
-        // längere Wörter anderer Sprachen („Échauffement“, „Riscaldamento“) verkleinern statt abschneiden
-        Text(type.label, maxLines = 1, softWrap = false, color = color, modifier = Modifier.padding(horizontal = 2.dp),
-            style = LocalTextStyle.current.copy(fontSize = 10.sp),
-            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 6.sp, maxFontSize = 10.sp))
+    Row(modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(14.dp))
+        .background(color.copy(alpha = 0.1f))
+        .border(1.dp, color.copy(alpha = 0.6f), RoundedCornerShape(14.dp))
+        .clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+        Text(type.label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f, fill = false))
+        Spacer(Modifier.width(6.dp))
+        Text("↻", color = color, style = MaterialTheme.typography.titleMedium)
     }
 }
 
@@ -418,7 +436,7 @@ fun EditSetDialog(
     val r = repsText.trim().toIntOrNull()
     val valid = w != null && w >= 0 && r != null && r > 0
 
-    AlertDialog(
+    AppDialog(
         onDismissRequest = onDismiss,
         title = { Text(tr("Eintrag bearbeiten", "Edit entry")) },
         text = {
@@ -481,7 +499,7 @@ fun EditSetDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(w!!, r!!, type, rir.takeIf { type != SetType.WARMUP }) }, enabled = valid) { Text(tr("Speichern", "Save")) }
+            Button(onClick = { onSave(w!!, r!!, type, rir.takeIf { type != SetType.WARMUP }) }, enabled = valid) { Text(tr("Speichern", "Save")) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Abbrechen", "Cancel")) } }
     )
@@ -507,6 +525,9 @@ fun ExerciseDetailScreen(store: GymStore, exercise: String, onBack: () -> Unit, 
 
     // Nach Tag gruppiert, neuester Tag zuerst
     val days = history.groupBy { fmtDate(it.time) }
+    val scrollStates = List(tabs.size) { rememberLazyListState() }
+    val (title, detail) = splitExerciseName(exName(exercise))
+    val subtitle = listOfNotNull(group.label, detail ?: equipmentOf(exercise)?.label).distinct().joinToString(" · ")
 
     // Übungsbild als durchsichtiger Hintergrund; Kopfzeile und Reiter dann ebenfalls durchsichtig
     val img = hasExerciseImage(exercise)
@@ -524,7 +545,11 @@ fun ExerciseDetailScreen(store: GymStore, exercise: String, onBack: () -> Unit, 
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         ExerciseIcon(exercise, group, Modifier.size(32.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text(exName(exercise))
+                        Column {
+                            Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(subtitle, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                     }
                 },
                 navigationIcon = { IconAction(Ico.BACK, onClick = onBack) },
@@ -533,21 +558,25 @@ fun ExerciseDetailScreen(store: GymStore, exercise: String, onBack: () -> Unit, 
                     IconAction(Ico.DELETE, onClick = { confirmDelete = true })
                 }
             )
-            PrimaryTabRow(
-                selectedTabIndex = tab.coerceAtMost(tabs.size - 1),
-                containerColor = if (img) Color.Transparent else TabRowDefaults.primaryContainerColor
-            ) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(16.dp)).padding(4.dp)
+                .height(IntrinsicSize.Min)) {
                 tabs.forEachIndexed { i, label ->
-                    Tab(
-                        selected = tab == i, onClick = { tab = i },
-                        text = { Text(label, maxLines = 1) },
-                        unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Tab(selected = tab == i, onClick = { tab = i },
+                        modifier = Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(12.dp))
+                            .background(if (tab == i) MaterialTheme.colorScheme.primary else Color.Transparent),
+                        selectedContentColor = MaterialTheme.colorScheme.onPrimary,
+                        unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant) {
+                        Box(Modifier.heightIn(min = 40.dp).padding(4.dp), contentAlignment = Alignment.Center) {
+                            Text(label, style = MaterialTheme.typography.labelLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        }
+                    }
                 }
             }
         }
     }) { padding ->
         LazyColumn(
+            state = scrollStates[tab],
             modifier = Modifier
                 .padding(padding)
                 .consumeWindowInsets(padding)
@@ -572,7 +601,11 @@ fun ExerciseDetailScreen(store: GymStore, exercise: String, onBack: () -> Unit, 
                     item { NoteButton(store, exercise) }
                     if (days.isNotEmpty()) item {
                         Column(Modifier.padding(top = 8.dp)) {
-                            Text(tr("Verlauf", "History"), style = MaterialTheme.typography.titleMedium)
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text(tr("Verlauf", "History"), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                                Text(plural(history.size, tr("Satz", "set"), tr("Sätze", "sets")),
+                                    style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                            }
                             if (Hints.show(Hints.SET)) Text(
                                 tr("Satz antippen zum Bearbeiten", "Tap a set to edit"),
                                 style = MaterialTheme.typography.bodySmall,
@@ -592,11 +625,20 @@ fun ExerciseDetailScreen(store: GymStore, exercise: String, onBack: () -> Unit, 
                 else -> {
                     val muscles = musclesOf(exercise)
                     val custom = catalogGroup(exercise) == null
+                    item {
+                        Card(Modifier.fillMaxWidth(), colors = glassCardColors()) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(exName(exercise), style = MaterialTheme.typography.titleMedium)
+                                Text(wikiFor(exercise)?.muscles?.text?.takeIf { it.isNotBlank() } ?: subtitle,
+                                    style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                            }
+                        }
+                    }
                     if (muscles != null) {
                         item { MuscleSideCard(BodyView.FRONT, muscles.levels(), colors = glassCardColors()) }
                         item { MuscleSideCard(BodyView.BACK, muscles.levels(), showList = true, colors = glassCardColors()) }
                     } else item {
-                        Text(tr("Noch keine Muskeln festgelegt.", "No muscles set yet."), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        StatusNotice(tr("Noch keine Muskeln festgelegt.", "No muscles set yet."), Ico.BODY)
                     }
                     if (custom) item {
                         TextButton(onClick = { editMuscles = true }) {
@@ -618,7 +660,8 @@ fun ExerciseDetailScreen(store: GymStore, exercise: String, onBack: () -> Unit, 
     if (editMuscles) MuscleEditDialog(store, exercise, onDismiss = { editMuscles = false })
 
     if (confirmDelete) {
-        AlertDialog(
+        AppDialog(
+            symbol = Ico.DELETE, destructive = true, scrollMessage = true,
             onDismissRequest = { confirmDelete = false },
             title = { Text(tr("Übung löschen?", "Delete exercise?")) },
             text = {
@@ -630,7 +673,7 @@ fun ExerciseDetailScreen(store: GymStore, exercise: String, onBack: () -> Unit, 
                 )
             },
             confirmButton = {
-                TextButton(onClick = {
+                DangerButton(onClick = {
                     confirmDelete = false
                     store.deleteExercise(exercise)
                     onBack()
@@ -665,7 +708,7 @@ fun ExerciseProgress(allSets: List<GymSet>, cardio: Boolean, timed: Boolean) {
     var bucket by rememberSaveable { mutableStateOf(ProgressBucket.DAY) }
     var metric by rememberSaveable { mutableStateOf(ProgressMetric.MAX) }
     if (history.isEmpty()) {
-        Text(tr("Noch keine Sätze eingetragen.", "No sets logged yet."), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        StatusNotice(tr("Noch keine Sätze eingetragen.", "No sets logged yet."), Ico.DUMBBELL)
         return
     }
     val strength = !cardio && !timed
@@ -703,7 +746,7 @@ fun ExerciseProgress(allSets: List<GymSet>, cardio: Boolean, timed: Boolean) {
                     Text(tr("Rekord", "Record"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text("🏆 ${fmtW(record)} $unit", style = MaterialTheme.typography.titleLarge)
                 }
-                Column(Modifier.clickable { explain = Explain.gain() }, horizontalAlignment = Alignment.End) {
+                Column(Modifier.weight(1f).clickable { explain = Explain.gain() }, horizontalAlignment = Alignment.End) {
                     Text(tr("seit dem ersten Training", "since first session"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(
                         (if (gain > 0) "+" else "") + "${fmtW(gain)} $unit" + if (gain > 0) " ↑" else "",
@@ -712,28 +755,31 @@ fun ExerciseProgress(allSets: List<GymSet>, cardio: Boolean, timed: Boolean) {
                     )
                 }
             }
+            if (strength) {
+                val best = history.maxBy { it.weight }
+                HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+                Text(
+                    tr("Bester Satz: ", "Best set: ") + fmtSet(best, false) + " · " + tr("geschätztes 1RM ", "estimated 1RM ") +
+                        "${fmtKg(Math.round(history.maxOf { oneRepMax(it.weight, it.reps) } * 2) / 2.0)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth().clickable { explain = Explain.oneRm() }.padding(16.dp)
+                )
+            }
         }
         if (strength) {
-            val best = history.maxBy { it.weight }
-            Text(
-                tr("Bester Satz: ", "Best set: ") + fmtSet(best, false) + " · " + tr("geschätztes 1RM ", "estimated 1RM ") +
-                    "${fmtKg(Math.round(history.maxOf { oneRepMax(it.weight, it.reps) } * 2) / 2.0)}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.clickable { explain = Explain.oneRm() }
-            )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 ProgressMetric.entries.forEach { m ->
                     FilterChip(selected = metric == m, onClick = { metric = m }, label = { Text(tr(m.de, m.en)) })
                 }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             ProgressBucket.entries.forEach { b ->
-                FilterChip(selected = bucket == b, onClick = { bucket = b }, label = { Text(tr(b.de, b.en)) })
+                FilterChip(selected = bucket == b, onClick = { bucket = b }, modifier = Modifier.weight(1f), label = { Text(tr(b.de, b.en)) })
             }
         }
-        if (values.size >= 2) {
+        if (values.isNotEmpty()) {
             val title = when {
                 cardio -> tr("Minuten", "Minutes")
                 timed -> tr("Längste Zeit", "Longest hold")
@@ -743,17 +789,27 @@ fun ExerciseProgress(allSets: List<GymSet>, cardio: Boolean, timed: Boolean) {
                 ProgressBucket.WEEK -> tr("pro Woche", "per week")
                 ProgressBucket.MONTH -> tr("pro Monat", "per month")
             }
-            ProgressChart(values, title = title, unit = unit, colors = glassCardColors())
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(fmtShortDate(groups.first().first().time), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(fmtShortDate(groups.last().first().time), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            ProgressChart(values, title = title, unit = unit, colors = glassCardColors()) { index ->
+                val t = groups[index].first().time
+                when (bucket) {
+                    ProgressBucket.DAY -> fmtDate(t)
+                    ProgressBucket.WEEK -> {
+                        val monday = startOfWeek(t)
+                        val sunday = nowCal().apply { timeInMillis = monday; add(java.util.Calendar.DAY_OF_MONTH, 6) }
+                        fmtShortDate(monday) + " – " + fmtDate(sunday.timeInMillis)
+                    }
+                    ProgressBucket.MONTH -> SimpleDateFormat("LLLL yyyy", appLocale()).format(Date(t))
+                }
             }
-        } else {
-            Text(
-                tr("Ab zwei Einträgen in dieser Einteilung erscheint hier ein Diagramm.", "A chart appears once there are two entries for this grouping."),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            if (values.size > 1) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                fun axisLabel(t: Long) = when (bucket) {
+                    ProgressBucket.DAY -> fmtShortDate(t)
+                    ProgressBucket.WEEK -> fmtShortDate(startOfWeek(t))
+                    ProgressBucket.MONTH -> SimpleDateFormat("LLL yyyy", appLocale()).format(Date(t))
+                }
+                Text(axisLabel(groups.first().first().time), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(axisLabel(groups.last().last().time), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
         // Prozente vom 1RM (Effort.kt)
         if (strength) OneRmTable(Math.round(history.maxOf { oneRepMax(it.weight, it.reps) } * 2) / 2.0)
@@ -870,7 +926,7 @@ fun NoteButton(store: GymStore, exercise: String) {
     }
     if (editing) {
         var text by remember { mutableStateOf(note ?: "") }
-        AlertDialog(
+        AppDialog(
             onDismissRequest = { editing = false },
             title = { Text(tr("Notiz", "Note")) },
             text = {
@@ -882,7 +938,7 @@ fun NoteButton(store: GymStore, exercise: String) {
                     modifier = Modifier.fillMaxWidth()
                 )
             },
-            confirmButton = { TextButton(onClick = { store.setNote(exercise, today, text); editing = false }) { Text(tr("Speichern", "Save")) } },
+            confirmButton = { Button(onClick = { store.setNote(exercise, today, text); editing = false }) { Text(tr("Speichern", "Save")) } },
             dismissButton = {
                 Row {
                     if (note != null) TextButton(onClick = { store.setNote(exercise, today, ""); editing = false }) {

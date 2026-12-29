@@ -1,6 +1,9 @@
 package com.example.gymtracker
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -9,6 +12,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -192,7 +196,7 @@ fun ProgressBar(fraction: Float, modifier: Modifier = Modifier, done: Boolean = 
                 .fillMaxWidth(fraction.coerceIn(0f, 1f))
                 .fillMaxHeight()
                 .clip(RoundedCornerShape(4.dp))
-                .background(if (done) androidx.compose.ui.graphics.Color(0xFF4CAF50) else MaterialTheme.colorScheme.primary)
+                .background(if (done) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary)
         )
     }
 }
@@ -205,6 +209,9 @@ fun GoalsCard(store: GymStore) {
     val items = store.goals.map { it to goalProgress(store, it) }.sortedBy { if (it.second.reachedAt != null) 1 else 0 }
     // Nächste Meilensteine (Milestones.kt) unten in derselben Karte – mit eigenen Zielen nur die 2 nächsten
     val miles = nextMilestones(store, if (items.isEmpty()) 3 else 2)
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val more = items.size + miles.size - 2
+    val visibleMiles = if (expanded) miles else miles.take((2 - items.size).coerceAtLeast(0))
 
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(start = 16.dp, top = 8.dp, end = 8.dp, bottom = 12.dp)) {
@@ -226,11 +233,16 @@ fun GoalsCard(store: GymStore) {
                     modifier = Modifier.padding(end = 8.dp)
                 )
             }
-            items.forEach { (g, p) -> GoalRow(store, g, p) { edit = g } }
-            if (miles.isNotEmpty()) {
+            (if (expanded) items else items.take(2)).forEach { (g, p) -> GoalRow(store, g, p) { edit = g } }
+            if (visibleMiles.isNotEmpty()) {
                 Text(tr("🏁 Als Nächstes", "🏁 Up next"), style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp))
-                MilestoneRows(miles)
+                MilestoneRows(visibleMiles)
+            }
+            if (more > 0) {
+                TextButton(onClick = { expanded = !expanded }, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (expanded) tr("Weniger anzeigen", "Show less") else tr("+$more weitere", "+$more more"))
+                }
             }
         }
     }
@@ -329,32 +341,39 @@ fun GoalDialog(store: GymStore, goal: Goal?, onDismiss: () -> Unit) {
         onDismiss()
     }
 
-    AlertDialog(
+    AppDialog(
+        properties = DialogProperties(decorFitsSystemWindows = false),
+        modifier = Modifier.imePadding(),
         onDismissRequest = onDismiss,
         title = { Text(if (goal == null) tr("Neues Ziel", "New goal") else tr("Ziel bearbeiten", "Edit goal")) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val stage = if (t == null) 0 else if (t.needsExercise && exercise == null) 1 else 2
+            val scroll = key(stage) { rememberScrollState() }
+            Column(Modifier.verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 when {
                     // Schritt 1: Art des Ziels
                     t == null -> GoalType.entries.forEach { gt ->
                         Surface(
                             onClick = { pickType(gt) },
                             shape = MaterialTheme.shapes.medium,
-                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            color = MaterialTheme.colorScheme.surfaceContainerHighest,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text(gt.emoji, style = MaterialTheme.typography.titleLarge, modifier = Modifier.width(40.dp))
-                                Column {
+                                Column(Modifier.weight(1f)) {
                                     Text(gt.label, style = MaterialTheme.typography.titleSmall)
                                     Text(gt.hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
+                                AppIcon(Ico.CHEVRON, Modifier.size(18.dp), MaterialTheme.colorScheme.primary)
                             }
                         }
                     }
                     // Schritt 2a: Übung wählen
                     t.needsExercise && exercise == null -> {
-                        Text("${t.emoji} ${t.label}", style = MaterialTheme.typography.titleSmall)
+                        Text("${t.emoji} ${t.label}", style = MaterialTheme.typography.titleSmall,
+                            modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(14.dp)).padding(12.dp),
+                            color = MaterialTheme.colorScheme.onPrimaryContainer)
                         OutlinedTextField(
                             value = query, onValueChange = { query = it }, singleLine = true,
                             label = { Text(tr("Übung suchen", "Search exercise")) }, modifier = Modifier.fillMaxWidth()
@@ -399,7 +418,9 @@ fun GoalDialog(store: GymStore, goal: Goal?, onDismiss: () -> Unit) {
                     }
                     // Schritt 2b: Zielwert
                     else -> {
-                        Text("${t.emoji} ${t.label}", style = MaterialTheme.typography.titleSmall)
+                        Text("${t.emoji} ${t.label}", style = MaterialTheme.typography.titleSmall,
+                            modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(14.dp)).padding(12.dp),
+                            color = MaterialTheme.colorScheme.onPrimaryContainer)
                         if (t.needsExercise) Row(verticalAlignment = Alignment.CenterVertically) {
                             val ex = exercise ?: ""
                             ExerciseIcon(ex, store.groupOf(ex), Modifier.size(56.dp))
@@ -456,7 +477,7 @@ fun GoalDialog(store: GymStore, goal: Goal?, onDismiss: () -> Unit) {
         },
         confirmButton = {
             if (t != null && !(t.needsExercise && exercise == null))
-                TextButton(onClick = { save() }, enabled = error == null) { Text(tr("Speichern", "Save")) }
+                Button(onClick = { save() }, enabled = error == null) { Text(tr("Speichern", "Save")) }
         },
         dismissButton = {
             if (goal != null) TextButton(onClick = {
@@ -477,11 +498,15 @@ fun GoalDialog(store: GymStore, goal: Goal?, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun GoalStepper(label: String, canDown: Boolean, canUp: Boolean, onDown: () -> Unit, onUp: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        TextButton(onClick = onDown, enabled = canDown) { Text("−", style = MaterialTheme.typography.headlineMedium) }
-        Text(label, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
-        TextButton(onClick = onUp, enabled = canUp) { Text("+", style = MaterialTheme.typography.headlineMedium) }
+fun GoalStepper(label: String, canDown: Boolean, canUp: Boolean, onDown: () -> Unit, onUp: () -> Unit) {
+    Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(16.dp))
+        .padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        FilledTonalButton(onClick = onDown, enabled = canDown, modifier = Modifier.size(44.dp),
+            contentPadding = PaddingValues(0.dp)) { Text("−", style = MaterialTheme.typography.titleLarge) }
+        Text(label, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center,
+            modifier = Modifier.weight(1f).padding(horizontal = 4.dp))
+        FilledTonalButton(onClick = onUp, enabled = canUp, modifier = Modifier.size(44.dp),
+            contentPadding = PaddingValues(0.dp)) { Text("+", style = MaterialTheme.typography.titleLarge) }
     }
 }
 

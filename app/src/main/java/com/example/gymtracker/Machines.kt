@@ -1,7 +1,9 @@
 package com.example.gymtracker
 
 import android.content.Context
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -148,12 +150,15 @@ fun StudioSettings(store: GymStore) {
         )
         Card(Modifier.fillMaxWidth()) {
             Machines.brands.forEach { brand ->
-                Row(
-                    Modifier.fillMaxWidth().clickable { store.toggleStudioBrand(brand) }.padding(horizontal = 8.dp, vertical = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Checkbox(checked = brand in store.studioBrands, onCheckedChange = { store.toggleStudioBrand(brand) })
-                    Text(brand, style = MaterialTheme.typography.bodyLarge)
+                val selected = brand in store.studioBrands
+                val colors = MaterialTheme.colorScheme
+                Row(Modifier.fillMaxWidth()
+                    .background(if (selected) colors.primaryContainer else colors.surfaceContainer)
+                    .toggleable(selected, role = Role.Checkbox, onValueChange = { store.toggleStudioBrand(brand) })
+                    .heightIn(min = 50.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(brand, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall,
+                        color = if (selected) colors.onPrimaryContainer else colors.onSurface)
+                    Checkbox(checked = selected, onCheckedChange = null)
                 }
             }
         }

@@ -250,7 +250,8 @@ fun RecoveryCard() {
             }
         }
     }
-    if (info) AlertDialog(
+    if (info) AppDialog(
+        symbol = Ico.INFO,
         onDismissRequest = { info = false },
         title = { Text(tr("Erholung heute", "Recovery today")) },
         text = {
@@ -269,6 +270,6 @@ fun RecoveryCard() {
                     "Just a guide, not a medical assessment – listen to your body too."
             ))
         },
-        confirmButton = { TextButton(onClick = { info = false }) { Text("OK") } }
+        confirmButton = { Button(onClick = { info = false }) { Text("OK") } }
     )
 }

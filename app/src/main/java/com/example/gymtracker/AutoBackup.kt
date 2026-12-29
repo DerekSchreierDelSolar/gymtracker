@@ -18,9 +18,11 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Button
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -169,19 +171,22 @@ fun AutoBackupSettings(store: GymStore) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val small = MaterialTheme.typography.bodySmall
 
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         val label = AutoBackup.folderLabel()
+        Text(if (label == null) tr("Aus", "Off") else tr("An", "On"), style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.primary)
+        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         if (label == null) {
             Text(
                 tr("Sichert deine Daten täglich in einen Ordner deiner Wahl (die letzten 7 bleiben).",
                     "Backs up your data daily to a folder of your choice (keeps the last 7)."),
                 style = small, color = muted
             )
-            OutlinedButton(onClick = { pickFolder.launch(null) }) {
+            Button(modifier = Modifier.fillMaxWidth(), onClick = { pickFolder.launch(null) }) {
                 Text(tr("Ordner wählen", "Choose folder"))
             }
         } else {
-            Text("📁 $label", style = MaterialTheme.typography.bodyMedium)
+            Text("📁 $label", style = MaterialTheme.typography.titleSmall)
             Text(
                 if (busy) tr("Sichere …", "Backing up …")
                 else if (AutoBackup.last == 0L) tr("Noch keine Sicherung", "No backup yet")
@@ -189,17 +194,14 @@ fun AutoBackupSettings(store: GymStore) {
                 style = small, color = muted
             )
             AutoBackup.error?.let {
-                Text(
-                    tr("Fehler: ", "Error: ") + it, style = small,
-                    color = MaterialTheme.colorScheme.error
-                )
+                StatusNotice(tr("Fehler: ", "Error: ") + it, Ico.INFO, error = true)
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                OutlinedButton(
+            Column {
+                Button(modifier = Modifier.fillMaxWidth(),
                     enabled = !busy,
                     onClick = { busy = true; AutoBackup.runNow(context, store) { busy = false } }
                 ) { Text(tr("Jetzt sichern", "Back up now")) }
-                TextButton(onClick = { AutoBackup.disable(context) }) {
+                TextButton(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = { AutoBackup.disable(context) }) {
                     Text(tr("Ausschalten", "Turn off"))
                 }
             }

@@ -13,6 +13,9 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -79,20 +82,39 @@ fun planPick(store: GymStore): PlanPick? {
 /** Trainingstage eines Workouts als Chips Mo–So (antippen = an/aus). */
 @Composable
 fun WorkoutDaysRow(store: GymStore, workout: Workout, modifier: Modifier = Modifier) {
-    Column(modifier) {
-        Text(tr("Trainingstage", "Training days"), style = MaterialTheme.typography.titleSmall)
-        Text(
-            tr("Geplante Tage erscheinen auf der Startseite als „Heute dran“.", "Planned days show up on the home screen as \"Today\"."),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(Modifier.height(6.dp))
-        // 7 gleich breite Buttons über die volle Breite (weight = wie flex: 1 in CSS)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    val colors = MaterialTheme.colorScheme
+    val days = workout.days
+    val today = weekdayOf()
+    val next = days.minByOrNull { (it - today + 7) % 7 }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            AppIcon(Ico.CALENDAR, Modifier.size(20.dp), colors.primary)
+            Spacer(Modifier.width(8.dp))
+            Text(tr("Trainingstage", "Training days"), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            if (days.isNotEmpty()) Text("${days.size} × " + tr("pro Woche", "per week"),
+                style = MaterialTheme.typography.labelLarge, color = colors.primary)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             (1..7).forEach { d ->
-                SegmentChip(weekdayShort(d), d in workout.days, onClick = { store.toggleDay(workout.id, d) }, modifier = Modifier.weight(1f))
+                val selected = d in days
+                val label = weekdayLong(d)
+                Surface(selected = selected, onClick = { store.toggleDay(workout.id, d) },
+                    modifier = Modifier.weight(1f).semantics { contentDescription = label },
+                    shape = RoundedCornerShape(12.dp),
+                    border = if (selected) null else androidx.compose.foundation.BorderStroke(1.dp, colors.outlineVariant),
+                    color = if (selected) colors.primary else colors.surfaceContainerHighest) {
+                    Column(Modifier.heightIn(min = 54.dp).padding(vertical = 6.dp),
+                        verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(weekdayShort(d), style = MaterialTheme.typography.labelMedium)
+                        if (selected) AppIcon(Ico.CHECK, Modifier.size(16.dp)) else Spacer(Modifier.height(16.dp))
+                    }
+                }
             }
         }
+        Text(if (next == null) tr("Geplante Tage erscheinen auf der Startseite als „Heute dran“.", "Planned days show up on the home screen as \"Today\".")
+            else tr("Nächster Trainingstag", "Next training day") + " · " +
+                if (next == today) tr("Heute", "Today") else weekdayLong(next),
+            style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
     }
 }
 
@@ -144,6 +166,7 @@ object Reminder {
         @Suppress("DEPRECATION")
         val b = if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(context, CHANNEL) else android.app.Notification.Builder(context)
         val n = b.setSmallIcon(R.drawable.ic_notification)
+            .setColor(0xFF4F46E5.toInt())
             // Vorfreude statt Pflicht (Morning.kt): Montag/Monatsanfang als Neuanfang, Text mit dem Vorschlag fürs Training
             .setContentTitle((store?.let { s -> freshStart(s)?.let { tr("Neuer Anfang: ", "Fresh start: ") } } ?: tr("Heute dran: ", "Today: ")) + workout.name + " 💪")
             .setContentText(text)
@@ -204,17 +227,22 @@ fun ReminderSettings() {
             }
             Switch(checked = on, onCheckedChange = ::enable)
         }
-        if (on) TextButton(onClick = { pickTime = true }) { Text(tr("Uhrzeit: ", "Time: ") + time) }
+        if (on) FilledTonalButton(onClick = { pickTime = true },
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp), shape = RoundedCornerShape(14.dp)) {
+            Text(tr("Uhrzeit der Erinnerung", "Reminder time"), Modifier.weight(1f))
+            Text(time, style = MaterialTheme.typography.titleMedium)
+            AppIcon(Ico.EDIT, Modifier.padding(start = 10.dp).size(18.dp))
+        }
     }
 
     if (pickTime) {
         val state = rememberTimePickerState(initialHour = minutes / 60, initialMinute = minutes % 60, is24Hour = true)
-        AlertDialog(
+        AppDialog(
             onDismissRequest = { pickTime = false },
             title = { Text(tr("Uhrzeit der Erinnerung", "Reminder time")) },
             text = { TimePicker(state) },
             confirmButton = {
-                TextButton(onClick = {
+                Button(onClick = {
                     minutes = state.hour * 60 + state.minute
                     Reminder.set(context, on, minutes)
                     pickTime = false

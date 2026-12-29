@@ -1,5 +1,12 @@
 package com.example.gymtracker
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
 import java.util.Calendar
@@ -18,7 +25,7 @@ import androidx.compose.ui.unit.dp
 // ---------- Tab „Übersicht“ (Dashboard) ----------
 
 /** Ein neuer Rekord: Übung, Satz, an dem er aufgestellt wurde. */
-data class RecordEvent(val exercise: String, val set: GymSet)
+data class RecordEvent(val exercise: String, val set: GymSet, val gain: Double)
 
 /**
  * Alle Rekorde chronologisch: Ein Trainingstag ist ein Rekord, wenn sein bester Wert
@@ -34,7 +41,7 @@ fun recordEvents(store: GymStore): List<RecordEvent> = store.memo("recordEvents"
         list.sortedBy { it.time }.groupBy { dayKey(it.time) }.values.forEach { day ->
             val top = day.maxBy(metric)
             val prev = best
-            if (prev != null && metric(top) > prev) events.add(RecordEvent(name, top))
+            if (prev != null && metric(top) > prev) events.add(RecordEvent(name, top, metric(top) - prev))
             if (prev == null || metric(top) > prev) best = metric(top)
         }
     }
@@ -124,6 +131,7 @@ fun DashboardTab(
     onOpenWorkout: (Long) -> Unit,
     onOpenSession: (Long) -> Unit,
     onGoTo: (Int) -> Unit,
+    onCalendarDay: (Int) -> Unit,
     onNewWorkout: () -> Unit = { onGoTo(1) },
     onNutrition: () -> Unit = { onGoTo(3) },
     /** Übung öffnen (Reiter Fortschritt), z. B. aus dem Rückblick */
@@ -132,11 +140,13 @@ fun DashboardTab(
     onCustomize: () -> Unit = {}
 ) {
     val sessions = allSessions(store)
-    val weekStart = startOfWeek()
-    val weekSessions = sessions.filter { it.start >= weekStart }
+    val today = rememberToday()
+    val weekStart = startOfWeek(timeForDay(today))
+    val end = nowCal().apply { timeInMillis = weekStart; add(Calendar.DAY_OF_MONTH, 7) }.timeInMillis
+    val weekSessions = sessions.filter { it.start in weekStart until end }
     val weekStats = weekSessions.map { sessionStats(store, it) }
     // fürs Wochenziel zählen reine Dehn-Einheiten nicht (Roadmap 53)
-    val goalWeek = goalSessions(store).count { it.start >= weekStart }
+    val goalWeek = goalSessions(store).count { it.start in weekStart until end }
     val streakInfo = weekStreakInfo(store)
     val streak = streakInfo.weeks
     // Joker in den letzten 2 Wochen eingesetzt → in der Karte erwähnen
@@ -162,14 +172,13 @@ fun DashboardTab(
     val cards = HashMap<HomeCardId, @Composable () -> Unit>()
     // Wochenziel + Serie
     cards[HomeCardId.WEEK_GOAL] = {
-        Card(
-            Modifier
-                .fillMaxWidth()
-                .clip(MaterialTheme.shapes.medium)
+        Card(Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth()
                 .clickable { editGoal = true; Hints.used(Hints.WEEK_GOAL) }
-        ) {
-            Row(Modifier.padding(start = 20.dp, top = 20.dp, end = 20.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                PercentRing((goalWeek.toFloat() / goal).coerceAtMost(1f), Modifier.size(84.dp))
+                .padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                val progress = (goalWeek.toFloat() / goal).coerceAtMost(1f)
+                PercentRing(progress, Modifier.size(66.dp),
+                    if (progress >= 1f) completionColor(1f) else MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(16.dp))
                 Column(Modifier.weight(1f)) {
                     Text(tr("Wochenziel", "Weekly goal"), style = MaterialTheme.typography.labelLarge,
@@ -209,13 +218,14 @@ fun DashboardTab(
                     }
                 }
             }
-            // Kennzahlen dieser Woche (früher eigene Kachel „Diese Woche“)
-            HorizontalDivider(Modifier.padding(horizontal = 20.dp), color = MaterialTheme.colorScheme.outlineVariant)
-            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp)) {
+            WeekStrip(store, today, dayKey(weekStart), weekSessions.map { dayKey(it.start) }.toSet(), onCalendarDay)
+            Row(Modifier.fillMaxWidth().padding(10.dp)
+                .background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.small)
+                .padding(vertical = 8.dp)) {
                 val kcal = weekStats.mapNotNull { it.kcal }.sum()
                 WeekStat(tr("Sätze", "Sets"), weekStats.sumOf { it.sets }.toString(), Modifier.weight(1f), Explain.sets(ExplainScope.WEEK))
                 WeekStat(tr("Volumen", "Volume"), "${fmtVol(weekStats.sumOf { it.volume })}", Modifier.weight(1f), Explain.volume(ExplainScope.WEEK))
-                WeekStat("🔥 kcal", if (kcal > 0) "~${fmtKcal(kcal)}" else "–", Modifier.weight(1f),
+                WeekStat("kcal", if (kcal > 0) "~${fmtKcal(kcal)}" else "–", Modifier.weight(1f),
                     Explain.kcal(store, null, nowMs(), ExplainScope.WEEK))
             }
         }
@@ -234,49 +244,58 @@ fun DashboardTab(
                     .clickable { onOpenWorkout(nextWorkout.id) },
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
             ) {
-                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(nextTitle, style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer)
-                        Text(nextWorkout.name, style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer)
-                        val last = store.sessionsFor(nextWorkout.id).firstOrNull()
+                val palette = MaterialTheme.colorScheme
+                Column(
+                    Modifier.fillMaxWidth().background(
+                        Brush.linearGradient(listOf(palette.primaryContainer, palette.surfaceContainerHighest))
+                    ).padding(horizontal = 16.dp, vertical = 12.dp)
+                ) {
+                    // Training überspringen (Roadmap 63)
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(nextTitle, Modifier.weight(1f).padding(end = 6.dp), style = MaterialTheme.typography.labelLarge, color = palette.primary)
+                        if (canSkip) TextButton(
+                            onClick = {
+                                val w = nextWorkout
+                                store.skipToday(w.id)
+                                Undo.show(tr("„${w.name}“ übersprungen", "Skipped \"${w.name}\"")) { store.unskipToday(w.id) }
+                            },
+                            contentPadding = PaddingValues(horizontal = 0.dp)
+                        ) { Text(tr("⏭ Überspringen", "⏭ Skip"), color = MaterialTheme.colorScheme.onPrimaryContainer) }
+                    }
+                    Text(nextWorkout.name, style = MaterialTheme.typography.headlineSmall,
+                        modifier = Modifier.padding(vertical = 3.dp),
+                        color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    val last = store.sessionsFor(nextWorkout.id).firstOrNull()
+                    Text(
+                        plural(nextWorkout.exercises.size, tr("Übung", "exercise"), tr("Übungen", "exercises")) +
+                            (workoutDuration(store, nextWorkout)?.let { " · " + fmtWorkoutDuration(it) } ?: "") +
+                            (last?.let { tr(" · zuletzt ", " · last ") + fmtDate(it.start) } ?: ""),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                    // Vorfreude statt Pflicht: Vorschlag fürs heutige Training (Morning.kt)
+                    anticipation(store, nextWorkout, today = pick == null || dueToday(store)?.id == nextWorkout.id)?.let {
+                        Text("💡 $it", style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.padding(top = 4.dp))
+                    }
+                    // Heute schon übersprungen → anzeigen, antippen = zurücknehmen
+                    skippedLine?.let {
                         Text(
-                            plural(nextWorkout.exercises.size, tr("Übung", "exercise"), tr("Übungen", "exercises")) +
-                                (workoutDuration(store, nextWorkout)?.let { " · " + fmtWorkoutDuration(it) } ?: "") +
-                                (last?.let { tr(" · zuletzt ", " · last ") + fmtDate(it.start) } ?: ""),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                            it + tr(" · rückgängig", " · undo"),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.clip(MaterialTheme.shapes.small).clickable { store.unskipToday() }.padding(vertical = 4.dp)
                         )
-                        // Vorfreude statt Pflicht: Vorschlag fürs heutige Training (Morning.kt)
-                        anticipation(store, nextWorkout, today = pick == null || dueToday(store)?.id == nextWorkout.id)?.let {
-                            Text("💡 $it", style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.padding(top = 4.dp))
-                        }
-                        // Training überspringen (Roadmap 63)
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (canSkip) TextButton(
-                                onClick = {
-                                    val w = nextWorkout
-                                    store.skipToday(w.id)
-                                    Undo.show(tr("„${w.name}“ übersprungen", "Skipped \"${w.name}\"")) { store.unskipToday(w.id) }
-                                },
-                                contentPadding = PaddingValues(horizontal = 0.dp)
-                            ) { Text(tr("⏭ Überspringen", "⏭ Skip"), color = MaterialTheme.colorScheme.onPrimaryContainer) }
-                        }
-                        // Heute schon übersprungen → anzeigen, antippen = zurücknehmen
-                        skippedLine?.let {
-                            Text(
-                                it + tr(" · rückgängig", " · undo"),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.clip(MaterialTheme.shapes.small).clickable { store.unskipToday() }.padding(vertical = 4.dp)
-                            )
-                        }
                     }
                     if (nextWorkout.exercises.isNotEmpty()) {
-                        FilledIconButton(onClick = { onStartWorkout(nextWorkout.id) }, modifier = Modifier.size(56.dp)) {
-                            AppIcon(Ico.PLAY)
+                        Button(
+                            onClick = { onStartWorkout(nextWorkout.id) },
+                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 48.dp),
+                            shape = MaterialTheme.shapes.small
+                        ) {
+                            AppIcon(Ico.PLAY, Modifier.size(20.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(tr("Training starten", "Start workout"))
                         }
                     }
                 }
@@ -319,11 +338,11 @@ fun DashboardTab(
 
     // Neueste Rekorde (kompakt in einer Karte)
     val records = recordEvents(store).take(10)
-    if (records.isNotEmpty()) cards[HomeCardId.RECORDS] = { RecordsCard(store, records) }
+    if (records.isNotEmpty()) cards[HomeCardId.RECORDS] = { RecordsCard(store, records, onOpenExercise) }
 
     LazyColumn(
         modifier = modifier,
-        contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = screenInset(), top = 8.dp, end = screenInset(), bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         // ausgeblendete Karten (Roadmap 41) fehlen
@@ -354,25 +373,13 @@ fun DashboardTab(
     }
 
     if (editGoal) {
-        AlertDialog(
+        AppDialog(
             onDismissRequest = { editGoal = false },
             title = { Text(tr("Wochenziel", "Weekly goal")) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(onClick = { store.changeWeeklyGoal(goal - 1) }, enabled = goal > 1) {
-                            Text("−", style = MaterialTheme.typography.headlineMedium)
-                        }
-                        Text(
-                            tr("$goal × pro Woche", "$goal × per week"),
-                            style = MaterialTheme.typography.titleLarge,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.weight(1f)
-                        )
-                        TextButton(onClick = { store.changeWeeklyGoal(goal + 1) }, enabled = goal < 14) {
-                            Text("+", style = MaterialTheme.typography.headlineMedium)
-                        }
-                    }
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    GoalStepper(tr("$goal × pro Woche", "$goal × per week"), goal > 1, goal < 14,
+                        { store.changeWeeklyGoal(goal - 1) }, { store.changeWeeklyGoal(goal + 1) })
                     Text(
                         tr("🔥 Serie = Wochen in Folge mit mindestens einem Training. 🃏 Ein Joker pro Monat überbrückt eine Woche Pause (Urlaub, krank) – die Serie bleibt.",
                             "🔥 Streak = weeks in a row with at least one workout. 🃏 One joker per month bridges a week off (holiday, sick) – the streak stays."),
@@ -387,22 +394,59 @@ fun DashboardTab(
                     )
                 }
             },
-            confirmButton = { TextButton(onClick = { editGoal = false }) { Text("OK") } }
+            confirmButton = { Button(onClick = { editGoal = false }) { Text(tr("Fertig", "Done")) } }
         )
     }
 }
 
 
 
-/** Kleine Kennzahl in der Wochenziel-Karte (Wert fett, Beschriftung darunter). */
+/** Sieben Kalendertage, auch über Monats- und Jahresgrenzen hinweg. */
+@Composable
+private fun WeekStrip(store: GymStore, today: Int, monday: Int, trained: Set<Int>, onOpen: (Int) -> Unit) {
+    val plan = CalendarPlan(store, today)
+    val colors = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp)) {
+        for (weekday in 1..7) {
+            val day = shiftDay(monday, weekday - 1)
+            val mark = plan.mark(day, weekday)
+            val current = day == today
+            val status = when {
+                day in trained -> tr("Training", "Workout")
+                mark == PlanMark.PLANNED -> tr("geplant", "planned")
+                mark == PlanMark.MISSED -> tr("verpasst", "missed")
+                else -> ""
+            }
+            val description = listOf(weekdayLong(weekday), dayLabel(day), status).filter { it.isNotEmpty() }.joinToString(", ")
+            Column(
+                Modifier.weight(1f).clip(MaterialTheme.shapes.small)
+                    .background(if (current) colors.primaryContainer else Color.Transparent)
+                    .clickable { onOpen(day) }
+                    .clearAndSetSemantics { contentDescription = description }
+                    .padding(vertical = 3.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                val ink = if (current) colors.onPrimaryContainer else colors.onSurface
+                Text(weekdayShort(weekday), style = MaterialTheme.typography.labelSmall,
+                    color = if (current) ink else colors.onSurfaceVariant)
+                Text((day % 100).toString(), style = MaterialTheme.typography.titleSmall, color = ink)
+                Box(Modifier.height(14.dp), contentAlignment = Alignment.Center) {
+                    if (day in trained) AppIcon(Ico.CHECK, Modifier.size(14.dp), colors.primary)
+                    else PlanDot(mark)
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun WeekStat(label: String, value: String, modifier: Modifier, explain: Explanation? = null) {
     var open by remember { mutableStateOf(false) }
     if (open && explain != null) ExplainDialog(explain) { open = false }
     // antippen = Erklärung (Roadmap 84) statt Wochenziel-Dialog
     Column(modifier.then(if (explain != null) Modifier.clickable { open = true } else Modifier), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1)
-        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Text(label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -428,14 +472,20 @@ private fun TrendCard(volumes: List<Pair<Long, Double>>, kcalWeeks: List<Pair<Lo
 
 /** Karte „Neueste Rekorde“: 3 Zeilen, „Alle anzeigen“ klappt bis 10 auf. Web: recordsCard (home.js). */
 @Composable
-private fun RecordsCard(store: GymStore, records: List<RecordEvent>) {
+private fun RecordsCard(store: GymStore, records: List<RecordEvent>, onOpenExercise: (String) -> Unit) {
     var all by rememberSaveable { mutableStateOf(false) }
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(start = 16.dp, top = 14.dp, end = 16.dp, bottom = 4.dp)) {
             Text(tr("🏆 Neueste Rekorde", "🏆 Latest records"), style = MaterialTheme.typography.titleMedium)
             (if (all) records else records.take(3)).forEach { r ->
                 val g = store.groupOf(r.exercise)
-                Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                val gain = when {
+                    g.isCardio -> "${r.gain.toInt()} min"
+                    isTimed(r.exercise) -> fmtSeconds(r.gain.toInt())
+                    else -> fmtKg(r.gain)
+                }
+                Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { onOpenExercise(r.exercise) }
+                    .padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
                     ExerciseIcon(r.exercise, g, Modifier.size(48.dp))
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
@@ -443,7 +493,16 @@ private fun RecordsCard(store: GymStore, records: List<RecordEvent>) {
                         Text(fmtDate(r.set.time), style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Text(fmtSet(r.set, g.isCardio), style = MaterialTheme.typography.titleSmall)
+                    Spacer(Modifier.width(6.dp))
+                    Column(Modifier.widthIn(max = 130.dp), horizontalAlignment = Alignment.End) {
+                        Text(fmtSet(r.set, g.isCardio), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.End)
+                        Text("+$gain", style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.padding(top = 3.dp)
+                                .background(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.shapes.extraSmall)
+                                .padding(horizontal = 8.dp, vertical = 2.dp))
+                    }
+                    AppIcon(Ico.CHEVRON, Modifier.size(18.dp), MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             if (records.size > 3) TextButton(onClick = { all = !all }, contentPadding = PaddingValues(horizontal = 0.dp)) {

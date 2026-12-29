@@ -264,7 +264,7 @@ fun DebugScreen(store: GymStore, onBack: () -> Unit) {
                         .onFailure { message = "Fehler: ${it.message}" }
                 }, enabled = hasBackup && busy == null) { Text("Stand vor den Testdaten wiederherstellen") }
             }
-            if (confirmTestData) AlertDialog(
+            if (confirmTestData) AppDialog(
                 onDismissRequest = { confirmTestData = false },
                 title = { Text("Testdaten erzeugen?") },
                 text = {
@@ -272,7 +272,7 @@ fun DebugScreen(store: GymStore, onBack: () -> Unit) {
                         else "Ersetzt deine Sätze, Trainings, Gewicht, Maße und Tagebuch. Der jetzige Stand wird vorher gesichert.")
                 },
                 confirmButton = {
-                    TextButton(onClick = {
+                    Button(onClick = {
                         confirmTestData = false
                         busy = "Erzeuge Testdaten …"
                         runCatching { TestData.apply(context, store) }

@@ -34,6 +34,7 @@ export function cycleLine() {
 /** Abschnitt im Einstellungen-Dialog (wie CycleSettings). */
 export function cycleSettings() {
   const c = store.cycle;
+  const current = cycleWeek(c);
   return h('div', { class: 'cycle-settings' },
     h('div', { class: 'row' },
       h('div', { class: 'grow' },
@@ -42,10 +43,12 @@ export function cycleSettings() {
     h('div', { class: 'chips' },
       chip(tr('Aus', 'Off'), !c, () => store.changeCycle(null)),
       chip(tr('An', 'On'), !!c, () => { if (!c) store.changeCycle({ start: startOfWeek(), weeks: 4 }); })),
-    c ? [h('div', { class: 'stepper' },
+    c ? [h('div', { class: 'stepper goal-stepper' },
       h('button', { class: 'step', disabled: c.weeks <= 2, onclick: () => store.changeCycle({ ...c, weeks: c.weeks - 1 }) }, '−'),
       h('span', { class: 'step-value wide' }, tr(`${c.weeks} Wochen Aufbau + 1 Deload`, `${c.weeks} weeks build + 1 deload`)),
       h('button', { class: 'step', disabled: c.weeks >= 8, onclick: () => store.changeCycle({ ...c, weeks: c.weeks + 1 }) }, '+')),
+      h('div', { class: 'cycle-weeks' }, Array.from({ length: c.weeks + 1 }, (_, i) =>
+        h('span', { class: [i === c.weeks && 'deload', current === i + 1 && 'current'] }, i === c.weeks ? '🛌' : i + 1))),
       h('small', { class: 'accent' }, cycleLine())] : null,
     knowledgeLink('deload')); // Was bringt ein Deload? (Roadmap 43)
 }

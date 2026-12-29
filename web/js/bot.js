@@ -7,9 +7,9 @@ import { CATALOG } from './data.js';
 import { tr, appLanguage, isCardio, exName, equipmentLabel, fmtDate, fmtKcal, catalogEntry } from './core.js';
 import { store } from './store.js';
 import { sessionStats, maxHeartRate, heartZoneMinutes, heartZoneNames } from './stats.js';
-import { h, icon, chip } from './ui.js';
+import { h, icon, iconBtn, chip } from './ui.js';
 import { rerender, go, update } from './nav.js';
-import { baseName, openWiki, mainExercisesFor, evidenceLabel, openKnowledge } from './wiki.js';
+import { baseName, openWiki, mainExercisesFor, evidenceLabel, openKnowledge, openSupplement, openMuscle } from './wiki.js';
 import { MUSCLE_INFO } from './muscle-data.js';
 import { explain } from './explain.js';
 import { SUPPLEMENTS } from './supplement-data.js';
@@ -17,7 +17,7 @@ import { KNOWLEDGE } from './knowledge-data.js';
 import { screen, bottomNav } from './layout.js';
 import { levelsOf, levelLabels, levelTitle, regionLabel, muscleLabel, muscleOfRegion, levelColor, tappableFigure } from './bodymap.js';
 import { MUSCLES } from './body-data.js';
-import { wizard, WIZARD_STAGES, equipmentChoices, pickExercises, createWizardWorkout } from './wizard.js';
+import { workoutPreview, wizard, WIZARD_STAGES, equipmentChoices, pickExercises, createWizardWorkout } from './wizard.js';
 
 // ---------- Text vergleichen ----------
 
@@ -123,8 +123,8 @@ const suggestions = () => [tr('Erstelle mir ein Workout', 'Create a workout for 
 /** Begrüßung; recent = zuletzt trainierte Übung (Grundübung) → passender erster Vorschlag */
 const greeting = recent => ({
   bot: true,
-  text: tr('Hallo! 👋 Ich kenne alle Übungen, Muskeln und Supplements aus dem Wiki und die Funktionen der App. Frag mich z. B. nach der Ausführung einer Übung, nach Übungen für einen Muskel, nach einem Supplement oder wie etwas in der App funktioniert – oder sag „Erstelle mir ein Workout“.',
-    "Hi! 👋 I know every exercise, muscle and supplement in the wiki and the app's features. Ask me how to do an exercise, which exercises train a muscle, about a supplement, or how something in the app works – or say \"Create a workout for me\"."),
+  welcome: true,
+  text: tr('Frag mich zu Übungen, Muskeln, Supplements oder zur App. Ich kann dir auch ein Workout zusammenstellen.', 'Ask me about exercises, muscles, supplements or the app. I can also build a workout for you.'),
   suggestions: (s => recent ? [s[0], tr(`Wie mache ich ${recent}?`, `How do I do ${recent}?`), ...s.slice(1, 4)] : s)(suggestions()),
 });
 
@@ -288,7 +288,7 @@ function supplementAnswer(id) {
   if (s.risks?.length) text += NL + NL + tr('Nebenwirkungen:', 'Side effects:') + s.risks.map(x => NL + '⚠ ' + t(x)).join('');
   text += NL + NL + tr('Mehr im Wiki unter „Supplements“. Keine Beratung – bei Erkrankungen oder Medikamenten ärztlich abklären.',
     'More in the wiki under "Supplements". Not advice – ask a doctor if you have conditions or take medication.');
-  return { bot: true, text };
+  return { bot: true, text, supplement: id };
 }
 
 /** Infos aus dem Muskel-Wiki; nur „general“ → alles, sonst nur die gefragten Teile (wie Bot.kt) */
@@ -307,7 +307,7 @@ function muscleAnswer(id, sections) {
   text += NL + NL + tr('Mehr im Wiki unter „Muskeln“. Keine Diagnose – bei starken oder anhaltenden Beschwerden ärztlich abklären.',
     'More in the wiki under "Muscles". Not a diagnosis – see a doctor for severe or persistent problems.');
   const main = mainExercisesFor(id);
-  return { bot: true, text, groups: main.length ? [[tr('🔴 Übungen dafür', '🔴 Exercises for it'), main.slice(0, 15)]] : [] };
+  return { bot: true, text, muscle: id, groups: main.length ? [[tr('🔴 Übungen dafür', '🔴 Exercises for it'), main.slice(0, 15)]] : [] };
 }
 
 /** Übungen, bei denen eine Region bzw. ein Muskel Hauptarbeit leistet (und unterstützend mitarbeitet) */
@@ -332,6 +332,7 @@ function targetAnswer(key) {
   return {
     bot: true,
     text: tr(`Übungen für ${label} – antippen öffnet das Wiki:`, `Exercises for ${label} – tap to open the wiki:`),
+    muscle: MUSCLE_INFO[muscle] ? muscle : null,
     groups: [
       main.length ? [tr('🔴 Hauptarbeit', '🔴 Main work'), main.slice(0, 15)] : null,
       moderate.length ? [tr('🟠 Arbeitet mit', '🟠 Assists'), moderate.slice(0, 10)] : null,
@@ -348,6 +349,7 @@ let scrollDown = false;
 
 function ask(q) {
   if (!q.trim()) return;
+  document.getElementById('bot-input')?.blur();
   history.push({ bot: false, text: q.trim() });
   const words = splitCompounds(tokens(q));
   if (wantsWorkout(words)) startWizard(presetMuscles(words)); else history.push(answer(q));
@@ -421,6 +423,12 @@ function presetMuscles(words) {
   return out;
 }
 
+export function openWizard() {
+  if (!history.at(-1)?.widget) startWizard();
+  scrollDown = true;
+  go({ bot: true });
+}
+
 function startWizard(preset = {}) {
   wizard.reset();
   Object.assign(wizard.muscles, preset);
@@ -471,10 +479,18 @@ function wizardCreate(store) {
 }
 
 /** Schritt unter der Blase; nur der letzte ist bedienbar */
+function wizardHeader(step, title) {
+  return h('div', { class: 'wizard-head' }, h('b', null, title), h('span', null, step + ' / 2'),
+    h('progress', { max: 2, value: step }));
+}
+
 function wizardStep(m, active, store) {
   if (m.widget === 'MUSCLES') {
     const sel = wizard.muscles;
     return h('div', { class: ['card pad-m wizard', !active && 'inactive'] },
+      wizardHeader(1, tr('Muskeln', 'Muscles')),
+      h('div', { class: 'wizard-key' }, WIZARD_STAGES.map((stage, i) =>
+        h('span', null, h('i', { style: 'background:' + levelColor(stage) }), (i + 1) + '× ' + stageTitle(stage)))),
       tappableFigure(r => levelColor(sel[muscleOfRegion(r)]), id => { if (active) { wizard.tap(id); rerender(); } }),
       h('div', { class: 'chips wrap' }, Object.keys(MUSCLES).map(id =>
         chip(muscleLabel(id), sel[id] != null, () => { if (active) { wizard.tap(id); rerender(); } },
@@ -483,34 +499,76 @@ function wizardStep(m, active, store) {
   }
   if (m.widget === 'EQUIPMENT') {
     const sel = wizard.equipment;
+    const picked = active ? pickExercises(store) : [];
     const toggle = e => { const i = sel.indexOf(e); if (i >= 0) sel.splice(i, 1); else sel.push(e); rerender(); };
     return h('div', { class: ['card pad-m wizard', !active && 'inactive'] },
+      wizardHeader(2, tr('Geräte', 'Equipment')),
       h('div', { class: 'chips wrap' },
         chip(tr('Egal (alle)', 'Any (all)'), !sel.length, () => { if (active) { sel.length = 0; rerender(); } }),
         equipmentChoices().map(e => chip(equipmentLabel(e), sel.includes(e), () => { if (active) toggle(e); }))),
-      active ? h('div', { class: 'wizard-actions' }, h('button', { class: 'btn', onclick: () => wizardCreate(store) }, tr('Workout erstellen', 'Create workout'))) : null);
+      active ? picked.length ? workoutPreview(picked) : h('p', { class: 'muted' },
+        tr('Dazu habe ich mit diesen Geräten keine passenden Übungen gefunden. Wähle bitte andere oder mehr Geräte.',
+          "I couldn't find matching exercises with that equipment. Please pick other or more equipment.")) : null,
+      active ? h('div', { class: 'wizard-actions' }, h('button', { class: 'btn', disabled: !picked.length, onclick: () => wizardCreate(store) }, tr('Workout erstellen', 'Create workout'))) : null);
   }
   return null;
 }
 
 let wizardStore = null; // von botScreen gesetzt
 
+function wikiLink(title, onclick) {
+  return h('button', { class: 'chat-link', onclick }, icon('book', 20),
+    h('span', { class: 'grow' }, tr('Im Wiki öffnen', 'Open in wiki') + (title ? ' · ' + title : '')), icon('chevron', 16));
+}
+
+function answerLine(line) {
+  const match = /^(\d+\.|[•✓⚠]) (.+)$/.exec(line);
+  if (match) return h('div', { class: 'chat-point' },
+    h('b', { class: match[1] === '⚠' ? 'warn' : '' }, match[1].replace('.', '')), h('span', null, match[2]));
+  if (!line.trim()) return h('div', { class: 'chat-space' });
+  return h(line.endsWith(':') ? 'strong' : 'p', null, line);
+}
+
+function message(m) {
+  if (m.welcome && history.length === 1) return [
+    h('div', { class: 'chat-welcome' }, icon('chat'), h('h2', null, tr('Wie kann ich dir helfen?', 'How can I help?')), h('p', null, m.text)),
+    m.suggestions.map((s, i) => h('button', { class: 'chat-prompt', onclick: () => ask(s) },
+      icon(i ? 'chat' : 'dumbbell', 20), h('span', { class: 'grow' }, s), icon('chevron', 16))),
+  ];
+  const simple = h('div', { class: 'bubble-text' }, m.text);
+  if (!m.bot) return h('div', { class: 'bubble me' }, simple);
+  const base = !m.muscle && m.groups?.length === 1 && m.groups[0][1].length === 1 ? m.groups[0][1][0] : null;
+  const link = m.article ? wikiLink(null, () => openKnowledge(m.article))
+    : m.supplement ? wikiLink(null, () => openSupplement(m.supplement))
+    : m.muscle ? wikiLink(muscleLabel(m.muscle), () => openMuscle(m.muscle))
+    : base ? wikiLink(null, () => openWiki(base)) : null;
+  const [title, ...lines] = m.text.split('\n');
+  return h('div', { class: 'bubble bot' },
+    link || m.groups?.length ? [h('h2', null, title), link, lines.map(answerLine)] : simple,
+    base ? null : (m.groups ?? []).map(([label, bases]) => [
+      h('div', { class: 'wiki-group' }, label, h('small', null, String(bases.length))),
+      h('div', { class: 'chips wrap' }, bases.map(b => h('button', { class: 'chip', onclick: () => openWiki(b) },
+        baseName(b), icon('chevron', 14)))),
+    ]));
+}
+
+function latestAnswer(withQuestion = false) {
+  const replies = document.querySelectorAll('main.content .chat > .bot');
+  const last = replies[replies.length - 1];
+  const prev = last?.previousElementSibling;
+  const showQuestion = withQuestion === true && prev?.classList.contains('me') && prev.textContent.length < 100 && !prev.textContent.includes('\n');
+  (showQuestion ? prev : last)?.scrollIntoView({ block: 'start' });
+}
+
 export function botTab(recent = null) {
   if (!history.length) history.push(greeting(recent));
-  // Nach einer neuen Antwort ans Ende scrollen (nach dem Neuaufbau des Bildschirms)
   if (scrollDown) {
     scrollDown = false;
-    setTimeout(() => { const m = document.querySelector('main.content'); if (m) m.scrollTop = m.scrollHeight; }, 0);
+    setTimeout(() => latestAnswer(true), 0);
   }
   return h('div', { class: 'chat' }, history.map((m, i) => [
-    h('div', { class: ['bubble', m.bot ? 'bot' : 'me'] },
-      h('div', { class: 'bubble-text' }, m.text),
-      (m.groups ?? []).map(([title, bases]) => [
-        h('small', { class: 'bubble-group' }, title),
-        h('div', { class: 'chips wrap' }, bases.map(b => h('button', { class: 'chip', onclick: () => openWiki(b) }, baseName(b)))),
-      ])),
+    message(m),
     m.widget ? wizardStep(m, i === history.length - 1, wizardStore) : null,
-    m.article ? h('div', null, h('button', { class: 'btn', onclick: () => openKnowledge(m.article) }, tr('📚 Artikel öffnen', '📚 Open article'))) : null,
     m.workoutId != null ? h('div', null, h('button', { class: 'btn', onclick: () => go({ bot: false, workoutId: m.workoutId }) }, icon('list', 18), tr('Workout öffnen', 'Open workout'))) : null,
   ]));
 }
@@ -520,16 +578,16 @@ export function botInput() {
   const last = history[history.length - 1];
   const send = () => ask(document.getElementById('bot-input')?.value ?? input);
   return h('div', { class: 'chat-bar' },
-    last?.suggestions?.length ? h('div', { class: 'chips hscroll-chips chat-suggestions' },
+    !last?.welcome && last?.suggestions?.length ? h('div', { class: 'chips hscroll-chips chat-suggestions' },
       last.suggestions.map(s => h('button', { class: 'chip', onclick: () => ask(s) }, s))) : null,
     h('div', { class: 'chat-input' },
       h('input', {
         id: 'bot-input', type: 'text', value: input, placeholder: tr('Frag mich etwas …', 'Ask me something …'),
         enterkeyhint: 'send', autocomplete: 'off',
-        oninput: e => { input = e.target.value; },
+        oninput: e => { input = e.target.value; e.target.nextElementSibling.disabled = !input.trim(); },
         onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); send(); } },
       }),
-      h('button', { class: 'chat-send', onclick: send, 'aria-label': tr('Senden', 'Send') }, icon('send'))));
+      h('button', { class: 'chat-send', disabled: !input.trim(), onclick: send, 'aria-label': tr('Senden', 'Send') }, icon('send'))));
 }
 
 /** Bildschirm „Fragen“ (wie BotScreen in BotTab.kt): erster Vorschlag passt zur zuletzt trainierten Übung. */
@@ -540,7 +598,8 @@ export function botScreen(store) {
   const recent = base && WIKI[base] ? baseName(base) : null;
   return screen({
     title: tr('Fragen', 'Ask'), back: true, key: 'bot',
-    content: h('div', { class: 'pad' }, botTab(recent)),
+    actions: history.length > 1 ? [iconBtn('chevron', latestAnswer, { cls: 'chat-latest', label: tr('Zur letzten Antwort', 'Latest answer') })] : [],
+    content: botTab(recent),
     // Eingabe + dieselbe Navigationsleiste wie auf der Startseite (Tab → Startseite mit diesem Tab)
     bottom: [botInput(), bottomNav(-1, i => update({ bot: false, wiki: false, free: false, tab: i }), () => {})],
   });

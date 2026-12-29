@@ -192,7 +192,7 @@ function computeRecordEvents(store) {
     let best = null;
     for (const day of days.values()) {
       const top = day.reduce((a, b) => (metric(b) > metric(a) ? b : a));
-      if (best != null && metric(top) > best) events.push({ exercise: name, set: top });
+      if (best != null && metric(top) > best) events.push({ exercise: name, set: top, gain: metric(top) - best });
       if (best == null || metric(top) > best) best = metric(top);
     }
   }

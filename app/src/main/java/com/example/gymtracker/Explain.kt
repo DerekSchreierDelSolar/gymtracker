@@ -1,6 +1,7 @@
 package com.example.gymtracker
 
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -113,11 +114,12 @@ fun ExplainDialog(e: Explanation, onDismiss: () -> Unit) {
     LaunchedEffect(Unit) { Hints.used(Hints.STATS) }
     var more by remember { mutableStateOf(false) }
     if (more && e.more != null) { KnowledgeSheet(e.more, onDismiss = onDismiss); return }
-    AlertDialog(
+    AppDialog(
+        symbol = Ico.INFO, scrollMessage = true,
         onDismissRequest = onDismiss,
         title = { Text(e.title) },
         text = { Text(e.text) },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("OK") } },
+        confirmButton = { Button(onClick = onDismiss) { Text("OK") } },
         dismissButton = if (e.more != null && Knowledge.byId(e.more) != null) {
             { TextButton(onClick = { more = true }) { Text(tr("📚 Mehr dazu", "📚 Learn more")) } }
         } else null

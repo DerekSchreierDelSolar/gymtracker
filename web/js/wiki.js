@@ -7,9 +7,9 @@ import { SUPPLEMENTS } from './supplement-data.js';
 import { KNOWLEDGE } from './knowledge-data.js';
 import { MUSCLES } from './body-data.js';
 import { CATALOG } from './data.js';
-import { tr, exName, sortByName, isGerman, isCardio, GROUP_KEYS, equipmentLabel } from './core.js';
+import { tr, exName, sortByName, isGerman, isCardio, GROUP_KEYS, groupLabel, groupColor, equipmentLabel } from './core.js';
 import { exerciseIconHtml } from './pictograms.js';
-import { h, icon, iconBtn, groupHeader, muted, chip, dialog } from './ui.js';
+import { statusNotice, h, icon, iconBtn, muted, dialog } from './ui.js';
 import { nav, update, openDialog, closeDialog } from './nav.js';
 import { screen } from './layout.js';
 import { explain, explainDialog } from './explain.js';
@@ -18,6 +18,11 @@ import { muscleMap, musclesOf, levelsOf, bodyFigure, tappableFigure, muscleLabel
 /** [de, en] → aktuelle Sprache */
 const t = pair => tr(pair[0], pair[1]);
 
+const variants = new Map();
+for (const c of CATALOG) {
+  if (!variants.has(c.base)) variants.set(c.base, []);
+  variants.get(c.base).push(c);
+}
 const byName = new Map(CATALOG.map(c => [c.name, c]));
 /** Klammertext eines Katalog-Namens: „Bankdrücken (Kurzhantel)“ → „Kurzhantel“. */
 const variantKey = c => c.name.slice(c.base.length).trim().replace(/^\(|\)$/g, '');
@@ -64,7 +69,7 @@ export function safetyLine(name) {
 /** Anzeigename einer Grundübung. Englisch: kürzester EN-Name der Varianten (z. B. „Bench Press“). */
 export function baseName(base) {
   if (isGerman()) return base;
-  const en = CATALOG.filter(c => c.base === base).map(c => c.en).sort((a, b) => a.length - b.length)[0];
+  const en = (variants.get(base) ?? []).map(c => c.en).sort((a, b) => a.length - b.length)[0];
   return tr(base, en ?? base);
 }
 
@@ -87,7 +92,7 @@ function wikiSheet(name) {
   return h('div', { class: 'dialog-backdrop sheet-backdrop', onclick: e => { if (e.target === e.currentTarget) closeDialog(); } },
     h('div', { class: 'sheet', role: 'dialog' },
       h('div', { class: 'sheet-handle', onclick: closeDialog }),
-      h('div', { class: 'sheet-body' }, wikiContent(name, { header: true, muscles: true }))));
+      h('div', { class: 'sheet-body wiki-article' }, wikiContent(name, { header: true, muscles: true }))));
 }
 
 /**
@@ -99,10 +104,10 @@ export function wikiContent(name, { header, muscles }) {
   if (!entry) return null;
   const cat = byName.get(name);
   const base = cat?.base ?? name;
-  const first = cat ?? CATALOG.find(c => c.base === base);
+  const first = cat ?? variants.get(base)?.[0];
   const notes = cat
     ? (entry.variants?.[variantKey(cat)] ? [[equipmentLabel(cat.equipment), entry.variants[variantKey(cat)]]] : [])
-    : CATALOG.filter(c => c.base === base && entry.variants?.[variantKey(c)]).map(c => [exName(c.name), entry.variants[variantKey(c)]]);
+    : (variants.get(base) ?? []).filter(c => entry.variants?.[variantKey(c)]).map(c => [exName(c.name), entry.variants[variantKey(c)]]);
   const m = muscles ? musclesOf(name) : null;
   return [
     header ? h('div', { class: 'wiki-head' },
@@ -135,7 +140,7 @@ export function wikiContent(name, { header, muscles }) {
 
 /** Grundübungen (ohne Cardio), bei denen der Muskel Hauptarbeit leistet – alphabetisch */
 export function mainExercisesFor(muscle) {
-  const bases = Object.keys(WIKI).filter(b => CATALOG.some(c => c.base === b && !isCardio(c.group) && c.group !== 'DEHNEN'))
+  const bases = Object.keys(WIKI).filter(b => variants.get(b)?.some(c => !isCardio(c.group) && c.group !== 'DEHNEN'))
     .filter(b => { const m = musclesOf(b); return m && Object.entries(levelsOf(m)).some(([k, v]) => muscleOfRegion(k) === muscle && v >= 0.8); });
   return sortByName(bases, baseName);
 }
@@ -146,7 +151,7 @@ function muscleSheet(id) {
   return h('div', { class: 'dialog-backdrop sheet-backdrop', onclick: e => { if (e.target === e.currentTarget) closeDialog(); } },
     h('div', { class: 'sheet', role: 'dialog' },
       h('div', { class: 'sheet-handle', onclick: closeDialog }),
-      h('div', { class: 'sheet-body' }, muscleContent(id))));
+      h('div', { class: 'sheet-body wiki-article' }, muscleContent(id))));
 }
 
 function muscleContent(id) {
@@ -170,7 +175,7 @@ function muscleContent(id) {
     exercises.length ? [
       h('h3', null, tr('Übungen (Hauptarbeit)', 'Exercises (main work)')),
       exercises.map(b => {
-        const c = CATALOG.find(x => x.base === b);
+        const c = variants.get(b)[0];
         return h('button', { class: 'cat-row', onclick: () => openWiki(b) },
           h('span', { html: exerciseIconHtml(c.name, c.group, 64) }),
           h('div', { class: 'grow' }, h('span', null, baseName(b))),
@@ -190,7 +195,7 @@ function muscleList(query) {
   return [
     q ? null : h('div', { class: 'muscle-wiki-figure' }, tappableFigure(() => null, openMuscle),
       muted(tr('Muskel antippen oder aus der Liste wählen', 'Tap a muscle or pick one from the list'), 'small center')),
-    ids.length ? null : muted(tr('Kein Muskel gefunden.', 'No muscle found.')),
+    ids.length ? wikiGroup(tr('Muskeln', 'Muscles'), ids.length) : statusNotice(tr('Kein Muskel gefunden.', 'No muscle found.'), 'search'),
     ids.map(id => h('button', { class: 'cat-row', onclick: () => openMuscle(id) },
       h('div', { class: 'grow' }, h('span', null, muscleLabel(id)), h('small', { class: 'muted' }, MUSCLE_INFO[id].latin)),
       h('span', { class: 'muted' }, icon('chevron')))),
@@ -214,7 +219,7 @@ function supplementSheet(id) {
   return h('div', { class: 'dialog-backdrop sheet-backdrop', onclick: e => { if (e.target === e.currentTarget) closeDialog(); } },
     h('div', { class: 'sheet', role: 'dialog' },
       h('div', { class: 'sheet-handle', onclick: closeDialog }),
-      h('div', { class: 'sheet-body' },
+      h('div', { class: 'sheet-body wiki-article' },
         h('div', null, h('h2', null, t(s.name)), h('p', { class: 'accent' }, t(s.category))),
         h('div', { class: 'row-s' }, evidenceBadge(s.evidence), s.deficiencyOnly ? h('span', { class: 'deficiency-badge' }, tr('Nur bei Mangel', 'Only if deficient')) : null),
         h('p', { class: 'supp-summary' }, t(s.summary)),
@@ -231,19 +236,22 @@ function supplementSheet(id) {
 /** Reiter „Supplements“: nach Evidenz gruppiert (gut belegt zuerst), innerhalb alphabetisch */
 function supplementList(query) {
   const q = norm(query);
-  const all = Object.entries(SUPPLEMENTS).filter(([, s]) => !q ||
+  const all = Object.entries(SUPPLEMENTS)
+    .filter(([, s]) => nav.wikiEvidence == null || s.evidence === nav.wikiEvidence)
+    .filter(([, s]) => !q ||
     [...s.name, ...s.category, t(s.name), t(s.category)].some(x => norm(x).includes(q)) || s.keys.some(k => norm(k).includes(q)));
   return [
     q ? null : muted(tr('Was bringt was? Einstufung nach aktueller Studienlage – das meiste erreichst du über Training, Schlaf und Ernährung.',
       'What actually works? Rated by current evidence – most results come from training, sleep and diet.'), 'small'),
-    all.length ? null : muted(tr('Kein Supplement gefunden.', 'No supplement found.')),
+    all.length ? null : statusNotice(tr('Kein Supplement gefunden.', 'No supplement found.'), 'search'),
     [3, 2, 1, 0].map(level => {
       const group = sortByName(all.filter(([, s]) => s.evidence === level), ([, s]) => t(s.name));
       return group.length ? [
-        h('div', { class: 'evidence-header' }, h('i', { style: `background:${evidenceColor(level)}` }), evidenceLabel(level)),
+        wikiGroup(evidenceLabel(level), group.length, evidenceColor(level)),
         group.map(([id, s]) => h('button', { class: 'cat-row', onclick: () => openSupplement(id) },
           h('div', { class: 'grow' }, h('span', null, t(s.name)),
-            h('small', { class: 'muted' }, (s.deficiencyOnly ? tr('Nur bei Mangel · ', 'Only if deficient · ') : '') + t(s.summary))),
+            s.deficiencyOnly ? h('span', { class: 'deficiency-badge' }, tr('Nur bei Mangel', 'Only if deficient')) : null,
+            h('small', { class: 'muted' }, t(s.summary))),
           h('span', { class: 'muted' }, icon('chevron')))),
       ] : null;
     }),
@@ -262,7 +270,7 @@ function knowledgeSheet(id) {
   return h('div', { class: 'dialog-backdrop sheet-backdrop', onclick: e => { if (e.target === e.currentTarget) closeDialog(); } },
     h('div', { class: 'sheet', role: 'dialog' },
       h('div', { class: 'sheet-handle', onclick: closeDialog }),
-      h('div', { class: 'sheet-body' },
+      h('div', { class: 'sheet-body wiki-article' },
         h('div', null, h('h2', null, `${a.emoji} ${t(a.title)}`), h('p', { class: 'accent' }, knowledgeGroupLabel(a.group))),
         h('div', { class: 'card knowledge-short' }, h('small', null, tr('Kurz gesagt', 'In short')), h('p', null, t(a.summary))),
         a.text.map(p => h('p', null, t(p))),
@@ -283,11 +291,11 @@ function knowledgeList(query) {
   const all = Object.entries(KNOWLEDGE).filter(([, a]) => !q ||
     [...a.title, t(a.title), t(a.summary)].some(x => norm(x).includes(q)) || a.keys.some(k => norm(k).includes(q)));
   return [
-    all.length ? null : muted(tr('Kein Artikel gefunden.', 'No article found.')),
+    all.length ? null : statusNotice(tr('Kein Artikel gefunden.', 'No article found.'), 'search'),
     KNOWLEDGE_GROUPS.map(g => {
       const list = all.filter(([, a]) => a.group === g);
       return list.length ? [
-        h('div', { class: 'evidence-header' }, knowledgeGroupLabel(g)),
+        wikiGroup(knowledgeGroupLabel(g), list.length),
         list.map(([id, a]) => h('button', { class: 'cat-row', onclick: () => openKnowledge(id) },
           h('span', { class: 'knowledge-emoji' }, a.emoji),
           h('div', { class: 'grow' }, h('span', null, t(a.title)), h('small', { class: 'muted' }, t(a.summary))),
@@ -297,42 +305,62 @@ function knowledgeList(query) {
   ];
 }
 
-/** Wiki-Übersicht: Reiter Übungen (alle Grundübungen nach Muskelgruppe) / Muskeln / Supplements, mit Suche. */
+function wikiGroup(label, count, color) {
+  return h('h3', { class: 'wiki-group' }, color ? h('i', { style: 'background:' + color }) : null,
+    label, h('small', null, String(count)));
+}
+
+function exerciseList(query) {
+  const q = query.trim().toLowerCase();
+  const hits = q ? machineHits(q) : null;
+  const bases = [];
+  for (const [base, list] of variants) {
+    if (WIKI[base] && (!q || list.some(c => nameMatches(c.name, q) || hits.has(c.name)))) bases.push(list[0]);
+  }
+  if (!bases.length) return statusNotice(tr('Keine Übung gefunden.', 'No exercise found.'), 'search');
+  return GROUP_KEYS.map(g => {
+    const list = sortByName(bases.filter(c => c.group === g), c => baseName(c.base));
+    return list.length ? [wikiGroup(groupLabel(g), list.length, groupColor(g)), list.map(c =>
+      h('button', { class: 'cat-row', onclick: () => openWiki(c.base) },
+        h('span', { html: exerciseIconHtml(c.name, g, 56) }),
+        h('div', { class: 'grow' }, h('span', null, baseName(c.base)), h('small', { class: 'muted' }, t(WIKI[c.base].muscles))),
+        h('span', { class: 'muted' }, icon('chevron'))))] : null;
+  });
+}
+
 export function wikiScreen() {
   const tab = nav.wikiTab;
-  const muscles = tab === 1;
-  const q = nav.wikiQuery.trim().toLowerCase();
-  const bases = [];
-  const seen = new Set();
-  for (const c of CATALOG) {
-    if (seen.has(c.base) || !WIKI[c.base]) continue;
-    seen.add(c.base);
-    if (!q || CATALOG.some(v => v.base === c.base && (nameMatches(v.name, q) || machineHits(q).has(v.name)))) bases.push(c);
-  }
-  const byGroup = GROUP_KEYS.map(g => [g, sortByName(bases.filter(c => c.group === g), c => baseName(c.base))]).filter(([, l]) => l.length);
-
+  const query = nav.wikiQueries[tab];
+  const change = patch => {
+    const main = document.querySelector('main.content');
+    if (main) main.scrollTop = 0;
+    update(patch);
+  };
+  const search = value => change({ wikiQueries: nav.wikiQueries.map((q, i) => i === tab ? value : q) });
+  const placeholder = [tr('Übung suchen', 'Search exercise'), tr('Muskel suchen', 'Search muscle'),
+    tr('Supplement suchen', 'Search supplement'), tr('Artikel suchen', 'Search articles')][tab];
+  const filter = tab === 2 ? h('label', { class: 'wiki-filter' }, icon('filter', 22),
+    h('select', { 'aria-label': tr('Filter', 'Filter'),
+      onchange: e => change({ wikiEvidence: e.target.value === '' ? null : Number(e.target.value) }) },
+      [null, 3, 2, 1, 0].map(level => h('option', { value: String(level ?? ''), selected: level === nav.wikiEvidence },
+        level == null ? tr('Alle', 'All') : evidenceLabel(level))))) : null;
   return screen({
-    title: tr('Wiki', 'Wiki'), back: true, key: 'wiki',
-    actions: [iconBtn('chat', () => update({ bot: true }), { label: tr('Fragen', 'Ask') })], // Frage an den Bot
-    content: h('div', { class: 'pad' },
-      h('div', { class: 'segments wiki-tabs' },
-        [tr('Übungen', 'Exercises'), tr('Muskeln', 'Muscles'), 'Supplements', tr('Wissen', 'Learn')].map((label, i) =>
-          chip(label, tab === i, () => update({ wikiTab: i, wikiQuery: '' })))),
-      h('label', { class: 'search wiki-search' }, icon('search', 20),
-        h('input', {
-          id: 'wiki-search', type: 'search', value: nav.wikiQuery,
-          placeholder: [tr('Übung suchen', 'Search exercise'), tr('Muskel suchen', 'Search muscle'), tr('Supplement suchen', 'Search supplement'), tr('Artikel suchen', 'Search articles')][tab],
-          autocomplete: 'off', enterkeyhint: 'search',
-          oninput: e => update({ wikiQuery: e.target.value }),
-          onkeydown: e => { if (e.key === 'Enter') e.target.blur(); },
-        })),
-      tab === 3 ? knowledgeList(nav.wikiQuery) : tab === 2 ? supplementList(nav.wikiQuery) : muscles ? muscleList(nav.wikiQuery) : [
-        byGroup.length ? null : muted(tr('Keine Übung gefunden.', 'No exercise found.')),
-        byGroup.map(([g, list]) => [groupHeader(g), list.map(c =>
-          h('button', { class: 'cat-row', onclick: () => openWiki(c.base) },
-            h('span', { html: exerciseIconHtml(c.name, g, 72) }),
-            h('div', { class: 'grow' }, h('span', null, baseName(c.base)), h('small', { class: 'muted' }, t(WIKI[c.base].muscles))),
-            h('span', { class: 'muted' }, icon('chevron'))))]),
-      ]),
+    title: tr('Wiki', 'Wiki'), back: true, key: 'wiki-' + tab,
+    actions: [iconBtn('chat', () => update({ bot: true }), { label: tr('Fragen', 'Ask') })],
+    content: h('div', { class: 'pad wiki-results' },
+      h('div', { class: 'wiki-tools' },
+        h('div', { class: 'wiki-tabs' },
+          [tr('Übungen', 'Exercises'), tr('Muskeln', 'Muscles'), 'Supplements', tr('Wissen', 'Learn')].map((label, i) =>
+            h('button', { 'aria-pressed': String(tab === i), onclick: () => update({ wikiTab: i }) },
+              icon(['dumbbell', 'body', 'info', 'book'][i], 18), label))),
+        h('div', { class: 'wiki-query' },
+          h('div', { class: 'search wiki-search' }, icon('search', 20),
+            h('input', { id: 'wiki-search', type: 'search', value: query, placeholder, 'aria-label': placeholder,
+              autocomplete: 'off', enterkeyhint: 'search', oninput: e => search(e.target.value),
+              onkeydown: e => { if (e.key === 'Enter') e.target.blur(); } }),
+            query ? iconBtn('close', () => search(''), { label: tr('Zurücksetzen', 'Reset') }) : null), filter),
+        filter && nav.wikiEvidence != null ? h('button', { class: 'chip selected', onclick: () => change({ wikiEvidence: null }) },
+          evidenceLabel(nav.wikiEvidence), icon('close', 16)) : null),
+      [exerciseList, muscleList, supplementList, knowledgeList][tab](query)),
   });
 }

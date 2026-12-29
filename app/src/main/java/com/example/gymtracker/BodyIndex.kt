@@ -66,11 +66,12 @@ fun BodyIndexLine(store: GymStore) {
         )
         IconAction(Ico.INFO, onClick = { info = true }, tint = MaterialTheme.colorScheme.primary)
     }
-    if (info) AlertDialog(
+    if (info) AppDialog(
+        symbol = Ico.INFO,
         onDismissRequest = { info = false },
         title = { Text("BMI & FFMI") },
         text = { Text(bodyIndexInfo()) },
-        confirmButton = { TextButton(onClick = { info = false }) { Text("OK") } }
+        confirmButton = { Button(onClick = { info = false }) { Text("OK") } }
     )
 }
 

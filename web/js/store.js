@@ -2,6 +2,7 @@
 // Gespeichert wird im selben JSON-Format wie die Android-App (Export/Import funktioniert in beide Richtungen),
 // und zwar im localStorage des Browsers.
 
+import { accentOf, themeOf } from './theme.js';
 import { nowMs } from './core.js';
 import { RENAMED_EXERCISES, TEMPLATES } from './data.js';
 import { orderedHomeCards, HOME_CARDS } from './homecards.js';
@@ -151,6 +152,7 @@ class GymStore {
   /** Ausgeblendete Startseiten-Karten (Roadmap 41): IDs; JSON settings.homeHidden nur wenn nicht leer */
   homeHidden = [];
   themeMode = 'system';
+  accent = accentOf('indigo');
   profile = {};          // optional für genauere kcal: { sex: 'm'|'f', birthYear, height } – wie GymStore.profile
   measures = [];         // Körpermaße [{ time, type, value }] (measures.js) – wie GymStore.measures
   cycle = null;          // Trainingsblock mit Deload { start, weeks } (cycle.js) – wie GymStore.cycle
@@ -312,7 +314,8 @@ class GymStore {
     this.homeCards = Array.isArray(s.homeCards) ? s.homeCards.filter(x => typeof x === 'string' && x) : [];
     this.homeHidden = Array.isArray(s.homeHidden) ? [...new Set(s.homeHidden.filter(x => typeof x === 'string' && x))] : [];
     this.lastExport = num(s.lastExport) ?? 0;
-    this.themeMode = s.theme ?? 'system';
+    this.themeMode = themeOf(s.theme);
+    this.accent = accentOf(s.accent);
     setAppLanguage(s.language ?? 'de');
     setWeightUnit(s.unit);
 
@@ -404,6 +407,7 @@ class GymStore {
         restSeconds: this.restSeconds,
         lastExport: this.lastExport,
         theme: this.themeMode,
+        ...(this.accent.id !== 'indigo' ? { accent: this.accent.id } : {}),
         language: appLanguage,
         ...(isLb() ? { unit: 'lb' } : {}),
         weeklyGoal: this.weeklyGoal,
@@ -511,7 +515,8 @@ class GymStore {
   }
   /** Reihenfolge und Sichtbarkeit auf Standard */
   resetHomeCards() { this.homeCards = []; this.homeHidden = []; this.#save(); }
-  setTheme(mode) { this.themeMode = mode; this.#save(); }
+  setAccent(id) { this.accent = accentOf(id); this.#save(); }
+  setTheme(mode) { this.themeMode = themeOf(mode); this.#save(); }
   /** Profil ändern; null/ungültig = Feld entfernen */
   updateProfile(changes) {
     const p = { ...this.profile, ...changes };

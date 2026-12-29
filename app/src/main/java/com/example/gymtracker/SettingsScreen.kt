@@ -1,10 +1,22 @@
 package com.example.gymtracker
 
+import com.example.gymtracker.ui.theme.Accent
+
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -29,10 +41,11 @@ import java.util.Locale
 // Zeile mit Kurz-Zusammenfassung → Unterseite mit den eigentlichen Einstellungen (ProfileSettings, CycleSettings …).
 // Web: settingsScreen in screens/settings.js (nav.settings / nav.settingsPage).
 
-private enum class SettingsPage { PROFILE, REST, CYCLE, REMINDER, HEALTH, BACKUP, HOME, STUDIO }
+private enum class SettingsPage { PROFILE, REST, CYCLE, REMINDER, HEALTH, BACKUP, HOME, STUDIO, DESIGN }
 
 @Composable
 private fun SettingsPage.title(): String = when (this) {
+    SettingsPage.DESIGN -> tr("Design", "Theme")
     SettingsPage.PROFILE -> tr("Profil für Kalorien", "Profile for calories")
     SettingsPage.REST -> tr("Pausen-Timer", "Rest timer")
     SettingsPage.CYCLE -> tr("Trainingsblock mit Deload", "Training block with deload")
@@ -58,32 +71,49 @@ fun SettingsScreen(store: GymStore, onBack: () -> Unit, initialPage: String? = n
 
     Scaffold(topBar = {
         TopAppBar(
-            title = { Text(page?.title() ?: tr("Einstellungen", "Settings")) },
+            title = {
+                if (page == null) Text(tr("Einstellungen", "Settings"), fontWeight = FontWeight.Bold)
+                else Column {
+                    Text(when (page) {
+                        SettingsPage.DESIGN, SettingsPage.HOME -> tr("Darstellung", "Appearance")
+                        SettingsPage.HEALTH, SettingsPage.BACKUP -> tr("Verbindungen & Daten", "Connections & data")
+                        else -> tr("Training", "Training")
+                    }, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
+                    Text(page.title(), style = MaterialTheme.typography.titleLarge, maxLines = 2,
+                        overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Bold)
+                }
+            },
             navigationIcon = { IconAction(Ico.BACK, onClick = { if (page != null && !direct) pageName = null else onBack() }) }
         )
     }) { padding ->
         // eigene Scroll-Position je Seite (key = Seite)
-        val scroll = key(page) { rememberScrollState() }
+        val overviewScroll = rememberScrollState()
+        val scroll = if (page == null) overviewScroll else key(page) { rememberScrollState() }
         Column(
             Modifier
                 .padding(padding)
+                .consumeWindowInsets(padding)
+                .imePadding()
                 .fillMaxSize()
                 .verticalScroll(scroll)
                 .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            verticalArrangement = Arrangement.spacedBy(if (page == null) 6.dp else 14.dp)
         ) {
             when (page) {
                 null -> SettingsOverview(store, backup, onPage = { pageName = it.name }, onReset = { confirmReset = true })
-                SettingsPage.PROFILE -> ProfileSettings(store)
-                SettingsPage.REST -> RestSettings(store)
-                SettingsPage.CYCLE -> CycleSettings(store)
-                SettingsPage.REMINDER -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    ReminderSettings()
-                    HorizontalDivider()
-                    MeasureReminderSettings(store) // Roadmap 40
+                SettingsPage.PROFILE -> SettingsPanel { ProfileSettings(store) }
+                SettingsPage.DESIGN -> DesignSettings(store)
+                SettingsPage.REST -> {
+                    SettingsPanel { RestSettings(store) }
+                    SettingsPanel { RestAlertSettings() }
                 }
-                SettingsPage.HEALTH -> HealthSettings(store)
-                SettingsPage.BACKUP -> AutoBackupSettings(store)
+                SettingsPage.CYCLE -> SettingsPanel { CycleSettings(store) }
+                SettingsPage.REMINDER -> {
+                    SettingsPanel { ReminderSettings() }
+                    SettingsPanel { MeasureReminderSettings(store) }
+                }
+                SettingsPage.HEALTH -> SettingsPanel { HealthSettings(store) }
+                SettingsPage.BACKUP -> SettingsPanel { AutoBackupSettings(store) }
                 SettingsPage.HOME -> HomeCardSettings(store)
                 SettingsPage.STUDIO -> StudioSettings(store) // Machines.kt
             }
@@ -95,13 +125,112 @@ fun SettingsScreen(store: GymStore, onBack: () -> Unit, initialPage: String? = n
 }
 
 @Composable
+private fun SettingsPanel(content: @Composable ColumnScope.() -> Unit) {
+    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp), content = content)
+    }
+}
+
+@Composable
+fun SettingsSymbol(emoji: String) {
+    Box(Modifier.size(30.dp).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f), RoundedCornerShape(10.dp)),
+        contentAlignment = Alignment.Center) {
+        Text(emoji, style = MaterialTheme.typography.titleSmall)
+    }
+    Spacer(Modifier.width(10.dp))
+}
+
+@Composable
+fun SettingsChoice(label: String, selected: Boolean, onSelect: () -> Unit, modifier: Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Surface(selected = selected, onClick = onSelect, modifier = modifier, shape = RoundedCornerShape(12.dp),
+        color = if (selected) colors.primary else colors.surfaceContainerHigh) {
+        Box(Modifier.heightIn(min = 40.dp).padding(horizontal = 4.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
+            Text(label, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
+private fun designModes() = listOf(
+    "system" to tr("System", "System"), "light" to tr("Hell", "Light"),
+    "dark" to tr("Dunkel", "Dark"), "oled" to "OLED"
+)
+
+@Composable
+private fun DesignSettings(store: GymStore) {
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    DesignGrid(designModes(), store.themeMode, preview = { mode ->
+        val bg = when (mode) {
+            "light" -> Color(0xFFF5F6FB)
+            "dark" -> Color(0xFF151B2B)
+            "oled" -> Color.Black
+            else -> MaterialTheme.colorScheme.background
+        }
+        val accent = if (bg.luminance() < 0.5f) store.accent.dark else store.accent.light
+        val ink = if (bg.luminance() < 0.5f) Color.White else Color.Black
+        Box(Modifier.fillMaxWidth().height(62.dp).background(
+            if (mode == "system") Brush.horizontalGradient(0f to Color(0xFFF5F6FB), 0.5f to Color(0xFFF5F6FB),
+                0.5f to Color(0xFF151B2B), 1f to Color(0xFF151B2B))
+            else Brush.horizontalGradient(listOf(bg, bg)), RoundedCornerShape(10.dp))) {
+            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                val line = if (mode == "system") Color(0xFF80879B) else ink.copy(alpha = 0.6f)
+                Spacer(Modifier.fillMaxWidth(0.55f).height(5.dp).background(line, CircleShape))
+                Spacer(Modifier.fillMaxWidth(0.78f).height(4.dp).background(line.copy(alpha = 0.35f), CircleShape))
+                Spacer(Modifier.fillMaxWidth().height(18.dp).background(accent, RoundedCornerShape(6.dp)))
+            }
+        }
+    }, onSelect = store::setTheme)
+    Text(tr("Akzentfarbe", "Accent color"), style = MaterialTheme.typography.titleMedium)
+    DesignGrid(Accent.entries.map { it to it.label }, store.accent,
+        swatch = { if (dark) it.dark else it.light }, onSelect = store::chooseAccent)
+}
+
+@Composable
+private fun <T> DesignGrid(
+    options: List<Pair<T, String>>, selected: T,
+    swatch: ((T) -> Color)? = null, preview: (@Composable (T) -> Unit)? = null, onSelect: (T) -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        for (pair in options.chunked(2)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                for ((value, label) in pair) {
+                    val active = value == selected
+                    val shape = RoundedCornerShape(16.dp)
+                    Column(
+                        Modifier.weight(1f).clip(shape)
+                            .background(if (active) colors.primaryContainer else colors.surfaceContainerHighest)
+                            .border(if (active) 2.dp else 1.dp, if (active) colors.primary else colors.outlineVariant, shape)
+                            .selectable(active, role = Role.RadioButton) { onSelect(value) }
+                            .heightIn(min = 56.dp).padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
+                    ) {
+                        preview?.invoke(value)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (swatch != null) {
+                                Box(Modifier.size(24.dp).background(swatch(value), CircleShape), contentAlignment = Alignment.Center) {
+                                    if (active) AppIcon(Ico.CHECK, Modifier.size(18.dp), colors.onPrimary)
+                                }
+                            }
+                            Text(label, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge,
+                                color = if (active) colors.onPrimaryContainer else colors.onSurface)
+                            if (active && swatch == null) AppIcon(Ico.CHECK, Modifier.size(18.dp), colors.primary)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun SettingsOverview(store: GymStore, backup: BackupActions, onPage: (SettingsPage) -> Unit, onReset: () -> Unit) {
     val context = LocalContext.current
     val off = tr("Aus", "Off")
 
     SettingsGroup(tr("Darstellung", "Appearance")) {
-        ChoiceRow(tr("Design", "Theme"), listOf("system" to tr("System", "System"), "light" to tr("Hell", "Light"), "dark" to tr("Dunkel", "Dark")),
-            store.themeMode) { store.setTheme(it) }
+        val mode = designModes().first { it.first == store.themeMode }.second
+        NavRow("🎨", SettingsPage.DESIGN.title(), "$mode · ${store.accent.label}") { onPage(SettingsPage.DESIGN) }
         LanguageRow(store)
         // nur Anzeige/Eingabe – gespeichert wird immer in kg, Umschalten ändert keine Daten
         ChoiceRow(tr("Einheit", "Unit"), listOf("kg" to "kg", "lb" to "lbs"), weightUnit) { store.setUnit(it) }
@@ -194,23 +323,14 @@ private fun RestSettings(store: GymStore) {
                 "The rest countdown runs this long after every set. During training you can still change it via the rest circle."),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        // −/+ in 15-s-Schritten (15 s bis 10 min); unter 15 s = aus
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = { store.setRest(if (sec <= 15) 0 else sec - 15) }, enabled = sec > 0) {
-                Text("−", style = MaterialTheme.typography.titleLarge)
-            }
-            Text(fmtRest(sec), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
-            TextButton(onClick = { store.setRest(sec + 15) }, enabled = sec < 600) {
-                Text("+", style = MaterialTheme.typography.titleLarge)
-            }
-        }
+        GoalStepper(fmtRest(sec), sec > 0, sec < 600,
+            { store.setRest((sec - 15).coerceAtLeast(0)) }, { store.setRest(sec + 15) })
         // Vorschläge in 2 Reihen à 5 gleich breiten Knöpfen
         REST_PRESETS.chunked(5).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                row.forEach { p -> SegmentChip(fmtRest(p), sec == p, { store.setRest(p) }, Modifier.weight(1f)) }
+                row.forEach { p -> SettingsChoice(fmtRest(p), sec == p, { store.setRest(p) }, Modifier.weight(1f)) }
             }
         }
-        RestAlertSettings() // Signal am Ende der Pause + Ton (RestAlert.kt, nur auf diesem Gerät)
     }
 }
 
@@ -223,7 +343,7 @@ private fun SettingsGroup(title: String?, content: @Composable ColumnScope.() ->
             modifier = Modifier.padding(start = 4.dp)
         )
         Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(vertical = 3.dp), content = content)
+            Column(Modifier.padding(vertical = 2.dp), content = content)
         }
     }
 }
@@ -233,14 +353,14 @@ private fun SettingsGroup(title: String?, content: @Composable ColumnScope.() ->
 private fun LanguageRow(store: GymStore) {
     var open by remember { mutableStateOf(false) }
     Row(
-        Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
+        Modifier.padding(horizontal = 16.dp, vertical = 1.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Text(tr("Sprache", "Language"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.width(76.dp))
         Box(Modifier.weight(1f)) {
-            SegmentChip("🌐 " + (LANGUAGES.firstOrNull { it.first == appLanguage }?.second ?: appLanguage) + "  ▾", true, { open = true },
-                Modifier.fillMaxWidth())
+            SettingsChoice("🌐 " + (LANGUAGES.firstOrNull { it.first == appLanguage }?.second ?: appLanguage) + "  ▾", true, { open = true },
+                Modifier.fillMaxWidth().heightIn(min = 40.dp))
             DropdownMenu(open, onDismissRequest = { open = false }) {
                 LANGUAGES.forEach { (code, name) ->
                     DropdownMenuItem(
@@ -258,13 +378,13 @@ private fun LanguageRow(store: GymStore) {
 @Composable
 private fun ChoiceRow(label: String, options: List<Pair<String, String>>, selected: String, onSelect: (String) -> Unit) {
     Row(
-        Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
+        Modifier.padding(horizontal = 16.dp, vertical = 1.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.width(76.dp))
         options.forEach { (key, text) ->
-            SegmentChip(text, selected == key, { onSelect(key) }, Modifier.weight(1f))
+            SettingsChoice(text, selected == key, { onSelect(key) }, Modifier.weight(1f).heightIn(min = 40.dp))
         }
     }
 }
@@ -283,46 +403,52 @@ private fun NavRow(
         Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 2.dp),
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 16.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(emoji, style = MaterialTheme.typography.titleMedium, modifier = Modifier.width(36.dp))
+        SettingsSymbol(emoji)
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, color = color)
+            Text(title, style = MaterialTheme.typography.titleSmall, color = color)
             Text(
                 summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1, overflow = TextOverflow.Ellipsis
+                maxLines = if (compactLayout()) 3 else 2, overflow = TextOverflow.Ellipsis
             )
         }
-        if (chevron) AppIcon(Ico.CHEVRON, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (chevron) AppIcon(Ico.CHEVRON, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
     }
 }
 
 /** Nachfrage „Fortschritt zurücksetzen?“; danach „Rückgängig“ über die UndoBar. */
 @Composable
 private fun ResetProgressDialog(store: GymStore, onDismiss: () -> Unit) {
-    AlertDialog(
+    AppDialog(
+        symbol = Ico.DELETE, destructive = true,
         onDismissRequest = onDismiss,
         title = { Text(tr("Fortschritt zurücksetzen?", "Reset progress?")) },
         text = {
             val sets = plural(store.sets.size, tr("Satz", "set"), tr("Sätze", "sets"))
             val units = plural(store.sessions.size, tr("Trainingseinheit", "workout"), tr("Trainingseinheiten", "workouts"))
             val weights = plural(store.weights.size, tr("Gewichtseintrag", "weight entry"), tr("Gewichtseinträge", "weight entries"))
-            Text(
-                tr(
-                    "$sets, $units und $weights werden gelöscht. Tipp: vorher „Daten exportieren“.",
-                    "$sets, $units and $weights will be deleted. Tip: \"Export data\" first."
-                )
-            )
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(tr("Diese Daten werden gelöscht", "This data will be deleted"),
+                    color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.titleSmall)
+                Text(listOf(sets, units, weights).joinToString(" · "))
+                Text(tr("Auch Notizen, Körpermaße und Ernährungseinträge werden gelöscht.",
+                    "Notes, body measurements and food log entries will also be deleted."))
+                HorizontalDivider()
+                Text(tr("Übungen und Workouts bleiben erhalten", "Exercises and workouts are kept"))
+                Text(tr("Tipp: vorher „Daten exportieren“.", "Tip: export your data first."),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+            }
         },
         confirmButton = {
-            TextButton(
+            DangerButton(
                 onClick = {
                     val snap = store.resetProgress()
                     onDismiss()
                     Undo.show(tr("Fortschritt zurückgesetzt", "Progress reset")) { store.restoreProgress(snap) }
-                },
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                }
             ) { Text(tr("Zurücksetzen", "Reset")) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Abbrechen", "Cancel")) } }
@@ -342,6 +468,16 @@ class BackupActions(val export: () -> Unit, val import: () -> Unit)
 fun rememberBackupActions(store: GymStore): BackupActions {
     val context = LocalContext.current
     fun toast(msg: String) = Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+    var failure by rememberSaveable { mutableStateOf<String?>(null) }
+    failure?.let { message ->
+        AppDialog(
+            onDismissRequest = { failure = null },
+            title = { Text(tr("Fehler", "Error")) },
+            text = { StatusNotice(message, Ico.INFO, error = true) },
+            scrollMessage = true,
+            confirmButton = { Button(onClick = { failure = null }) { Text("OK") } }
+        )
+    }
     // Inhalt einer gewählten Backup-Datei, die noch bestätigt werden muss
     var pendingImport by remember { mutableStateOf<String?>(null) }
 
@@ -355,7 +491,7 @@ fun rememberBackupActions(store: GymStore): BackupActions {
         }.onSuccess {
             store.markExported()
             toast(tr("Backup gespeichert", "Backup saved"))
-        }.onFailure { toast(tr("Export fehlgeschlagen: ", "Export failed: ") + it.message) }
+        }.onFailure { failure = tr("Export fehlgeschlagen: ", "Export failed: ") + (it.localizedMessage ?: it.javaClass.simpleName) }
     }
 
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -363,20 +499,25 @@ fun rememberBackupActions(store: GymStore): BackupActions {
         // Höchstens 20 MB lesen (echte Sicherungen sind weit kleiner): eine riesige Datei würde sonst
         // den Arbeitsspeicher sprengen und die App abstürzen lassen
         val maxBytes = 20 * 1024 * 1024
-        val text = runCatching {
-            context.contentResolver.openInputStream(uri)?.use { input ->
-                val bytes = input.readNBytesCompat(maxBytes + 1)
-                if (bytes.size > maxBytes) null else String(bytes, Charsets.UTF_8)
-            }
+        val bytes = runCatching {
+            context.contentResolver.openInputStream(uri)?.use { it.readNBytesCompat(maxBytes + 1) }
         }.getOrNull()
-        if (text != null && store.inspectBackup(text) != null) pendingImport = text
-        else toast(tr("Das ist keine gültige GymTracker-Sicherung.", "This is not a valid GymTracker backup."))
+        when {
+            bytes == null -> failure = tr("Die Datei konnte nicht gelesen werden. Prüfe den Zugriff und versuche es erneut.", "The file could not be read. Check access and try again.")
+            bytes.size > maxBytes -> failure = tr("Die Sicherung ist größer als 20 MB. Wähle eine kleinere Datei.", "The backup exceeds 20 MB. Choose a smaller file.")
+            else -> {
+                val text = String(bytes, Charsets.UTF_8)
+                if (store.inspectBackup(text) != null) pendingImport = text
+                else failure = tr("Das ist keine gültige GymTracker-Sicherung.", "This is not a valid GymTracker backup.")
+            }
+        }
     }
 
     val importText = pendingImport
     val info = importText?.let { store.inspectBackup(it) }
     if (importText != null && info != null) {
-        AlertDialog(
+        AppDialog(
+            symbol = Ico.DOWNLOAD, scrollMessage = true,
             onDismissRequest = { pendingImport = null },
             title = { Text(tr("Sicherung importieren?", "Import backup?")) },
             text = {
@@ -393,11 +534,11 @@ fun rememberBackupActions(store: GymStore): BackupActions {
                 )
             },
             confirmButton = {
-                TextButton(onClick = {
+                Button(onClick = {
                     pendingImport = null
                     runCatching { store.importJson(importText) }
                         .onSuccess { toast(tr("Sicherung importiert", "Backup imported")) }
-                        .onFailure { toast(tr("Import fehlgeschlagen: ", "Import failed: ") + it.message) }
+                        .onFailure { failure = tr("Import fehlgeschlagen: ", "Import failed: ") + (it.localizedMessage ?: it.javaClass.simpleName) }
                 }) { Text(tr("Importieren", "Import")) }
             },
             dismissButton = { TextButton(onClick = { pendingImport = null }) { Text(tr("Abbrechen", "Cancel")) } }

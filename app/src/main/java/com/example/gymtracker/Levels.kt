@@ -1,6 +1,9 @@
 package com.example.gymtracker
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -79,57 +82,81 @@ fun levelUpIn(store: GymStore, t: TrainingSession): Int? {
 }
 
 /** Schmale Karte auf der Startseite: Level, Titel, Balken bis zum nächsten Level. Antippen = wofür gibt es Punkte? */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LevelCard(store: GymStore) {
     val xp = xpBreakdown(store)
     if (xp.total == 0) return
     val info = levelOf(xp.total)
-    var explain by remember { mutableStateOf(false) }
+    var explain by rememberSaveable { mutableStateOf(false) }
     // Level oben, Abzeichen (Badges.kt) als Zeile darunter – eine Karte für „Belohnung“
     Card(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)) {
         Column(Modifier.fillMaxWidth().clickable { explain = true }.padding(horizontal = 16.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("⭐", style = MaterialTheme.typography.titleLarge)
+                CompletionRing(info.fraction, Modifier.size(48.dp), MaterialTheme.colorScheme.primary) {
+                    AppIcon(Ico.STAR_FILLED, Modifier.size(22.dp), MaterialTheme.colorScheme.primary)
+                }
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(tr("Level ${info.level} · ${levelTitle(info.level)}", "Level ${info.level} · ${levelTitle(info.level)}"),
                         style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text(tr("Noch ${info.needed - info.into} Punkte bis Level ${info.level + 1}", "${info.needed - info.into} points to level ${info.level + 1}"),
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Text("${fmtKcal(xp.total)} XP", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-            }
-            Spacer(Modifier.height(8.dp))
-            ProgressBar(info.fraction)
-        }
-        if (earnedBadges(store).isNotEmpty()) {
-            HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
-            BadgesRow(store)
-        }
-    }
-    if (explain) AlertDialog(
-        onDismissRequest = { explain = false },
-        title = { Text(tr("Wofür gibt es Punkte?", "How do I earn points?")) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf(
-                    Triple(tr("Training", "Workout"), Xp.SESSION, xp.sessions),
-                    Triple(tr("Satz (ohne Aufwärmen)", "Set (no warm-ups)"), Xp.SET, xp.sets),
-                    Triple(tr("Rekord", "Record"), Xp.RECORD, xp.records),
-                    Triple(tr("Woche mit Wochenziel", "Week with weekly goal"), Xp.WEEK_GOAL, xp.weeks),
-                    Triple(tr("Erreichtes Ziel", "Goal reached"), Xp.GOAL, xp.goals)
-                ).forEach { (label, per, n) ->
-                    Row {
-                        Text("$label · +$per", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                        Text("$n× = ${fmtKcal(per * n)}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(tr("Noch ${info.needed - info.into} Punkte bis Level ${info.level + 1}", "${info.needed - info.into} points to level ${info.level + 1}"),
+                            modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Spacer(Modifier.width(6.dp))
+                        Text("${fmtKcal(xp.total)} XP", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                     }
                 }
-                HorizontalDivider()
-                Text(tr("Jedes Level braucht 50 Punkte mehr als das vorige. Titel gibt es ab Level 5, 10, 20, 30, 40 und 50.",
-                    "Each level needs 50 points more than the one before. New titles at levels 5, 10, 20, 30, 40 and 50."),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-        },
-        confirmButton = { TextButton(onClick = { explain = false }) { Text("OK") } }
-    )
+        }
+        HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
+        BadgesRow(store)
+    }
+    if (explain) ModalBottomSheet(onDismissRequest = { explain = false },
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            WikiPanel {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    CompletionRing(info.fraction, Modifier.size(66.dp), MaterialTheme.colorScheme.primary) {
+                        Text(info.level.toString(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text(levelTitle(info.level), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text("${fmtKcal(xp.total)} XP", style = MaterialTheme.typography.headlineSmall)
+                    }
+                }
+                Text(tr("Noch ${info.needed - info.into} Punkte bis Level ${info.level + 1}", "${info.needed - info.into} points to level ${info.level + 1}"),
+                    style = MaterialTheme.typography.bodyMedium)
+                nextTitleLevel(info.level)?.let { next ->
+                    Text(tr("🏁 Als Nächstes", "🏁 Up next") + " · " +
+                        tr("Level $next · ${levelTitle(next)}", "Level $next · ${levelTitle(next)}"),
+                        style = MaterialTheme.typography.labelLarge)
+                }
+            }
+            Text(tr("Wofür gibt es Punkte?", "How do I earn points?"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            listOf(
+                Triple(tr("Training", "Workout"), Xp.SESSION, xp.sessions),
+                Triple(tr("Satz (ohne Aufwärmen)", "Set (no warm-ups)"), Xp.SET, xp.sets),
+                Triple(tr("Rekord", "Record"), Xp.RECORD, xp.records),
+                Triple(tr("Woche mit Wochenziel", "Week with weekly goal"), Xp.WEEK_GOAL, xp.weeks),
+                Triple(tr("Erreichtes Ziel", "Goal reached"), Xp.GOAL, xp.goals)
+            ).forEach { (label, per, n) ->
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(Modifier.weight(1f)) {
+                            Text(label, style = MaterialTheme.typography.titleSmall)
+                            Text("$n × $per XP", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Text("${fmtKcal(per * n)} XP", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                    }
+                    LinearProgressIndicator(progress = { per * n.toFloat() / xp.total }, modifier = Modifier.fillMaxWidth())
+                }
+            }
+            Text(tr("Jedes Level braucht 50 Punkte mehr als das vorige. Titel gibt es ab Level 5, 10, 20, 30, 40 und 50.",
+                "Each level needs 50 points more than the one before. New titles at levels 5, 10, 20, 30, 40 and 50."),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(12.dp))
+        }
+    }
 }

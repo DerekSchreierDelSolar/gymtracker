@@ -2,7 +2,6 @@ package com.example.gymtracker
 
 import android.content.Context
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -11,6 +10,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -117,9 +118,30 @@ fun supplementSearch(query: String): List<Supplement> {
     }
 }
 
+@Composable
+fun EvidenceFilter(selected: Int?, onSelect: (Int?) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        val label = tr("Filter", "Filter")
+        FilledTonalButton(onClick = { expanded = true }, modifier = Modifier.size(48.dp).semantics { contentDescription = label }, contentPadding = PaddingValues(0.dp)) {
+            AppIcon(Ico.FILTER, Modifier.size(22.dp))
+        }
+        DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
+            for (level in listOf(null, 3, 2, 1, 0)) {
+                DropdownMenuItem(
+                    text = { Text(if (level == null) tr("Alle", "All") else evidenceLabel(level)) },
+                    leadingIcon = { if (level != null) LegendDot(evidenceColor(level)) },
+                    trailingIcon = { if (level == selected) AppIcon(Ico.CHECK, Modifier.size(18.dp)) },
+                    onClick = { expanded = false; onSelect(level) }
+                )
+            }
+        }
+    }
+}
+
 /** Reiter „Supplements“ im Wiki: nach Evidenz gruppiert (gut belegt zuerst), innerhalb alphabetisch. */
-fun LazyListScope.supplementWikiItems(query: String, onOpen: (String) -> Unit) {
-    val list = supplementSearch(query)
+fun LazyListScope.supplementWikiItems(query: String, evidence: Int?, onOpen: (String) -> Unit) {
+    val list = supplementSearch(query).filter { evidence == null || it.evidence == evidence }
     if (query.isBlank()) item(key = "supp-intro") {
         Text(
             tr(
@@ -132,50 +154,29 @@ fun LazyListScope.supplementWikiItems(query: String, onOpen: (String) -> Unit) {
         )
     }
     if (list.isEmpty()) item {
-        Text(
-            tr("Kein Supplement gefunden.", "No supplement found."),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 16.dp)
-        )
+        StatusNotice(tr("Kein Supplement gefunden.", "No supplement found."), Ico.SEARCH)
     }
     for (level in 3 downTo 0) {
         val group = list.filter { it.evidence == level }.sortedByName { it.name.text }
         if (group.isEmpty()) continue
         item(key = "supp-h$level") {
-            Row(Modifier.padding(top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(10.dp).background(evidenceColor(level), CircleShape))
-                Spacer(Modifier.width(8.dp))
-                Text(evidenceLabel(level), style = MaterialTheme.typography.titleMedium)
-            }
+            WikiGroup(evidenceLabel(level), group.size, evidenceColor(level))
         }
         items(group, key = { "s-" + it.id }) { s ->
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clickable { onOpen(s.id) }
-                    .padding(vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(s.name.text)
-                    Text(
-                        (if (s.deficiencyOnly) tr("Nur bei Mangel · ", "Only if deficient · ") else "") + s.summary.text,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                AppIcon(Ico.CHEVRON, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            WikiRow(s.name.text, s.summary.text, { onOpen(s.id) }, badge = {
+                if (s.deficiencyOnly) Text(tr("Nur bei Mangel", "Only if deficient"),
+                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            })
         }
     }
 }
 
 /** Supplement-Blatt (von unten) */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SupplementSheet(id: String, onDismiss: () -> Unit) {
     val s = SupplementWiki.byId(id) ?: return
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
             Modifier
                 .fillMaxWidth()
@@ -183,39 +184,38 @@ fun SupplementSheet(id: String, onDismiss: () -> Unit) {
                 .padding(start = 20.dp, end = 20.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Text(s.name.text, style = MaterialTheme.typography.titleLarge)
-            Text(s.category.text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 4.dp)) {
-                EvidenceBadge(s.evidence)
-                if (s.deficiencyOnly) Text(
-                    tr("Nur bei Mangel", "Only if deficient"),
-                    style = MaterialTheme.typography.labelMedium,
-                    modifier = Modifier
-                        .background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(50))
-                        .padding(horizontal = 10.dp, vertical = 3.dp)
-                )
+            WikiPanel {
+                Text(s.name.text, style = MaterialTheme.typography.titleLarge)
+                Text(s.category.text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    EvidenceBadge(s.evidence)
+                    if (s.deficiencyOnly) Text(tr("Nur bei Mangel", "Only if deficient"),
+                        style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(50))
+                            .padding(horizontal = 10.dp, vertical = 3.dp))
+                }
+                Text(s.summary.text, style = MaterialTheme.typography.bodyLarge)
             }
-            Text(s.summary.text, style = MaterialTheme.typography.bodyLarge)
 
-            SuppHeading(tr("Was ist das?", "What is it?"))
+            WikiHeading(tr("Was ist das?", "What is it?"))
             Text(s.what.text, style = MaterialTheme.typography.bodyMedium)
             if (s.effects.isNotEmpty()) {
-                SuppHeading(tr("Wirkung", "Effect"))
-                s.effects.forEach { SuppBullet("•", it.text) }
+                WikiHeading(tr("Wirkung", "Effect"))
+                s.effects.forEach { WikiLine("•", it.text) }
             }
-            SuppHeading(tr("Dosierung", "Dosage"))
+            WikiHeading(tr("Dosierung", "Dosage"))
             Text(s.dose.text, style = MaterialTheme.typography.bodyMedium)
             if (s.timing.de != "–") {
-                SuppHeading(tr("Einnahme", "When to take"))
+                WikiHeading(tr("Einnahme", "When to take"))
                 Text(s.timing.text, style = MaterialTheme.typography.bodyMedium)
             }
             if (s.risks.isNotEmpty()) {
-                SuppHeading(tr("Nebenwirkungen & Wechselwirkungen", "Side effects & interactions"))
-                s.risks.forEach { SuppBullet("⚠", it.text, MaterialTheme.colorScheme.error) }
+                WikiHeading(tr("Nebenwirkungen & Wechselwirkungen", "Side effects & interactions"))
+                s.risks.forEach { WikiLine("⚠", it.text, MaterialTheme.colorScheme.error) }
             }
             if (s.tips.isNotEmpty()) {
-                SuppHeading(tr("Gut zu wissen", "Good to know"))
-                s.tips.forEach { SuppBullet("💡", it.text) }
+                WikiHeading(tr("Gut zu wissen", "Good to know"))
+                s.tips.forEach { WikiLine("💡", it.text) }
             }
             Text(
                 tr(
@@ -227,17 +227,5 @@ fun SupplementSheet(id: String, onDismiss: () -> Unit) {
                 modifier = Modifier.padding(top = 12.dp)
             )
         }
-    }
-}
-
-@Composable
-private fun SuppHeading(text: String) =
-    Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp))
-
-@Composable
-private fun SuppBullet(bullet: String, text: String, color: Color = MaterialTheme.colorScheme.primary) {
-    Row {
-        Text(bullet, style = MaterialTheme.typography.bodyMedium, color = color, modifier = Modifier.width(24.dp))
-        Text(text, style = MaterialTheme.typography.bodyMedium)
     }
 }

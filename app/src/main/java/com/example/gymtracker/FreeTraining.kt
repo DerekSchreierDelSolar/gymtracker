@@ -162,7 +162,7 @@ fun FreeAddPage(
         if (query.isNotBlank()) {
             val f = ExerciseFilter(query = query)
             val hits = all.filter { f.matches(it, store.groupOf(it)) }.sortedByName { exName(it) }.favoritesFirst(store) { it }.take(60)
-            if (hits.isEmpty()) item { Text(tr("Keine Übung gefunden.", "No exercise found."), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            if (hits.isEmpty()) item { StatusNotice(tr("Keine Übung gefunden.", "No exercise found."), Ico.SEARCH) }
             items(groupVariants(hits, query), key = { "q_" + it.key }) { PickLine(it) }
         } else {
             MuscleGroup.entries.forEach { g ->
@@ -200,7 +200,7 @@ fun SaveAsWorkoutButton(store: GymStore, t: TrainingSession, onOpenWorkout: (Lon
     )
     if (asking) {
         var name by remember { mutableStateOf(tr("Freies Training", "Free workout") + " " + fmtDate(t.start)) }
-        AlertDialog(
+        AppDialog(
             onDismissRequest = { asking = false },
             title = { Text(tr("Als Workout speichern", "Save as workout")) },
             text = {
@@ -214,7 +214,7 @@ fun SaveAsWorkoutButton(store: GymStore, t: TrainingSession, onOpenWorkout: (Lon
                 }
             },
             confirmButton = {
-                TextButton(enabled = name.isNotBlank(), onClick = {
+                Button(enabled = name.isNotBlank(), onClick = {
                     asking = false
                     store.addWorkoutFrom(name, exercises, exercises.associateWith { sets[it] ?: 0 })?.let { onOpenWorkout(it.id) }
                 }) { Text(tr("Speichern", "Save")) }

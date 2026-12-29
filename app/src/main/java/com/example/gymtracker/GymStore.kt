@@ -1,5 +1,7 @@
 package com.example.gymtracker
 
+import com.example.gymtracker.ui.theme.Accent
+
 import android.content.Context
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -172,9 +174,17 @@ class GymStore(context: Context) {
         save()
     }
 
-    /** Design: "system" (folgt dem Handy), "light" oder "dark". */
+    /** Design: "system" (folgt dem Handy), "light", "dark" oder "oled". */
     var themeMode by mutableStateOf("system")
         private set
+
+    var accent by mutableStateOf(Accent.INDIGO)
+        private set
+
+    fun chooseAccent(value: Accent) {
+        accent = value
+        save()
+    }
 
     fun setTheme(mode: String) {
         themeMode = mode
@@ -335,7 +345,10 @@ class GymStore(context: Context) {
             }
             // Eigene Übungen der früheren Kategorie „Arme“: nach dem Hauptmuskel aufteilen (sonst Bizeps)
             for (n in oldArms) groups[n] = migrateArmGroup(CustomMeta.muscles[n])
-            root.optJSONObject("settings")?.let {
+            val settings = root.optJSONObject("settings")
+            accent = Accent.from(settings?.optString("accent"))
+            themeMode = settings?.optString("theme")?.takeIf { it in listOf("light", "dark", "oled") } ?: "system"
+            settings?.let {
                 weeklyGoal = it.optInt("weeklyGoal", 3)
                 nutritionGoal = NutritionGoal(it.optInt("kcalGoal", 0).coerceIn(0, 10000), it.optInt("proteinGoal", 0).coerceIn(0, 1000))
             }
@@ -410,7 +423,7 @@ class GymStore(context: Context) {
                     )
                 )
             }
-            root.optJSONObject("settings")?.let {
+            settings?.let {
                 restSeconds = it.optInt("restSeconds", 90)
                 quotesOn = it.optBoolean("quotes", true)
                 autoNextOn = it.optBoolean("autoNext", true)
@@ -419,7 +432,6 @@ class GymStore(context: Context) {
                 homeCards = it.optJSONArray("homeCards")?.let { a -> (0 until a.length()).mapNotNull { i -> a.optString(i).takeIf { s -> s.isNotEmpty() } } } ?: emptyList()
                 homeHidden = it.optJSONArray("homeHidden")?.let { a -> (0 until a.length()).mapNotNull { i -> a.optString(i).takeIf { s -> s.isNotEmpty() } }.distinct() } ?: emptyList()
                 lastExport = it.optLong("lastExport", 0L)
-                themeMode = it.optString("theme", "system")
                 appLanguage = it.optString("language", "de")
                 weightUnit = if (it.optString("unit") == "lb") "lb" else "kg"
             }
@@ -547,6 +559,7 @@ class GymStore(context: Context) {
                 .put("restSeconds", restSeconds)
                 .put("lastExport", lastExport)
                 .put("theme", themeMode)
+                .apply { if (accent != Accent.INDIGO) put("accent", accent.id) }
                 .put("language", appLanguage)
                 .apply { if (isLb) put("unit", "lb") }
                 .put("weeklyGoal", weeklyGoal)

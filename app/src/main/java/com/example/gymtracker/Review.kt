@@ -1,6 +1,9 @@
 package com.example.gymtracker
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -181,7 +184,7 @@ private fun deltaOf(now: Double, before: Double, percent: Boolean): Pair<String,
         else -> diff.roundToInt().let { if (it > 0) "+$it" else if (it < 0) "−${-it}" else "±0" }
     }
     val color = when {
-        diff > 0 -> Color(0xFF43A047)
+        diff > 0 -> MaterialTheme.colorScheme.secondary
         diff < 0 -> MaterialTheme.colorScheme.error
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
@@ -195,8 +198,8 @@ private fun ReviewStat(label: String, value: String, delta: Pair<String, Color>?
     if (open && explain != null) ExplainDialog(explain) { open = false }
     // antippen = Erklärung (Roadmap 84)
     Column(modifier.then(if (explain != null) Modifier.clickable { open = true } else Modifier), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1)
-        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         Text(delta?.first ?: " ", style = MaterialTheme.typography.labelMedium, color = delta?.second ?: Color.Unspecified)
         // unter dem Δ, damit die Δ-Zeilen der Reihe auf einer Höhe bleiben
         sub?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1) }
@@ -235,20 +238,27 @@ fun reviewMonthLabel(start: Long, now: Long = nowMs()): String {
  */
 @Composable
 fun ReviewCard(store: GymStore, onOpenExercise: (String) -> Unit = {}) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
     var periodName by rememberSaveable { mutableStateOf(ReviewPeriod.WEEK.name) }
     var monthBack by rememberSaveable { mutableIntStateOf(1) } // 1 = letzter Monat, 2 = vorletzter …
     val period = ReviewPeriod.valueOf(periodName)
     val months = reviewMonths(store)
     val back = if (period == ReviewPeriod.MONTH) monthBack.coerceIn(1, months) else 1
     val r = review(store, period, back)
-    // Ganz ohne Trainings (auch im Monat) bleibt die Karte weg
+    // Auch nach einer längeren Pause bleiben abgeschlossene Jahre erreichbar.
     if (r.now.sessions == 0 && r.before.sessions == 0 && period == ReviewPeriod.WEEK &&
-        review(store, ReviewPeriod.MONTH).let { it.now.sessions == 0 && it.before.sessions == 0 }) return
+        review(store, ReviewPeriod.MONTH).let { it.now.sessions == 0 && it.before.sessions == 0 } && defaultReviewYear(store) == null) return
     val vs = if (period == ReviewPeriod.WEEK) tr("ggü. Vorwoche", "vs. week before") else tr("ggü. Vormonat", "vs. month before")
 
     Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(tr("Rückblick", "Review"), style = MaterialTheme.typography.titleMedium)
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(tr("Rückblick", "Review"), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                TextButton(onClick = { expanded = !expanded }) {
+                    Text(if (expanded) tr("Weniger anzeigen", "Show less") else tr("Details", "Details"))
+                    AppIcon(Ico.CHEVRON, Modifier.size(18.dp).rotate(if (expanded) -90f else 90f))
+                }
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 SegmentChip(tr("Letzte Woche", "Last week"), period == ReviewPeriod.WEEK, { periodName = ReviewPeriod.WEEK.name }, Modifier.weight(1f))
                 SegmentChip(tr("Monat", "Month"), period == ReviewPeriod.MONTH, { periodName = ReviewPeriod.MONTH.name }, Modifier.weight(1f))
@@ -271,13 +281,11 @@ fun ReviewCard(store: GymStore, onOpenExercise: (String) -> Unit = {}) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             if (r.now.sessions == 0) {
-                Text(
-                    tr("Keine Trainingseinheiten in diesem Zeitraum.", "No workouts in this period."),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                StatusNotice(tr("Keine Trainingseinheiten in diesem Zeitraum.", "No workouts in this period."), Ico.CALENDAR)
             } else {
                 val scope = if (period == ReviewPeriod.WEEK) ExplainScope.REVIEW_WEEK else ExplainScope.REVIEW_MONTH
-                Row {
+                Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.small)
+                    .padding(vertical = 8.dp)) {
                     ReviewStat(tr("Einheiten", "Workouts"), r.now.sessions.toString(),
                         deltaOf(r.now.sessions.toDouble(), r.before.sessions.toDouble(), false), Modifier.weight(1f),
                         // Trainingstage nur, wenn es weniger Tage als Einheiten sind (Roadmap 97)
@@ -288,7 +296,12 @@ fun ReviewCard(store: GymStore, onOpenExercise: (String) -> Unit = {}) {
                     ReviewStat(tr("Volumen", "Volume"), "${fmtVol(r.now.volume)}",
                         deltaOf(r.now.volume, r.before.volume, true), Modifier.weight(1f), explain = Explain.volume(scope))
                 }
-                Row {
+                if (!expanded) {
+                    YearReviewButton(store)
+                    return@Column
+                }
+                Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.small)
+                    .padding(vertical = 8.dp)) {
                     ReviewStat(tr("Trainingszeit", "Training time"), if (r.now.duration > 0) fmtHoursMinutes(r.now.duration) else "–",
                         deltaOf(r.now.duration.toDouble(), r.before.duration.toDouble(), true).takeIf { r.now.duration > 0 }, Modifier.weight(1f), explain = Explain.trainingTime(scope))
                     ReviewStat("🔥 kcal", r.now.kcal?.let { "~${fmtKcal(it)}" } ?: "–",
@@ -296,9 +309,14 @@ fun ReviewCard(store: GymStore, onOpenExercise: (String) -> Unit = {}) {
                         explain = Explain.kcal(store, null, nowMs(), scope))
                     ReviewStat(tr("Rekorde", "Records"), "🏆 ${r.records.size}", null, Modifier.weight(1f), explain = Explain.records())
                 }
-                if (r.records.isNotEmpty()) ReviewLine("🏆",
-                    r.records.map { it.exercise }.distinct().take(3).joinToString(", ") { exName(it) } +
-                        if (r.records.map { it.exercise }.distinct().size > 3) " …" else "")
+                if (r.records.isNotEmpty()) {
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        r.records.map { it.exercise }.distinct().forEach { exercise ->
+                            AssistChip(onClick = { onOpenExercise(exercise) }, label = { Text("🏆 " + exName(exercise)) },
+                                trailingIcon = { AppIcon(Ico.CHEVRON, Modifier.size(16.dp)) })
+                        }
+                    }
+                }
                 // tatsächliche Ø-Pause (Roadmap 34), neutral neben der eingestellten – lange Pausen sind für Kraft richtig
                 r.now.avgRest?.let { avg ->
                     val rest = fmtDuration(avg)
@@ -324,6 +342,10 @@ fun ReviewCard(store: GymStore, onOpenExercise: (String) -> Unit = {}) {
                 val bal = fmtSignedKcal(n.balance); val kg = fmtSignedKg(n.balance / KCAL_PER_KG); val protein = fmtProtein(n.protein)
                 ReviewLine("⚖️", tr("Bilanz $bal kcal ≈ $kg · Ø $protein g Eiweiß", "Balance $bal kcal ≈ $kg · avg $protein g protein"))
             }
+            if (!expanded) {
+                YearReviewButton(store)
+                return@Column
+            }
             // Roadmap 35: wo noch Luft nach oben ist – antippen öffnet den Fortschritt der Übung
             val challenges = if (r.now.sessions == 0) emptyList() else challengingExercises(store, r.start, r.end)
             if (challenges.isNotEmpty()) {
@@ -334,11 +356,19 @@ fun ReviewCard(store: GymStore, onOpenExercise: (String) -> Unit = {}) {
                 challenges.forEach { c ->
                     val sets = plural(c.total, tr("Satz", "set"), tr("Sätzen", "sets"))
                     val count = c.under
-                    Column(Modifier.fillMaxWidth().clickable { onOpenExercise(c.exercise) }.padding(vertical = 2.dp)) {
-                        Text(exName(c.exercise) + (c.scheme?.let { " · " + it.short } ?: ""),
-                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
-                        Text(tr("$count von $sets unter dem Ziel", "$count of $sets below goal"),
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Surface(onClick = { onOpenExercise(c.exercise) }, shape = MaterialTheme.shapes.medium,
+                        color = MaterialTheme.colorScheme.surfaceContainer) {
+                        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Text(exName(c.exercise) + (c.scheme?.let { " · " + it.short } ?: ""),
+                                    style = MaterialTheme.typography.titleSmall)
+                                Text(tr("$count von $sets unter dem Ziel", "$count of $sets below goal"),
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                LinearProgressIndicator(progress = { count.toFloat() / c.total }, modifier = Modifier.fillMaxWidth())
+                            }
+                            AppIcon(Ico.CHEVRON, Modifier.size(18.dp), MaterialTheme.colorScheme.primary)
+                        }
                     }
                 }
             }
@@ -364,8 +394,8 @@ fun ReviewCard(store: GymStore, onOpenExercise: (String) -> Unit = {}) {
 
 @Composable
 private fun ReviewLine(icon: String, text: String) {
-    Row {
-        Text(icon, modifier = Modifier.width(28.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(icon, modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.small).padding(6.dp))
         Text(text, style = MaterialTheme.typography.bodyMedium)
     }
 }

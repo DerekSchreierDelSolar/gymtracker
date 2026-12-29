@@ -118,24 +118,31 @@ export function historyBars(values, labels, currentLabel, format) {
   if (!(mx > 0)) return null;
   const last = values.length - 1;
   let selected = last;
-  const text = i => `${i === last ? currentLabel : labels[i] ?? ''}: ${format(values[i])}`;
-  const valueEl = h('div', { class: 'vbars-value' }, text(last));
-  const bars = values.map((v, i) => h('div', { class: ['vbar', i === last && 'current'], style: `height:${Math.max(2, (v / mx) * 100)}%` }));
+  const week = i => i === last ? currentLabel : labels[i];
+  const caption = h('small', { class: 'muted' }, week(last));
+  const amount = h('b', null, format(values[last]));
+  const valueEl = h('div', { class: 'vbars-summary' },
+    h('div', { 'aria-live': 'polite' }, caption, amount),
+    h('div', null, h('small', { class: 'muted' }, tr('Max.', 'Max.') + ' · ' + labels[values.indexOf(mx)]), h('b', null, format(mx))));
   const select = i => {
     selected = selected === i ? last : i;
-    bars.forEach((b, k) => b.classList.toggle('current', k === selected));
-    valueEl.textContent = text(selected);
+    columns.forEach((b, k) => b.setAttribute('aria-pressed', String(k === selected)));
+    caption.textContent = week(selected);
+    amount.textContent = format(values[selected]);
   };
+  const columns = values.map((v, i) => h('button', {
+    class: 'vbar-col', 'aria-pressed': String(i === last), 'aria-label': week(i) + ': ' + format(v), onclick: () => select(i),
+  }, h('span', { class: 'vbar-track' },
+    v > 0 ? h('span', { class: 'vbar', style: `height:${Math.max(1, (v / mx) * 100)}%` }) : null),
+    h('small', null, labels[i])));
   return h('div', { class: 'vbars' },
-    valueEl,
-    h('div', { class: 'vbars-area' }, bars.map((b, i) => h('div', { class: 'vbar-col', onclick: () => select(i) }, b))),
-    h('div', { class: 'vbars-labels' }, labels.map(l => h('span', null, l))));
+    valueEl, h('div', { class: 'vbars-area' }, columns));
 }
 
 /** Liniendiagramm (SVG); beschriftet ist nur der letzte Wert. */
 /** onTapPoint(i): Antippen wählt den nächsten Punkt (wie LineChart in Components.kt); dann reicht ein einzelner Punkt */
 /** opts.headline ersetzt die Beschriftung (Standard: letzter Wert), opts.dots = false zeichnet nur die Linie (viele Werte, z. B. Puls) */
-export function lineChart(values, unit, onTapPoint = null, { headline = null, dots: withDots = true } = {}) {
+export function lineChart(values, unit, onTapPoint = null, { headline = null, dots: withDots = true, selectedIndex = values.length - 1 } = {}) {
   if (values.length < (onTapPoint ? 1 : 2)) return null;
   const W = 320, H = 124, pad = 7;
   const mn = Math.min(...values), mx = Math.max(...values);
@@ -144,11 +151,15 @@ export function lineChart(values, unit, onTapPoint = null, { headline = null, do
   const step = values.length > 1 ? (W - 2 * pad) / (values.length - 1) : 0;
   const pts = values.map((v, i) => [values.length > 1 ? pad + i * step : W / 2, pad + uh - ((v - lo) / (hi - lo)) * uh]);
   const grid = [0, 1, 2].map(k => `<line x1="0" x2="${W}" y1="${pad + (uh * k) / 2}" y2="${pad + (uh * k) / 2}" class="grid"/>`).join('');
-  const path = `<polyline points="${pts.map(p => p.join(',')).join(' ')}" class="line"/>`;
+  const coords = pts.map(p => p.join(',')).join(' ');
+  const area = withDots && pts.length > 1
+    ? `<polygon points="${pad},${H - pad} ${coords} ${W - pad},${H - pad}" fill="var(--primary)" opacity="0.1"/>` : '';
+  const path = area + `<polyline points="${coords}" class="line"/>`;
   const dots = !withDots ? '' : pts.map((p, i) => {
-    const r = i === pts.length - 1 ? 5 : 3.5;
-    return `<circle cx="${p[0]}" cy="${p[1]}" r="${r + 2}" class="dot-bg"/><circle cx="${p[0]}" cy="${p[1]}" r="${r}" class="dot"/>`;
-  }).join('');
+    if (i === selectedIndex) return '';
+    return `<circle cx="${p[0]}" cy="${p[1]}" r="5.5" class="dot-bg"/><circle cx="${p[0]}" cy="${p[1]}" r="3.5" class="dot"/>`;
+  }).join('') + [7, 5, 2].map(r =>
+    `<circle cx="${pts[selectedIndex][0]}" cy="${pts[selectedIndex][1]}" r="${r}" class="${r === 5 ? 'dot' : 'dot-bg'}"/>`).join('');
   // Achse links: Werte auf Höhe der drei Hilfslinien (wie LineChart in Components.kt)
   const axis = [hi, (hi + lo) / 2, lo].map(v => h('small', null, fmtW(Math.round(v * 10) / 10)));
   return h('div', { class: 'linechart' },
@@ -166,8 +177,17 @@ export function lineChart(values, unit, onTapPoint = null, { headline = null, do
       })));
 }
 
-export const progressChart = (values, title, unit) =>
-  chartCard(title, `${fmtW(Math.min(...values))} – ${fmtW(Math.max(...values))} ${unit}`, lineChart(values, unit));
+export function progressChart(values, title, unit, periodLabel) {
+  function draw(index) {
+    return lineChart(values, unit, i => {
+      const updated = draw(i);
+      plot.replaceWith(updated);
+      plot = updated;
+    }, { selectedIndex: index, headline: periodLabel(index) + ' · ' + fmtW(values[index]) + ' ' + unit });
+  }
+  let plot = draw(values.length - 1);
+  return chartCard(title, `${fmtW(Math.min(...values))} – ${fmtW(Math.max(...values))} ${unit}`, plot);
+}
 
 // ---------- Dialog ----------
 
@@ -175,13 +195,22 @@ export const progressChart = (values, title, unit) =>
  * Dialog wie AlertDialog: Titel, Inhalt, Buttons rechts unten.
  * actions: [{ label, onClick, primary?, danger?, disabled? }]
  */
+export function statusNotice(message, symbol = 'search', error = false) {
+  return h('div', { class: ['status-notice', error && 'failure'], role: error ? 'alert' : 'status' },
+    icon(symbol, 20), h('span', null, message));
+}
+
 export function dialog(title, body, actions, onDismiss) {
+  const destructive = actions.at(-1)?.danger === true;
   return h('div', { class: 'dialog-backdrop', onclick: e => { if (e.target === e.currentTarget) onDismiss(); } },
-    h('div', { class: 'dialog', role: 'dialog' },
-      title ? h('h2', null, title) : null,
+    h('div', { class: 'dialog', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': title ? 'dialog-title' : null },
+      title ? h('h2', { id: 'dialog-title' }, destructive ? icon('delete', 22) : null, title) : null,
       h('div', { class: 'dialog-body' }, body),
-      h('div', { class: 'dialog-actions' }, actions.map(a =>
-        h('button', { class: ['btn text', a.danger && 'danger'], onclick: a.onClick, disabled: a.disabled }, a.label)))));
+      h('div', { class: 'dialog-actions' }, actions.map((a, i) => {
+        const primary = a.primary ?? (i === actions.length - 1 && actions.length <= 2);
+        return h('button', { class: ['btn', primary ? 'dialog-primary' : 'text', a.danger && 'danger'],
+          onclick: a.onClick, disabled: a.disabled }, a.label);
+      }))));
 }
 
 /** Eingabefeld mit schwebender Beschriftung (wie OutlinedTextField). */
@@ -189,11 +218,12 @@ export function textField({ id, label, value, oninput, type = 'text', inputmode,
   return h('label', { class: ['field', error && 'error', cls] },
     h('input', {
       id, type, value, inputmode, placeholder: ' ', autocomplete: 'off',
+      'aria-invalid': error ? 'true' : null, 'aria-describedby': error && id ? id + '-error' : null,
       oninput: e => oninput(e.target.value),
       onkeydown: onenter ? e => { if (e.key === 'Enter') onenter(); } : null,
     }),
     h('span', null, label),
-    error ? h('small', null, error) : null);
+    error ? h('small', { role: 'alert', id: id ? id + '-error' : null }, error) : null);
 }
 
 // ---------- Datum ----------
@@ -237,8 +267,8 @@ export const onTick = fn => tickers.push(fn);
 let toastTimer = null;
 export function toast(msg) {
   let el = document.getElementById('toast');
-  if (!el) { el = h('div', { id: 'toast' }); document.body.append(el); }
-  el.textContent = msg;
+  if (!el) { el = h('div', { id: 'toast', role: 'status', 'aria-live': 'polite' }); document.body.append(el); }
+  el.replaceChildren(icon('info', 20), h('span', null, msg));
   el.classList.add('show');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
@@ -252,10 +282,14 @@ let undoTimer = null;
 export function undoToast(msg, undo) {
   document.getElementById('undo-bar')?.remove();
   clearTimeout(undoTimer);
-  const close = () => { clearTimeout(undoTimer); el.remove(); };
+  let active = true;
+  const close = () => { active = false; clearTimeout(undoTimer); el.remove(); };
   const el = h('div', { id: 'undo-bar', role: 'status' },
     h('span', { class: 'grow' }, msg),
-    h('button', { class: 'btn text', onclick: () => { close(); undo(); } }, tr('Rückgängig', 'Undo')));
+    h('button', { class: 'btn text', onclick: () => { if (active) { close(); undo(); } } }, tr('Rückgängig', 'Undo')),
+    iconBtn('close', close, { label: tr('Schließen', 'Close') }));
+  el.addEventListener('focusin', () => clearTimeout(undoTimer));
+  el.addEventListener('focusout', () => { if (active) undoTimer = setTimeout(close, 8000); });
   document.body.append(el);
   undoTimer = setTimeout(close, 8000);
 }

@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.drawscope.Stroke
 import java.util.Calendar
@@ -40,16 +41,16 @@ fun monthIndex(t: Long): Int {
 }
 
 /** Grün = komplett, Gelb = mindestens die Hälfte, Rot = weniger. */
+@Composable
 fun completionColor(p: Float): Color = when {
-    p >= 0.999f -> Color(0xFF43A047)
-    p >= 0.5f -> Color(0xFFFFA000)
-    else -> Color(0xFFE53935)
+    p >= 0.999f -> MaterialTheme.colorScheme.secondary
+    p >= 0.5f -> MaterialTheme.colorScheme.tertiary
+    else -> MaterialTheme.colorScheme.error
 }
 
 /** Fortschrittsring (Kreisbogen ab 12 Uhr im Uhrzeigersinn) mit optionalem Inhalt in der Mitte. */
 @Composable
-fun CompletionRing(progress: Float, modifier: Modifier = Modifier, content: @Composable () -> Unit = {}) {
-    val color = completionColor(progress)
+fun CompletionRing(progress: Float, modifier: Modifier = Modifier, color: Color = completionColor(progress), content: @Composable () -> Unit = {}) {
     Box(modifier, contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val stroke = size.minDimension * 0.11f
@@ -67,13 +68,40 @@ fun CompletionRing(progress: Float, modifier: Modifier = Modifier, content: @Com
 
 /** Ring mit Prozentzahl in der Mitte. */
 @Composable
-fun PercentRing(progress: Float, modifier: Modifier = Modifier) {
-    CompletionRing(progress, modifier) {
+fun PercentRing(progress: Float, modifier: Modifier = Modifier, color: Color = completionColor(progress)) {
+    CompletionRing(progress, modifier, color) {
         Text(
             "${Math.round(progress * 100)}%",
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold
         )
+    }
+}
+
+@Composable
+fun SessionHistoryCard(t: TrainingSession, stats: SessionStats, onOpen: (Long) -> Unit) {
+    val hasTargets = t.id >= 0 && t.workoutId != FREE_WORKOUT_ID && stats.total > 0
+    val details = listOfNotNull(
+        if (t.id < 0) plural(stats.results.size, tr("Übung", "exercise"), tr("Übungen", "exercises")) else fmtDuration(t.end - t.start),
+        plural(stats.sets, tr("Satz", "set"), tr("Sätze", "sets")),
+        if (stats.volume > 0) fmtVol(stats.volume) else null,
+        stats.kcal?.let { "🔥 " + fmtKcal(it) + " kcal" }
+    )
+    Card(onClick = { onOpen(t.id) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
+        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            PercentRing(stats.completion, Modifier.size(56.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(if (t.id < 0) fmtDate(t.start) else fmtDateTime(t.start),
+                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                Text(t.workoutName, style = MaterialTheme.typography.titleMedium)
+                Text(details.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (hasTargets || stats.records > 0) Text(listOfNotNull(
+                    if (hasTargets) "${stats.done}/${stats.total} " + tr("Ziel-Sätze", "target sets") else null,
+                    if (stats.records > 0) "🏆 ${stats.records}" else null
+                ).joinToString(" · "), style = MaterialTheme.typography.labelMedium)
+            }
+            AppIcon(Ico.CHEVRON, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 
@@ -94,87 +122,72 @@ fun CalendarTab(
     // Wochentag des 1. als Spalte 0–6 mit Montag = 0 (Calendar: Sonntag = 1, Montag = 2 …)
     val offset = (first.get(Calendar.DAY_OF_WEEK) + 5) % 7
     val daysInMonth = first.getActualMaximum(Calendar.DAY_OF_MONTH)
-    val todayKey = dayKey(nowMs())
+    val todayKey = rememberToday()
 
     // Daten vorbereiten: gespeicherte Trainings + freie Trainings (Sätze ohne Workout, 1 pro Tag)
-    val allSessions = allSessions(store)
-    val statsBySession = allSessions.associate { it.id to sessionStats(store, it) }
-    val sessionsByDay = allSessions.groupBy { dayKey(it.start) }
-    // Trainingsplan: Wochentage (1 = Mo … 7 = So) mit geplantem Workout → Punkt im Kalender
-    val plannedDays = store.workouts.filter { it.exercises.isNotEmpty() }.flatMap { it.days }.toSet()
-    val weekStartKey = dayKey(startOfWeek())
-    val pausedWeek = startOfWeek() in pauseWeeks(store) // Pause-Modus: kein „verpasst“
-    val skippedDays = store.skippedDays() // übersprungen (Skip.kt): weder „geplant“ noch „verpasst“
-    fun planMark(key: Int, day: Int): PlanMark {
-        val weekday = (offset + day - 1) % 7 + 1 // Spalte im Raster, 1 = Montag
-        if (weekday !in plannedDays || key in skippedDays) return PlanMark.NONE
-        return when {
-            key >= todayKey -> PlanMark.PLANNED
-            key >= weekStartKey && !pausedWeek -> PlanMark.MISSED // verpasst nur in der laufenden Woche (der Plan kann neu sein)
-            else -> PlanMark.NONE
-        }
-    }
+    // 0 = ganzer Monat. Nur für den sichtbaren Monat Statistiken laden.
+    val monthSessions = allSessions(store).filter { dayKey(it.start) / 100 == year * 100 + m + 1 }.sortedByDescending { it.start }
+    val wholeMonth = selectedDay / 100 != year * 100 + m + 1
+    val statsBySession = monthSessions.associate { it.id to sessionStats(store, it) }
+    val sessionsByDay = monthSessions.groupBy { dayKey(it.start) }
+    val plan = CalendarPlan(store, todayKey)
 
     LazyColumn(
         modifier = modifier,
         contentPadding = PaddingValues(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        // Kopf: ‹ November 2026 ›
         item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { onMonth(month - 1) }) { AppIcon(Ico.CHEVRON, Modifier.size(24.dp).graphicsLayer { scaleX = -1f }) }
-                Text(
-                    // "LLLL" = Monatsname in Nominativ („November“), in der App-Sprache
-                    SimpleDateFormat("LLLL yyyy", appLocale()).format(first.time),
-                    style = MaterialTheme.typography.titleLarge,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1f)
-                )
-                IconButton(onClick = { onMonth(month + 1) }) { AppIcon(Ico.CHEVRON) }
-            }
-        }
-
-        // Wochentage
-        item {
-            Row {
-                (1..7).map { weekdayShort(it) }.forEach {
-                    Text(
-                        it,
-                        modifier = Modifier.weight(1f),
-                        textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-        }
-
-        // Tage als Raster: 7 Spalten, so viele Zeilen wie nötig
-        item {
-            val rows = (offset + daysInMonth + 6) / 7
-            Column {
-                for (r in 0 until rows) {
+            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp)) {
+                Column(Modifier.padding(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = { onMonth(month - 1); onSelectDay(0) }) { AppIcon(Ico.CHEVRON, Modifier.size(24.dp).graphicsLayer { scaleX = -1f }) }
+                        Text(
+                            // "LLLL" = Monatsname in Nominativ („November“), in der App-Sprache
+                            SimpleDateFormat("LLLL yyyy", appLocale()).format(first.time),
+                            style = MaterialTheme.typography.titleLarge,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.weight(1f)
+                        )
+                        IconButton(onClick = { onMonth(month + 1); onSelectDay(0) }) { AppIcon(Ico.CHEVRON) }
+                    }
                     Row {
-                        for (c in 0 until 7) {
-                            val day = r * 7 + c - offset + 1
-                            Box(
-                                Modifier
-                                    .weight(1f)
-                                    .aspectRatio(1f)
-                            ) {
-                                if (day in 1..daysInMonth) {
-                                    val key = year * 10000 + (m + 1) * 100 + day
-                                    // Bei mehreren Trainings an einem Tag zählt das beste
-                                    val best = sessionsByDay[key]?.maxOfOrNull { statsBySession.getValue(it.id).completion }
-                                    DayCell(
-                                        day = day,
-                                        completion = best,
-                                        isToday = key == todayKey,
-                                        isSelected = key == selectedDay,
-                                        onClick = { onSelectDay(key) },
-                                        plan = planMark(key, day)
-                                    )
+                        (1..7).map { weekdayShort(it) }.forEach {
+                            Text(
+                                it,
+                                modifier = Modifier.weight(1f),
+                                textAlign = TextAlign.Center,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    val rows = (offset + daysInMonth + 6) / 7
+                    Column {
+                        for (r in 0 until rows) {
+                            Row {
+                                for (c in 0 until 7) {
+                                    val day = r * 7 + c - offset + 1
+                                    Box(
+                                        Modifier
+                                            .weight(1f)
+                                            .aspectRatio(1f)
+                                    ) {
+                                        if (day in 1..daysInMonth) {
+                                            val key = year * 10000 + (m + 1) * 100 + day
+                                            // Bei mehreren Trainings an einem Tag zählt das beste
+                                            val best = sessionsByDay[key]?.maxOfOrNull { statsBySession.getValue(it.id).completion }
+                                            DayCell(
+                                                day = day,
+                                                completion = best,
+                                                isToday = key == todayKey,
+                                                isSelected = key == selectedDay,
+                                                onClick = { onSelectDay(if (key == selectedDay) 0 else key) },
+                                                plan = plan.mark(key, c + 1)
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -183,73 +196,23 @@ fun CalendarTab(
             }
         }
 
-        // Monatsstatistik
         item {
-            val monthSessions = allSessions.filter { dayKey(it.start) / 100 == year * 100 + m + 1 }
-            val text = if (monthSessions.isEmpty()) {
-                tr("Keine Trainingseinheiten in diesem Monat", "No workouts this month")
-            } else {
-                val avg = Math.round(monthSessions.map { statsBySession.getValue(it.id).completion }.average() * 100)
-                val days = monthSessions.map { dayKey(it.start) }.distinct().size
-                val n = monthSessions.size
-                val kcal = monthSessions.mapNotNull { statsBySession.getValue(it.id).kcal }.sum()
-                val units = plural(n, tr("Trainingseinheit", "workout"), tr("Trainingseinheiten", "workouts"))
-                val onDays = plural(days, tr("Tag", "day"), tr("Tagen", "days"))
-                tr("$units an $onDays · Ø $avg % abgeschlossen", "$units on $onDays · avg. $avg % completed") +
-                    (if (kcal > 0) " · 🔥 ~${fmtKcal(kcal)} kcal" else "")
-            }
-            Card(Modifier.fillMaxWidth()) {
-                Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(12.dp))
-            }
-        }
-
-        // Details zum gewählten Tag
-        val daySessions = (sessionsByDay[selectedDay] ?: emptyList()).sortedBy { it.start }
-
-        item {
-            val c = nowCal().apply {
-                clear(); set(selectedDay / 10000, selectedDay / 100 % 100 - 1, selectedDay % 100)
-            }
-            Text(
-                SimpleDateFormat(if (dateDots) "EEEE, dd.MM.yyyy" else "EEEE, dd/MM/yyyy", appLocale()).format(c.time),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(top = 8.dp)
-            )
-            if (daySessions.isEmpty()) {
-                Text(
-                    tr("Kein Training an diesem Tag.", "No workout on this day."),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-
-        items(daySessions, key = { it.id }) { t ->
-            val stats = statsBySession.getValue(t.id)
-            Card(
-                Modifier
-                    .fillMaxWidth()
-                    .clickable { onOpenSession(t.id) }
-            ) {
-                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    PercentRing(stats.completion, Modifier.size(48.dp))
-                    Spacer(Modifier.width(12.dp))
+            Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(16.dp))
+                .clickable { onSelectDay(0) }.padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (monthSessions.isEmpty()) {
+                    Text(tr("Keine Trainingseinheiten in diesem Monat", "No workouts this month"))
+                } else {
+                    val avg = statsBySession.values.map { it.completion }.average().toFloat()
+                    val kcal = statsBySession.values.mapNotNull { it.kcal }.sum()
+                    PercentRing(avg, Modifier.size(52.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(t.workoutName, style = MaterialTheme.typography.titleSmall)
-                        Text(
-                            // Freies Training hat keine echte Dauer (nur Abstand erster–letzter Satz)
-                            when {
-                                t.id < 0 -> plural(stats.results.size, tr("Übung", "exercise"), tr("Übungen", "exercises")) + " · "
-                                stats.total == 0 -> fmtDuration(t.end - t.start) + " · "
-                                else -> "${stats.done}/${stats.total} " + tr("Ziel-Sätze", "target sets") +
-                                    " · ${fmtDuration(t.end - t.start)} · "
-                            } + plural(stats.sets, tr("Satz", "set"), tr("Sätze", "sets")) +
-                                (stats.kcal?.let { " · 🔥 ${fmtKcal(it)}\u00A0kcal" } ?: ""),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        Text(plural(monthSessions.size, tr("Training", "Workout"), tr("Trainings", "Workouts")) +
+                            " · " + plural(sessionsByDay.size, tr("Tag", "day"), tr("Tage", "days")), style = MaterialTheme.typography.titleMedium)
+                        Text("Ø " + Math.round(avg * 100) + " % " + tr("Ziel-Sätze", "Target sets") +
+                            (if (kcal > 0) " · 🔥 ~" + fmtKcal(kcal) + " kcal" else ""), style = MaterialTheme.typography.bodySmall)
                     }
-                    AppIcon(Ico.CHEVRON, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    AppIcon(Ico.LIST)
                 }
             }
         }
@@ -257,21 +220,19 @@ fun CalendarTab(
         // Legende (Erklärung zum Prozentwert hinter ⓘ)
         item {
             var info by remember { mutableStateOf(false) }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.padding(top = 8.dp)
-            ) {
-                listOf(1f to "100 %", 0.5f to "≥ 50 %", 0.25f to "< 50 %").forEach { (p, label) ->
-                    CompletionRing(p, Modifier.size(16.dp))
-                    Text(label, style = MaterialTheme.typography.labelSmall)
-                    Spacer(Modifier.width(2.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(1f to "100 %", 0.5f to "≥ 50 %", 0.25f to "< 50 %").forEach { (p, label) ->
+                            CompletionRing(p, Modifier.size(16.dp))
+                            Text(label, style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                    if (plan.hasDays) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        PlanDot(PlanMark.PLANNED); Text(tr("geplant", "planned"), style = MaterialTheme.typography.labelSmall)
+                        PlanDot(PlanMark.MISSED); Text(tr("verpasst", "missed"), style = MaterialTheme.typography.labelSmall)
+                    }
                 }
-                if (plannedDays.isNotEmpty()) {
-                    PlanDot(PlanMark.PLANNED); Text(tr("geplant", "planned"), style = MaterialTheme.typography.labelSmall)
-                    PlanDot(PlanMark.MISSED); Text(tr("verpasst", "missed"), style = MaterialTheme.typography.labelSmall)
-                }
-                Spacer(Modifier.weight(1f))
                 IconAction(Ico.INFO, onClick = { info = !info }, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (info) Text(
@@ -283,19 +244,54 @@ fun CalendarTab(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(if (wholeMonth) tr("Letzte Trainingseinheiten", "Recent sessions") else
+                    SimpleDateFormat(if (dateDots) "EEEE, dd.MM.yyyy" else "EEEE, dd/MM/yyyy", appLocale()).format(timeForDay(selectedDay)),
+                    style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                if (!wholeMonth) TextButton(onClick = { onSelectDay(0) }) { Text(tr("Monat", "Month")) }
+                if (selectedDay != todayKey) TextButton(onClick = {
+                    onMonth(monthIndex(timeForDay(todayKey))); onSelectDay(todayKey)
+                }) { Text(tr("Heute", "Today")) }
+            }
+        }
+        val visible = if (wholeMonth) monthSessions else sessionsByDay[selectedDay].orEmpty().sortedBy { it.start }
+        if (!wholeMonth && visible.isEmpty()) item {
+            StatusNotice(tr("Kein Training an diesem Tag.", "No workout on this day."), Ico.CALENDAR)
+        }
+        items(visible, key = { it.id }) { t ->
+            SessionHistoryCard(t, statsBySession.getValue(t.id), onOpenSession)
+        }
     }
 }
 
 /** Markierung eines Kalendertags laut Trainingsplan */
 enum class PlanMark { NONE, PLANNED, MISSED }
 
+/** Gleiche Markierungen im Monat und in der Wochenleiste. 1 = Montag. */
+class CalendarPlan(store: GymStore, private val today: Int) {
+    private val days = store.workouts.filter { it.exercises.isNotEmpty() }.flatMap { it.days }.toSet()
+    private val skipped = store.skippedDays()
+    private val monday = startOfWeek(timeForDay(today))
+    private val since = dayKey(monday)
+    private val paused = monday in pauseWeeks(store)
+    val hasDays get() = days.isNotEmpty()
+
+    fun mark(key: Int, weekday: Int): PlanMark = when {
+        weekday !in days || key in skipped -> PlanMark.NONE
+        key >= today -> PlanMark.PLANNED
+        key >= since && !paused -> PlanMark.MISSED
+        else -> PlanMark.NONE
+    }
+}
+
 @Composable
-fun PlanDot(mark: PlanMark, modifier: Modifier = Modifier) {
+fun PlanDot(mark: PlanMark, modifier: Modifier = Modifier, selected: Boolean = false) {
     if (mark == PlanMark.NONE) return
     // geplant = gefüllter Punkt, verpasst = roter Ring (unterscheidbar auch ohne Farbsehen)
     val base = modifier.size(7.dp).clip(CircleShape)
     Box(
-        if (mark == PlanMark.PLANNED) base.background(MaterialTheme.colorScheme.primary)
+        if (mark == PlanMark.PLANNED) base.background(if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary)
         else base.border(1.5.dp, MaterialTheme.colorScheme.error, CircleShape)
     )
 }
@@ -314,7 +310,7 @@ fun DayCell(
             .fillMaxSize()
             .padding(2.dp)
             .clip(CircleShape)
-            .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
+            .background(if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
@@ -323,10 +319,14 @@ fun DayCell(
             day.toString(),
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = if (isToday || completion != null) FontWeight.Bold else FontWeight.Normal,
-            color = if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+            color = when {
+                isSelected -> MaterialTheme.colorScheme.onPrimary
+                isToday -> MaterialTheme.colorScheme.primary
+                else -> MaterialTheme.colorScheme.onSurface
+            }
         )
         // Plan-Punkt unter der Zahl (nur ohne Training an dem Tag)
-        if (completion == null) PlanDot(plan, Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp))
+        if (completion == null) PlanDot(plan, Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp), isSelected)
     }
 }
 

@@ -1,5 +1,7 @@
 // Workouts, Übungsauswahl, Katalog – entspricht WorkoutScreens.kt und CatalogScreen.kt.
 
+import { openWizard } from '../bot.js';
+import { workoutPreview } from '../wizard.js';
 import { wikiButton, wikiFor, wikiContent, compoundMix } from '../wiki.js';
 import { FREE_WORKOUT_ID, lastFreeSession } from '../free.js';
 import { musclePicker, musclesOf, muscleSideCard, levelsOf, heatCard, workoutRegionScore } from '../bodymap.js';
@@ -10,12 +12,12 @@ import { fmtVol, fmtKg, fmtWU, wUnit, parseW, hasWeightField, roundPlate, nowMs,
   tr, exName, sortByName, favoritesFirst, fmtDate, fmtDateTime, fmtDuration, fmtW, fmtVolume, fmtKcal, plural, isCardio, isTimed, equipmentOf, catalogEntry,
   catalogGroup, GROUP_KEYS, EQUIPMENT_KEYS, groupLabel, equipmentLabel, groupColor, fmtSet,
 } from '../core.js';
-import { sessionStats, weekdayShort, daysLabel, workoutDuration, fmtWorkoutDuration, workoutDurationNote } from '../stats.js';
+import { sessionStats, weekdayShort, weekdayLong, weekdayOf, daysLabel, workoutDuration, fmtWorkoutDuration, workoutDurationNote, dueToday } from '../stats.js';
 import { exerciseIconHtml, muscleIconHtml, exerciseImageUrl } from '../pictograms.js';
-import { h, icon, iconBtn, chip, dialog, textField, groupHeader, muted, toast, showHint, hintUsed, undoToast, categoryRow } from '../ui.js';
+import { statusNotice, h, icon, percentRing, iconBtn, chip, dialog, textField, groupHeader, muted, toast, showHint, hintUsed, undoToast } from '../ui.js';
 import { nav, go, rerender, openDialog, closeDialog, goBack, update } from '../nav.js';
 import { screen, fab } from '../layout.js';
-import { supersetHead, supersetGroups, groupedWorkout, keepLinks } from '../supersets.js';
+import { supersetLabel, supersetHead, supersetGroups, groupedWorkout, keepLinks } from '../supersets.js';
 import { repSchemeFor, schemeLabel, defaultScheme, MIN_SCHEME_REPS, MAX_SCHEME_REPS,
   supportsLoad, loadFor, loadShort, defaultLoad, recentOneRm, MIN_LOAD_PCT, MAX_LOAD_PCT, LOAD_STEP } from '../repscheme.js';
 import { favoriteBtn, favoritesHeader, nameWithStar, isFav } from '../favorites.js';
@@ -51,60 +53,111 @@ function freeTrainingCard(onStartWorkout) {
     }, icon('play', 24)) : icon('chevron'));
 }
 
+export function sessionHistoryCard(t, s) {
+  const details = [
+    t.id < 0 ? plural(s.results.length, tr('Übung', 'exercise'), tr('Übungen', 'exercises')) : fmtDuration(t.end - t.start),
+    plural(s.sets, tr('Satz', 'set'), tr('Sätze', 'sets')),
+    s.volume > 0 ? fmtVol(s.volume) : null,
+    s.kcal != null ? '🔥 ' + fmtKcal(s.kcal) + ' kcal' : null,
+  ].filter(Boolean);
+  const goals = [t.id >= 0 && t.workoutId !== FREE_WORKOUT_ID && s.total > 0 ? s.done + '/' + s.total + ' ' + tr('Ziel-Sätze', 'target sets') : null,
+    s.records > 0 ? '🏆 ' + s.records : null].filter(Boolean);
+  return h('button', { class: 'card row-card history-session', onclick: () => go({ summaryId: t.id }) },
+    percentRing(s.completion, 56),
+    h('div', { class: 'grow' },
+      h('small', { class: 'accent' }, t.id < 0 ? fmtDate(t.start) : fmtDateTime(t.start)),
+      h('b', null, t.workoutName),
+      h('small', { class: 'muted' }, details.join(' · ')),
+      goals.length ? h('small', null, goals.join(' · ')) : null),
+    icon('chevron'));
+}
+
+function workoutFacts(w) {
+  const count = w.exercises.length;
+  const targets = w.exercises.reduce((n, name) => n + store.targetFor(w, name), 0);
+  const duration = workoutDuration(store, w);
+  return [
+    plural(count, tr('Übung', 'exercise'), tr('Übungen', 'exercises')),
+    targets ? plural(targets, tr('Ziel-Satz', 'target set'), tr('Ziel-Sätze', 'target sets')) : null,
+    duration ? fmtWorkoutDuration(duration) : null,
+  ].filter(Boolean).join(' · ');
+}
+
 export function workoutList(onStartWorkout) {
   if (!store.workouts.length) {
     return h('div', { class: 'pad stack' },
       freeTrainingCard(onStartWorkout),
-      h('p', null, tr('Noch keine Workouts. Ein Workout fasst mehrere Übungen zusammen, z. B. „Push-Tag“ oder „Beine“.',
-        'No workouts yet. A workout groups several exercises, e.g. "Push day" or "Legs".')),
+      statusNotice(tr('Noch keine Workouts. Ein Workout fasst mehrere Übungen zusammen, z. B. „Push-Tag“ oder „Beine“.',
+        'No workouts yet. A workout groups several exercises, e.g. "Push day" or "Legs".'), 'list'),
       h('div', null, h('button', { class: 'btn', onclick: newWorkoutDialog }, tr('Workout anlegen', 'Create workout'))));
   }
+  const due = dueToday(store)?.id;
   return h('div', { class: 'stack pad list-bottom' }, freeTrainingCard(onStartWorkout), store.workouts.map(w => {
     const last = store.sessionsFor(w.id)[0];
-    // div statt button, weil ▶ darin ein eigener Knopf ist (Knöpfe dürfen nicht verschachtelt sein)
-    return h('div', { class: 'card workout-card', role: 'button', tabindex: 0, onclick: () => go({ workoutId: w.id }) },
-      h('div', { class: 'grow' },
-        h('h2', null, w.name),
-        // Trainingstage laut Plan, z. B. „📅 Mo · Do“
-        w.days?.length ? h('small', { class: 'accent plan-days' }, '📅 ' + daysLabel(w.days)) : null,
-        h('small', { class: 'muted' }, plural(w.exercises.length, tr('Übung', 'exercise'), tr('Übungen', 'exercises')) +
-          ((d => (d ? ' · ' + fmtWorkoutDuration(d) : ''))(workoutDuration(store, w))) +
-          (last ? tr(' · zuletzt ', ' · last ') + fmtDate(last.start) : '')),
-        w.exercises.length ? h('div', { class: 'icon-row', html: sortedGroups(w.exercises).map(g => muscleIconHtml(g, 28)).join('') }) : null),
-      // ▶ startet das Training direkt (wie WorkoutList in WorkoutScreens.kt)
-      w.exercises.length && onStartWorkout ? h('button', {
-        class: 'play-btn tonal', 'aria-label': tr('Training starten', 'Start workout'),
-        onclick: e => { e.stopPropagation(); onStartWorkout(w.id); },
-      }, icon('play', 24)) : icon('chevron'));
+    const today = due === w.id, count = w.exercises.length;
+    const start = count > 0 && onStartWorkout;
+    return h('div', { class: ['card', 'workout-preview', today && 'due'] },
+      h('button', { class: 'workout-open', onclick: () => go({ workoutId: w.id }) },
+        h('div', { class: 'workout-info' },
+          w.days?.length ? h('small', { class: 'accent plan-days' }, (today ? tr('Heute dran', 'Today') + ' · ' : '') + daysLabel(w.days)) : null,
+          h('h2', null, w.name),
+          h('small', { class: 'muted' }, workoutFacts(w))),
+        count ? h('div', { class: 'workout-pics' },
+          w.exercises.slice(0, 4).map(n => h('span', { html: exerciseIconHtml(n, store.groupOf(n), 44) })),
+          count > 4 ? h('b', null, '+' + (count - 4)) : null) : null,
+        count || last ? h('div', { class: 'workout-meta' },
+          h('span', { class: 'grow', html: sortedGroups(w.exercises).map(g => muscleIconHtml(g, 22)).join('') }),
+          last ? h('small', { class: 'muted' }, tr('Zuletzt: ', 'Last: ') + fmtDate(last.start)) : null) : null,
+        start ? null : icon('chevron')),
+      start ? h('button', {
+        class: ['play-btn', !today && 'tonal'], 'aria-label': tr('Training starten', 'Start workout') + ' · ' + w.name,
+        onclick: () => onStartWorkout(w.id),
+      }, icon('play', 24)) : null);
   }));
 }
 
 export function newWorkoutDialog() {
-  const st = { name: '' };
-  openDialog(() => dialog(tr('Neues Workout', 'New workout'), [
-    textField({ id: 'new-workout', // nur neu zeichnen, wenn „Anlegen“ aktiv/inaktiv wird (nicht bei jedem Buchstaben)
-      label: tr('Name, z. B. Push-Tag', 'Name, e.g. Push day'), value: st.name, oninput: v => { const was = !st.name.trim(); st.name = v; if (was !== !v.trim()) rerender(); } }),
-    h('b', { class: 'small-title' }, tr('… oder Vorlage übernehmen:', '… or start from a template:')),
-    h('div', { class: 'chips wrap' }, TEMPLATES.map(t => h('button', {
-      class: 'chip filled',
-      onclick: () => { closeDialog(); go({ workoutId: store.addWorkoutFromTemplate(t).id }); },
-    }, tr(t.de, t.en)))),
-  ], [
-    { label: tr('Abbrechen', 'Cancel'), onClick: closeDialog },
-    {
-      label: tr('Anlegen', 'Create'), disabled: !st.name.trim(),
-      onClick: () => { const w = store.addWorkout(st.name); closeDialog(); if (w) go({ workoutId: w.id, pick: true }); },
-    },
-  ], closeDialog));
+  let name = '', template = null;
+  const back = () => {
+    if (!template) return closeDialog();
+    template = null;
+    openDialog(render);
+  };
+  const render = () => dialog(template ? tr(template.de, template.en) : tr('Neues Workout', 'New workout'),
+    template ? workoutPreview(template.exercises) : [
+      textField({ id: 'new-workout', label: tr('Name, z. B. Push-Tag', 'Name, e.g. Push day'), value: name,
+        oninput: v => { const was = !name.trim(); name = v; if (was !== !v.trim()) rerender(); } }),
+      h('button', { class: 'workout-option assistant', onclick: () => { closeDialog(); openWizard(); } },
+        icon('chat'), h('span', null, h('b', null, tr('Workout-Assistent', 'Workout assistant')),
+          h('small', null, tr('Muskeln und Geräte wählen', 'Choose muscles and equipment'))), icon('chevron', 18)),
+      h('b', { class: 'small-title' }, tr('Vorlage wählen', 'Choose a template')),
+      TEMPLATES.map(t => h('button', { class: 'workout-option', onclick: () => { template = t; openDialog(() => render()); } },
+        h('b', null, tr(t.de, t.en)), h('small', null, plural(t.exercises.length, tr('Übung', 'exercise'), tr('Übungen', 'exercises'))),
+        icon('chevron', 16))),
+    ], [
+      { label: template ? tr('Zurück', 'Back') : tr('Abbrechen', 'Cancel'), onClick: back },
+      { label: tr('Anlegen', 'Create'), disabled: !template && !name.trim(), onClick: () => {
+        const w = template ? store.addWorkoutFromTemplate(template) : store.addWorkout(name);
+        closeDialog();
+        if (w) go({ workoutId: w.id, pick: !template });
+      } },
+    ], back);
+  openDialog(render);
 }
 
 /** Trainingstage Mo–So als Chips (wie WorkoutDaysRow in Plan.kt) */
 function daysRow(w) {
+  const days = w.days ?? [], today = weekdayOf();
+  const next = Array.from({ length: 7 }, (_, i) => (today + i - 1) % 7 + 1).find(d => days.includes(d));
   return h('div', { class: 'plan-row' },
-    h('b', { class: 'small-title' }, tr('Trainingstage', 'Training days')),
-    muted(tr('Geplante Tage erscheinen auf der Startseite als „Heute dran“.', 'Planned days show up on the home screen as "Today".'), 'small'),
+    h('div', { class: 'row' }, icon('calendar', 20), h('b', { class: 'grow' }, tr('Trainingstage', 'Training days')),
+      days.length ? h('small', null, days.length + ' × ' + tr('pro Woche', 'per week')) : null),
     h('div', { class: 'segments' }, [1, 2, 3, 4, 5, 6, 7].map(d =>
-      chip(weekdayShort(d), (w.days ?? []).includes(d), () => store.toggleDay(w.id, d)))));
+      h('button', { class: ['chip', days.includes(d) && 'selected'], 'aria-label': weekdayLong(d),
+        'aria-pressed': String(days.includes(d)), onclick: () => store.toggleDay(w.id, d) },
+      weekdayShort(d), days.includes(d) ? icon('check', 16) : h('span')))),
+    muted(next ? tr('Nächster Trainingstag', 'Next training day') + ' · ' + (next === today ? tr('Heute', 'Today') : weekdayLong(next))
+      : tr('Geplante Tage erscheinen auf der Startseite als „Heute dran“.', 'Planned days show up on the home screen as "Today".'), 'small'));
 }
 
 // ---------- Ein Workout ----------
@@ -139,17 +192,7 @@ function workoutOverview(w, history) {
     compoundMixCard(w),
     h('h2', { class: 'section' }, tr('Letzte Trainingseinheiten', 'Recent sessions')),
     history.length
-      ? h('div', { class: 'stack' }, history.map(t => {
-        const s = sessionStats(store, t);
-        return h('button', { class: 'card row-card', onclick: () => go({ summaryId: t.id }) },
-          h('div', { class: 'grow' },
-            h('b', null, fmtDateTime(t.start)),
-            h('small', { class: 'muted' }, `${s.percent}\u00A0% · ${fmtDuration(t.end - t.start)} · ` +
-              plural(s.sets, tr('Satz', 'set'), tr('Sätze', 'sets')) +
-              (s.volume > 0 ? ` · ${fmtVol(s.volume)}` : '') + (s.kcal != null ? ` · 🔥 ${fmtKcal(s.kcal)}\u00A0kcal` : ''))),
-          s.records > 0 ? h('span', null, `🏆 ${s.records}`) : null,
-          icon('chevron'));
-      }))
+      ? h('div', { class: 'stack' }, history.map(t => sessionHistoryCard(t, sessionStats(store, t))))
       : muted(tr('Mit diesem Workout wurde noch nicht trainiert.', 'No sessions with this workout yet.')));
 }
 
@@ -198,15 +241,20 @@ export function workoutScreen(w, onStart, running = false) {
         h('button', { class: 'btn outline', onclick: () => stopSorting(false) }, tr('Abbrechen', 'Cancel')),
         h('button', { class: 'btn', onclick: () => stopSorting(true) }, tr('Speichern', 'Save'))));
     if (sel) bottom = h('div', { class: 'pick-bar link-bar' },
-      h('p', { class: 'link-hint' }, tr('Tippe die Übungen an, die du abwechselnd machen willst (mind. 2). Sie rücken in der Liste zusammen.',
-        'Tap the exercises you want to alternate (at least 2). They will be moved next to each other.')),
+      h('b', null, '🔗 ' + supersetLabel(sel.size) + ' · ' + plural(sel.size, tr('Übung', 'exercise'), tr('Übungen', 'exercises'))),
+      sel.size < 2 ? h('p', { class: 'small muted' }, tr('Tippe die Übungen an, die du abwechselnd machen willst (mind. 2). Sie rücken in der Liste zusammen.',
+        'Tap the exercises you want to alternate (at least 2). They will be moved next to each other.')) : null,
+      sel.size ? h('div', { class: 'chips scroll-chips link-order' }, w.exercises.filter(n => sel.has(n)).map((n, i) =>
+        h('button', { class: 'chip selected', onclick: () => { sel.delete(n); rerender(); } },
+          (i + 1) + ' · ' + exName(n), icon('close', 16)))) : null,
       h('div', { class: 'link-buttons' },
         h('button', { class: 'btn outline', onclick: () => { linking = null; rerender(); } }, tr('Abbrechen', 'Cancel')),
         h('button', {
           class: 'btn', disabled: sel.size < 2,
           onclick: () => { linking = null; store.linkSuperset(w.id, groupedWorkout(w, sel)); },
-        }, tr('Verbinden', 'Link') + (sel.size ? ` (${sel.size})` : ''))));
+        }, tr('Verbinden', 'Link'))));
     content = h('div', { class: 'pad list-bottom' },
+      h('div', { class: 'workout-facts accent' }, workoutFacts(w)),
       // Bedienhinweis nur, bis einmal umsortiert wurde (Hints)
       !sel && !draft && showHint('drag') ? muted(tr('Tipp: Eine Übung lange gedrückt halten, um die Reihenfolge zu ändern.',
         'Tip: press and hold an exercise to change the order.'), 'small') : null,
@@ -239,7 +287,7 @@ export function workoutScreen(w, onStart, running = false) {
 /** Eine Übung im Workout als Listenzeile: Bild, Name, letzter Satz, Ziel-Pille (antippbar), im Sortiermodus Griff (wie WorkoutExerciseRow in WorkoutScreens.kt) */
 function exerciseRow(w, name, groups, sel, sortMode = false) {
   const g = store.groupOf(name), last = store.setsFor(name)[0], target = store.targetFor(w, name);
-  const sub = last ? tr('Zuletzt ', 'Last ') + fmtSet(last, isCardio(g)) : '–';
+  const sub = last ? tr('Zuletzt ', 'Last ') + fmtSet(last, isCardio(g)) : groupLabel(g);
   const group = groups.find(gr => gr.includes(name));
   return h('button', {
     class: ['ex-row', group && !sel && 'superset', sel?.has(name) && 'selected'], 'data-name': name, style: `--tint:${groupColor(g)}`,
@@ -258,26 +306,30 @@ function exerciseRow(w, name, groups, sel, sortMode = false) {
   },
   // Kopf „🔗 Supersatz · Auflösen“ oben in der ersten Zeile der Gruppe (nicht als eigenes Element, sonst stört es das Ziehen)
   group && group[0] === name && !sel && !sortMode ? supersetHead(group.length) : null,
-  h('span', { html: exerciseIconHtml(name, g, 72) }),
+  h('span', { class: 'exercise-order', html: exerciseIconHtml(name, g, 80) }),
   h('div', { class: 'grow' }, h('b', null, exName(name)), h('small', null, sub),
-    // Ziel-Sätze immer sichtbar („Ziel: –“ = optional) und direkt antippbar (span, da die Zeile selbst ein button ist)
-    h('span', { class: 'target-pill', role: 'button' }, tr('Ziel: ', 'Goal: ') +
-      ((s => (s ? schemeLabel(s, target) : target === 0 ? '–' : targetLabel(target, g)))(repSchemeFor(store, w, name))) +
-      // Standardgewicht
-      (w.defaultWeights?.[name] != null && hasWeightField(name, g) ? ' · ' + fmtKg(w.defaultWeights[name]) : '') +
-      // % vom 1RM (Roadmap 76)
-      ((l => (l ? ' · ' + loadShort(l) : ''))(loadFor(store, w, name))) +
-      // eigene Pause (Roadmap 28) nur, wenn sie vom Standard abweicht
-      (w.rests?.[name] != null ? ' · ⏱ ' + restLabel(w.rests[name]) : '') + ' ✎')),
+    // Ziel oder „optional“ immer sichtbar und direkt antippbar (span, da die Zeile selbst ein button ist)
+    h('span', { class: ['target-pill', !target && 'optional'], role: 'button' },
+      targetSummary(w, name) + (sel || sortMode ? '' : ' ✎'))),
   sel ? h('span', { class: ['select-box', sel.has(name) && 'on'] }, sel.has(name) ? '✓' : '')
     : sortMode ? h('span', { class: 'drag-handle', 'aria-label': tr('Ziehen', 'Drag') }, icon('drag')) : null);
 }
 
 /** Ziel-Sätze einer Übung direkt aus der Workout-Liste ändern (wie der Ziel-Dialog in WorkoutExerciseRow) */
+function targetSummary(w, name) {
+  const target = store.targetFor(w, name), g = store.groupOf(name);
+  const scheme = repSchemeFor(store, w, name), load = loadFor(store, w, name);
+  return (target ? tr('Ziel: ', 'Goal: ') : '') + (scheme ? schemeLabel(scheme, target) : targetLabel(target, g)) +
+    (w.defaultWeights?.[name] != null && hasWeightField(name, g) ? ' · ' + fmtKg(w.defaultWeights[name]) : '') +
+    (load ? ' · ' + loadShort(load) : '') + (w.rests?.[name] != null ? ' · ⏱ ' + restLabel(w.rests[name]) : '');
+}
+
 function targetDialog(w, name) {
   openDialog(() => {
     const g = store.groupOf(name), target = store.targetFor(w, name);
-    return dialog(exName(name), h('div', { class: 'stack' }, targetStepper(w, name, target, g), defaultWeightField(w, name), repSchemeEditor(w, name), restStepper(w, name)), [{ label: 'OK', onClick: closeDialog }], closeDialog);
+    return dialog(h('span', { class: 'target-heading' }, exName(name), h('small', null, targetSummary(w, name))),
+      h('div', { class: 'stack target-editor' }, targetStepper(w, name, target, g), defaultWeightField(w, name),
+        repSchemeEditor(w, name), restStepper(w, name)), [{ label: tr('Fertig', 'Done'), onClick: closeDialog }], closeDialog);
   });
 }
 
@@ -508,7 +560,7 @@ function enableDrag(list, draft) {
 // ---------- Übungen fürs Workout auswählen ----------
 
 /** „optional“ / „3 Sätze“ / bei Cardio „2×“ */
-const targetLabel = (target, g) => target === 0 ? 'optional' : isCardio(g) ? `${target}×` : plural(target, tr('Satz', 'set'), tr('Sätze', 'sets'));
+const targetLabel = (target, g) => target === 0 ? tr('optional', 'optional') : isCardio(g) ? `${target}×` : plural(target, tr('Satz', 'set'), tr('Sätze', 'sets'));
 
 /**
  * Workout bearbeiten: schlichte Liste – oben die Übungen des Workouts, darunter alle übrigen.
@@ -522,7 +574,7 @@ export function workoutPickerScreen(w) {
   const visible = all.filter(n => matches(f, n, store.groupOf(n)) && studioAllows(n));
   const row = name => {
     const g = store.groupOf(name);
-    return h('button', { class: 'pick-row', onclick: () => go({ pickDetail: name }) },
+    return h('button', { class: ['pick-row', w.exercises.includes(name) && 'chosen'], onclick: () => go({ pickDetail: name }) },
       h('span', { html: exerciseIconHtml(name, g, 72) }),
       h('span', { class: 'grow' }, h('span', null, nameWithStar(name)), machineHint(name, f.query),
         w.exercises.includes(name) ? h('small', { class: 'accent pick-target' }, '✓ ' + targetLabel(store.targetFor(w, name), g)) : null),
@@ -531,7 +583,7 @@ export function workoutPickerScreen(w) {
   let content;
   if (!visible.length) content = noFilterResults('pick');
   else if (overview) {
-    content = h('div', { class: 'pad' },
+    content = h('div', { class: 'pad catalog-results' },
       w.exercises.length ? [h('h2', { class: 'section' }, tr('In diesem Workout', 'In this workout') + ` (${w.exercises.length})`), w.exercises.map(row)] : null,
       h('h2', { class: 'section' }, tr('Übung hinzufügen', 'Add exercise')),
       muted(tr('Wähle eine Kategorie – oder suche oben nach einer Übung oder einem Gerät, z. B. „Technogym Low Row“.', 'Pick a category – or search at the top for an exercise or a machine, e.g. "Technogym Low Row".'), 'small'),
@@ -542,13 +594,13 @@ export function workoutPickerScreen(w) {
         return favs.length ? [favoritesHeader({ count: favs.length, expanded: pickFavsOpen, onToggle: toggle }),
           pickFavsOpen ? favs.map(row) : null, h('h2', { class: 'section' }, tr('Kategorien', 'Categories'))] : null;
       })(),
-      h('div', { class: 'category-list' }, GROUP_KEYS.map(g => {
+      h('div', { class: 'catalog-grid' }, GROUP_KEYS.map(g => {
         const names = visible.filter(n => store.groupOf(n) === g);
-        return names.length ? categoryRow(g, groupLabel(g), muscleIconHtml(g, 44), groupColor(g), names.length,
+        return names.length ? catalogTile(g, names,
           names.filter(n => w.exercises.includes(n)).length, () => { f.groups = new Set([g]); go({ pickGroup: g }); }) : null;
       })));
   } else {
-    content = h('div', { class: 'pad' },
+    content = h('div', { class: 'pad catalog-results' },
       muted(tr('Tippe auf eine Übung für Infos, Ziel-Sätze und zum Hinzufügen.', 'Tap an exercise for info, target sets and to add it.'), 'small'),
       GROUP_KEYS.map(g => {
         const names = favoritesFirst(sortByName(visible.filter(n => store.groupOf(n) === g), exName), isFav); // alphabetisch, Favoriten zuerst
@@ -576,14 +628,12 @@ export function workoutPickerScreen(w) {
  * mit „Zum Workout hinzufügen“ bzw. Ziel-Sätzen + Entfernen (wie WorkoutExercisePage in WorkoutScreens.kt).
  */
 export function workoutExercisePage(w, name) {
-  const g = store.groupOf(name), added = w.exercises.includes(name), target = store.targetFor(w, name);
+  const g = store.groupOf(name), added = w.exercises.includes(name);
   const m = musclesOf(name);
   const bar = added
     ? h('div', { class: 'pick-bar' },
-      targetStepper(w, name, target, g),
-      defaultWeightField(w, name),
-      repSchemeEditor(w, name),
-      restStepper(w, name),
+      h('button', { class: 'target-open', onclick: () => targetDialog(w, name) },
+        h('span', { class: 'grow' }, h('small', null, tr('Satzvorgaben', 'Set targets')), h('b', null, targetSummary(w, name))), icon('edit', 20)),
       h('button', { class: 'btn text danger pick-remove', onclick: () => store.toggleInWorkout(w.id, name) }, tr('Aus dem Workout entfernen', 'Remove from workout')))
     : h('div', { class: 'pick-bar' },
       defaultWeightField(w, name),
@@ -603,13 +653,23 @@ export function workoutExercisePage(w, name) {
     titleIcon: exerciseIconHtml(name, g, 32),
     content: h('div', { class: 'stack pad' },
       m ? muscleSideCard('BOTH', levelsOf(m), true) // Vorder- und Rückseite nebeneinander
-        : muted(tr('Noch keine Muskeln festgelegt.', 'No muscles set yet.')),
+        : statusNotice(tr('Noch keine Muskeln festgelegt.', 'No muscles set yet.'), 'body'),
       wikiFor(name) ? h('div', { class: 'wiki-inline' }, wikiContent(name, { header: false, muscles: false })) : null),
     bottom: h('div', { class: 'bottom-area' }, bar),
   });
 }
 
 // ---------- Katalog ----------
+
+function catalogTile(g, names, added, onClick) {
+  const image = names.find(n => exerciseImageUrl(n));
+  return h('button', { class: 'card catalog-tile', style: '--tint:' + groupColor(g), onclick: onClick },
+    h('span', { class: 'catalog-top' },
+      h('span', { html: image ? exerciseIconHtml(image, g, 58) : muscleIconHtml(g, 58) }),
+      added ? h('small', { class: 'chosen-count' }, '✓ ' + added) : icon('chevron', 18)),
+    h('b', null, groupLabel(g)),
+    h('small', { class: 'muted' }, plural(names.length, tr('Übung', 'exercise'), tr('Übungen', 'exercises'))));
+}
 
 export function catalogScreen() {
   const f = nav.catalogFilter;
@@ -625,20 +685,21 @@ export function catalogScreen() {
   else if (overview) {
     content = h('div', { class: 'pad' },
       muted(tr('Wähle eine Kategorie – oder suche oben nach einer Übung oder einem Gerät, z. B. „Technogym Low Row“.', 'Pick a category – or search at the top for an exercise or a machine, e.g. "Technogym Low Row".'), 'small'),
-      h('div', { class: 'category-list' }, GROUP_KEYS.map(g => {
+      h('div', { class: 'catalog-grid' }, GROUP_KEYS.map(g => {
         const names = [...visible.filter(c => c.group === g).map(c => c.name), ...custom.filter(n => store.groupOf(n) === g)];
-        return names.length ? categoryRow(g, groupLabel(g), muscleIconHtml(g, 44), groupColor(g), names.length,
+        return names.length ? catalogTile(g, names,
           names.filter(n => store.hasExercise(n)).length, () => { f.groups = new Set([g]); go({ catalogGroup: g }); }) : null;
       })));
   } else {
-    content = h('div', { class: 'pad' },
+    content = h('div', { class: 'pad catalog-results' },
+      h('b', { class: 'accent' }, plural(visible.length + custom.length, tr('Übung', 'exercise'), tr('Übungen', 'exercises'))),
       muted(tr('Tippe auf eine Übung, um sie zu deiner Liste hinzuzufügen – nochmal tippen entfernt sie wieder. Fehlt etwas? Oben mit + eine eigene Übung anlegen.',
         'Tap an exercise to add it to your list – tap again to remove it. Missing one? Create your own with + at the top.'), 'small'),
       custom.length ? [
         h('h2', { class: 'section' }, tr('Eigene Übungen', 'Custom exercises')),
         custom.map(n => {
           const g = store.groupOf(n), added = store.hasExercise(n);
-          return h('div', { class: 'cat-row', role: 'button', onclick: () => (added ? removeAgain(n) : store.addExercise(n)) },
+          return h('div', { class: ['cat-row', added && 'chosen'], role: 'button', onclick: () => (added ? removeAgain(n) : store.addExercise(n)) },
             h('span', { html: exerciseIconHtml(n, g, 72) }),
             h('div', { class: 'grow' }, h('span', null, nameWithStar(n, n)),
               h('small', { class: 'muted' }, [groupLabel(g), equipmentOf(n) && equipmentLabel(equipmentOf(n)), isTimed(n) && tr('Zeit', 'Time')].filter(Boolean).join(' · '))),
@@ -655,7 +716,7 @@ export function catalogScreen() {
         }
         const c = list.find(e => e.name === item.names[0]);
         const added = store.hasExercise(c.name);
-        return h('div', { class: 'cat-row', role: 'button', onclick: () => (added ? removeAgain(c.name) : store.addExercise(c.name, c.group)) }, // nochmal tippen = entfernen
+        return h('div', { class: ['cat-row', added && 'chosen'], role: 'button', onclick: () => (added ? removeAgain(c.name) : store.addExercise(c.name, c.group)) }, // nochmal tippen = entfernen
           h('span', { html: exerciseIconHtml(c.name, g, 72) }),
           h('div', { class: 'grow' }, h('span', null, nameWithStar(c.name)), h('small', { class: 'muted' }, equipmentLabel(c.equipment)), machineHint(c.name, f.query)),
           wikiButton(c.name),

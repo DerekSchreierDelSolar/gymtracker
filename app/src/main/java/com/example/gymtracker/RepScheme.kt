@@ -1,6 +1,7 @@
 package com.example.gymtracker
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -224,14 +225,22 @@ fun RepSchemeEditor(store: GymStore, workout: Workout, name: String) {
     fun set(s: RepScheme?) = store.setRepScheme(workout.id, name, s)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(tr("Wdh.-Schema", "Rep scheme"), style = MaterialTheme.typography.titleSmall)
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            SegmentChip(tr("Keins", "None"), scheme == null, { set(null) }, Modifier.weight(1f))
-            SegmentChip(tr("Fest", "Fixed"), scheme?.kind == RepKind.FIXED,
-                { if (scheme?.kind != RepKind.FIXED) set(defaultScheme(RepKind.FIXED, target)) }, Modifier.weight(1f))
-            SegmentChip(tr("Bereich", "Range"), scheme?.kind == RepKind.RANGE,
-                { if (scheme?.kind != RepKind.RANGE) set(defaultScheme(RepKind.RANGE, target)) }, Modifier.weight(1f))
-            SegmentChip(tr("Pyramide", "Pyramid"), scheme?.kind == RepKind.PYRAMID,
-                { if (scheme?.kind != RepKind.PYRAMID) set(defaultScheme(RepKind.PYRAMID, target)) }, Modifier.weight(1f))
+        val choices = listOf(null to tr("Keins", "None"), RepKind.FIXED to tr("Fest", "Fixed"),
+            RepKind.RANGE to tr("Bereich", "Range"), RepKind.PYRAMID to tr("Pyramide", "Pyramid"))
+        choices.chunked(2).forEach { pair ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                pair.forEach { (kind, label) ->
+                    val selected = scheme?.kind == kind
+                    Surface(selected = selected, onClick = {
+                        if (!selected) set(kind?.let { defaultScheme(it, target) })
+                    }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp),
+                        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest) {
+                        Box(Modifier.heightIn(min = 40.dp).padding(6.dp), contentAlignment = Alignment.Center) {
+                            Text(label, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+                        }
+                    }
+                }
+            }
         }
         when (scheme?.kind) {
             null -> Text(tr("Ohne Schema schätzt die App das Wdh.-Ziel aus deinem letzten Training.",
@@ -266,7 +275,10 @@ fun RepSchemeEditor(store: GymStore, workout: Workout, name: String) {
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        if (store.supportsLoad(name)) LoadEditor(store, workout, name, scheme)
+        if (store.supportsLoad(name)) {
+            HorizontalDivider()
+            LoadEditor(store, workout, name, scheme)
+        }
     }
 }
 

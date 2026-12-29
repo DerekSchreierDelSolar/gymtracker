@@ -266,7 +266,7 @@ export function setLabels(sortedAsc) {
 export const goalCompletion = (done, total, setCount) => (total === 0 ? (setCount > 0 ? 1 : 0) : Math.min(1, Math.max(0, done / total)));
 
 /** Grün = komplett, Orange = mind. die Hälfte, Rot = weniger. */
-export const completionColor = p => (p >= 0.999 ? '#43A047' : p >= 0.5 ? '#FFA000' : '#E53935');
+export const completionColor = p => (p >= 0.999 ? 'var(--success)' : p >= 0.5 ? 'var(--tertiary)' : 'var(--error)');
 
 /** Text-Zahl mit Komma oder Punkt → Zahl (oder null). */
 export function parseNum(text) {

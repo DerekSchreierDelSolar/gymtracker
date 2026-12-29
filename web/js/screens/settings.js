@@ -2,8 +2,9 @@
 // Übersicht ohne langes Scrollen: Darstellung je in einer Zeile, Größeres als Zeile mit Zusammenfassung → Unterseite
 // (nav.settingsPage: 'profile' | 'rest' | 'cycle' | 'home' | 'studio'). Erinnerung, Health Connect und automatisches Backup gibt es nur in Android.
 
+import { accents } from '../theme.js';
 import { store } from '../store.js';
-import { tr, plural, fmtDate, fmtDuration, appLanguage, LANGUAGES, weightUnit, validYear, validHeight, profileComplete } from '../core.js';
+import { nowMs, tr, plural, fmtDate, fmtDuration, appLanguage, LANGUAGES, weightUnit, validYear, validHeight, profileComplete } from '../core.js';
 import { h, icon, chip, dialog, muted, undoToast, restSoundOn, setRestSound } from '../ui.js';
 import { nav, go, openDialog, closeDialog, rerender } from '../nav.js';
 import { screen } from '../layout.js';
@@ -15,6 +16,7 @@ import { recordEvents } from '../stats.js';
 import { BRANDS, studioBrands } from '../machines.js';
 
 const PAGES = {
+  design: () => tr('Design', 'Theme'),
   profile: () => tr('Profil für Kalorien', 'Profile for calories'),
   rest: () => tr('Pausen-Timer', 'Rest timer'),
   cycle: () => tr('Trainingsblock mit Deload', 'Training block with deload'),
@@ -24,13 +26,18 @@ const PAGES = {
 
 export function settingsScreen() {
   const page = PAGES[nav.settingsPage] ? nav.settingsPage : null;
+  const pages = { design: designSettings, profile: profileSettings, rest: restSettings, cycle: cycleSettings, home: homeSettings, studio: studioSettings };
+  const body = page ? pages[page]() : overview();
   return screen({
     title: page ? PAGES[page]() : tr('Einstellungen', 'Settings'),
+    subtitle: page ? (page === 'home' || page === 'design' ? tr('Darstellung', 'Appearance') : tr('Training', 'Training')) : null,
     back: true, key: 'settings-' + (page ?? 'main'),
-    content: h('div', { class: 'stack pad settings' },
-      page === 'profile' ? profileSettings() : page === 'rest' ? restSettings() : page === 'cycle' ? cycleSettings() : page === 'home' ? homeSettings() : page === 'studio' ? studioSettings() : overview()),
+    content: h('div', { class: ['stack pad settings', 'settings-' + (page ?? 'overview')] },
+      ['profile', 'cycle'].includes(page) ? panel(body) : body),
   });
 }
+
+const panel = (...children) => h('section', { class: 'card settings-panel' }, children);
 
 function openPage(p) {
   if (p === 'profile') {
@@ -39,6 +46,31 @@ function openPage(p) {
     profileDraft.height = store.profile.height ? String(store.profile.height) : '';
   }
   go({ settingsPage: p }); // mit History-Eintrag → Zurück-Geste führt zur Übersicht
+}
+
+const designModes = () => [
+  ['system', tr('System', 'System')], ['light', tr('Hell', 'Light')],
+  ['dark', tr('Dunkel', 'Dark')], ['oled', 'OLED'],
+];
+
+function designSettings() {
+  const dark = document.documentElement.dataset.theme === 'dark';
+  function option(id, label, active, onClick, color) {
+    const check = active ? icon('check', 18) : null;
+    return h('button', { id: 'design-' + id, class: 'design-option', 'aria-pressed': String(active), onclick: onClick },
+      color ? h('span', { class: 'swatch', style: 'background:' + color }, check)
+        : h('span', { class: 'mode-preview ' + id, 'aria-hidden': 'true', style: '--sample:' +
+          (id === 'system' ? 'var(--primary)' : id === 'light' ? store.accent.light : store.accent.dark) },
+          h('i'), h('i'), h('i')),
+      h('span', { class: 'grow' }, label), color ? null : check);
+  }
+  return [
+    h('div', { class: 'design-grid' }, designModes().map(([id, label]) =>
+      option(id, label, id === store.themeMode, () => store.setTheme(id)))),
+    h('h3', null, tr('Akzentfarbe', 'Accent color')),
+    h('div', { class: 'design-grid' }, accents.map(a =>
+      option(a.id, a.label, a === store.accent, () => store.setAccent(a.id), dark ? a.dark : a.light))),
+  ];
 }
 
 function overview() {
@@ -54,8 +86,7 @@ function overview() {
 
   return [
     group(tr('Darstellung', 'Appearance'),
-      choiceRow(tr('Design', 'Theme'), [['system', tr('System', 'System')], ['light', tr('Hell', 'Light')], ['dark', tr('Dunkel', 'Dark')]],
-        store.themeMode, m => store.setTheme(m)),
+      navRow('🎨', PAGES.design(), designModes().find(([id]) => id === store.themeMode)[1] + ' · ' + store.accent.label, () => openPage('design')),
       languageRow(),
       // nur Anzeige/Eingabe – gespeichert wird immer kg
       choiceRow(tr('Einheit', 'Unit'), [['kg', 'kg'], ['lb', 'lbs']], weightUnit, u => store.setUnit(u)),
@@ -110,7 +141,7 @@ const navRow = (emoji, title, summary, onClick, chevron = true, cls = '') => h('
 // ---------- Unterseite „Mein Studio“ (wie StudioSettings in Machines.kt) ----------
 
 function studioSettings() {
-  const row = (label, on, toggle) => h('button', { class: 'nav-row', onclick: toggle }, h('span', { class: 'grow' }, h('span', { class: 'nav-row-title' }, label)), switchMark(on));
+  const row = (label, on, toggle) => h('button', { class: 'nav-row', role: 'switch', 'aria-checked': String(on), onclick: toggle }, h('span', { class: 'grow' }, h('span', { class: 'nav-row-title' }, label)), switchMark(on));
   return [
     muted(tr('Welche Marken stehen in deinem Studio? Unter jeder Maschinen-Übung steht dann, wie das Gerät dort heißt.',
       'Which brands does your gym have? Each machine exercise then shows what the machine is called there.')),
@@ -137,7 +168,8 @@ function profileSettings() {
         store.updateProfile({ [field]: valid(n) ? n : null });
       },
     }),
-    h('span', null, label));
+    h('span', null, label),
+    profileDraft[key] && !valid(Number(profileDraft[key])) ? h('small', null, key === 'height' ? '100–250 cm' : '1900–' + (new Date(nowMs()).getFullYear() - 10)) : null);
   return [
     muted(tr('Mit Geschlecht, Geburtsjahr und Größe (plus Körpergewicht) wird der Verbrauch über deinen Grundumsatz genauer geschätzt.',
       'With sex, birth year and height (plus body weight) calories are estimated more precisely from your resting metabolic rate.'), 'small'),
@@ -152,12 +184,16 @@ function profileSettings() {
 
 function resetDialog() {
   openDialog(() => dialog(tr('Fortschritt zurücksetzen?', 'Reset progress?'),
-    h('p', null, ((sets, units, weights) => tr(
-      `${sets}, ${units} und ${weights} werden gelöscht. Tipp: vorher „Daten exportieren“.`,
-      `${sets}, ${units} and ${weights} will be deleted. Tip: "Export data" first.`))(
-      plural(store.sets.length, tr('Satz', 'set'), tr('Sätze', 'sets')),
-      plural(store.sessions.length, tr('Trainingseinheit', 'workout'), tr('Trainingseinheiten', 'workouts')),
-      plural(store.weights.length, tr('Gewichtseintrag', 'weight entry'), tr('Gewichtseinträge', 'weight entries')))),
+    h('div', { class: 'stack reset-warning' },
+      h('b', null, tr('Diese Daten werden gelöscht', 'This data will be deleted')),
+      h('p', null, [plural(store.sets.length, tr('Satz', 'set'), tr('Sätze', 'sets')),
+        plural(store.sessions.length, tr('Trainingseinheit', 'workout'), tr('Trainingseinheiten', 'workouts')),
+        plural(store.weights.length, tr('Gewichtseintrag', 'weight entry'), tr('Gewichtseinträge', 'weight entries'))].join(' · ')),
+      h('p', null, tr('Auch Notizen, Körpermaße und Ernährungseinträge werden gelöscht.',
+        'Notes, body measurements and food log entries will also be deleted.')),
+      h('hr', { class: 'card-divider' }),
+      h('p', null, tr('Übungen und Workouts bleiben erhalten', 'Exercises and workouts are kept')),
+      muted(tr('Tipp: vorher „Daten exportieren“.', 'Tip: export your data first.'), 'small accent')),
     [
       { label: tr('Abbrechen', 'Cancel'), onClick: closeDialog },
       {
@@ -179,18 +215,18 @@ const fmtRest = sec => (sec > 0 ? fmtDuration(sec * 1000) : tr('Aus', 'Off'));
 function restSettings() {
   const sec = store.restSeconds;
   return [
-    muted(tr('So lange läuft nach jedem Satz der Pausen-Countdown. Im Training lässt er sich über den Pausen-Kreis weiterhin ändern.',
+    panel(muted(tr('So lange läuft nach jedem Satz der Pausen-Countdown. Im Training lässt er sich über den Pausen-Kreis weiterhin ändern.',
       'The rest countdown runs this long after every set. During training you can still change it via the rest circle.'), 'small'),
     // −/+ in 15-s-Schritten (15 s bis 10 min); unter 15 s = aus
-    h('div', { class: 'stepper' },
+    h('div', { class: 'stepper goal-stepper' },
       h('button', { class: 'step', disabled: sec <= 0, onclick: () => store.setRest(sec <= 15 ? 0 : sec - 15) }, '−'),
       h('span', { class: 'step-value wide' }, fmtRest(sec)),
       h('button', { class: 'step', disabled: sec >= 600, onclick: () => store.setRest(sec + 15) }, '+')),
-    h('div', { class: 'chips' }, REST_PRESETS.map(p => chip(fmtRest(p), sec === p, () => store.setRest(p)))),
+    h('div', { class: 'rest-presets' }, REST_PRESETS.map(p => chip(fmtRest(p), sec === p, () => store.setRest(p))))),
     // Ton am Ende der Pause (Roadmap 82; Android: Ton/Vibration/Lautlos + Tonauswahl in RestAlert.kt)
-    (r => (r.append(switchMark(restSoundOn())), r))(navRow('🔔', tr('Ton am Ende der Pause', 'Sound when the rest ends'),
+    group(null, (r => (r.append(switchMark(restSoundOn())), r))(navRow('🔔', tr('Ton am Ende der Pause', 'Sound when the rest ends'),
       restSoundOn() ? tr('An – auch die Töne bei 3-2-1', 'On – also the beeps at 3-2-1') : tr('Aus – nur Vibration, wo möglich', 'Off – vibration only, where possible'),
-      () => { setRestSound(!restSoundOn()); rerender(); }, false)),
+      () => { setRestSound(!restSoundOn()); rerender(); }, false))),
   ];
 }
 
@@ -234,6 +270,7 @@ function homeSettings() {
     store.changeHomeCards([...order.slice(0, i), 'recovery', ...order.slice(i)]);
   });
   return [
+    h('b', { class: 'accent' }, homeCardsSummary()),
     muted(tr('Reihenfolge am Griff ziehen, Karten mit dem Schalter ein- oder ausblenden.', 'Drag the handle to reorder, use the switch to show or hide a card.')),
     list,
     h('button', { class: 'btn text', disabled: !store.homeCards.length && !store.homeHidden.length, onclick: () => store.resetHomeCards() },

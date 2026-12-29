@@ -1,6 +1,11 @@
 package com.example.gymtracker
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -19,6 +24,7 @@ import java.util.Calendar
 data class YearReview(
     val year: Int,
     val sessions: Int,
+    val monthly: List<Int>,
     /** Trainingstage (Roadmap 97): verschiedene Kalendertage mit Training */
     val days: Int,
     val durationMs: Long,
@@ -52,6 +58,7 @@ fun yearReview(store: GymStore, year: Int): YearReview {
     val from = yearStart(year)
     val to = yearStart(year + 1)
     val sessions = allSessions(store).filter { it.start in from until to }
+    val monthCounts = sessions.groupingBy { monthOf(it.start) }.eachCount()
     val stats = sessions.map { sessionStats(store, it) }
     val work = store.sets.filter { it.isWork && it.time in from until to }
     val strengthSets = work.filter { !store.groupOf(it.exercise).isCardio && !isTimed(it.exercise) }
@@ -75,6 +82,7 @@ fun yearReview(store: GymStore, year: Int): YearReview {
     return YearReview(
         year = year,
         sessions = sessions.size,
+        monthly = List(12) { monthCounts[it] ?: 0 },
         days = sessions.map { dayKey(it.start) }.toSet().size,
         durationMs = sessions.filter { it.id >= 0 }.sumOf { it.end - it.start },
         sets = work.size,
@@ -83,7 +91,7 @@ fun yearReview(store: GymStore, year: Int): YearReview {
         favorite = work.groupingBy { it.exercise }.eachCount().maxByOrNull { it.value }?.toPair(),
         topGroup = work.groupingBy { store.groupOf(it.exercise) }.eachCount()
             .filterKeys { it != MuscleGroup.CARDIO && it != MuscleGroup.SONSTIGE }.maxByOrNull { it.value }?.key,
-        bestMonth = sessions.groupingBy { monthOf(it.start) }.eachCount().maxByOrNull { it.value }?.toPair(),
+        bestMonth = monthCounts.maxByOrNull { it.value }?.toPair(),
         recordJump = jump,
         records = recordEvents(store).count { it.set.time in from until to },
         longestStreak = longest,
@@ -99,48 +107,71 @@ fun yearReview(store: GymStore, year: Int): YearReview {
 @Composable
 fun YearReviewButton(store: GymStore) {
     val initial = defaultReviewYear(store) ?: return
-    var open by remember { mutableStateOf(false) }
-    TextButton(onClick = { open = true }) { Text(tr("🎉 Dein Jahr $initial ansehen", "🎉 See your year $initial")) }
+    var open by rememberSaveable { mutableStateOf(false) }
+    FilledTonalButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) { Text(tr("🎉 Dein Jahr $initial ansehen", "🎉 See your year $initial")) }
     if (!open) return
-    var year by remember { mutableIntStateOf(initial) }
+    var year by rememberSaveable { mutableIntStateOf(initial) }
     val r = remember(year, store.sets.size) { yearReview(store, year) }
     val years = reviewYears(store)
-    ModalBottomSheet(onDismissRequest = { open = false }) {
+    ModalBottomSheet(onDismissRequest = { open = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(tr("🎉 Dein Jahr ${r.year}", "🎉 Your year ${r.year}"), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-            if (years.size > 1) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                years.take(4).forEach { y -> SegmentChip(y.toString(), y == year, { year = y }, Modifier.weight(1f)) }
+            if (years.size > 1) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                years.forEach { y -> FilterChip(selected = y == year, onClick = { year = y }, label = { Text(y.toString()) }) }
+            }
+            WikiPanel {
+                Text(tr("🎉 Dein Jahr ${r.year}", "🎉 Your year ${r.year}"), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                Text(plural(r.sessions, "Training", tr("Trainings", "workouts")) + " · " +
+                    if (r.days == 1) tr("1 Tag", "1 day") else tr("${r.days} Tage", "${r.days} days"),
+                    style = MaterialTheme.typography.titleMedium)
+                val peak = r.monthly.max().coerceAtLeast(1)
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.Bottom) {
+                    r.monthly.forEachIndexed { index, count ->
+                        val color = MaterialTheme.colorScheme.primary
+                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            if (count > 0) Text(count.toString(), style = MaterialTheme.typography.labelSmall)
+                            Box(Modifier.fillMaxWidth(0.62f).height((3 + 68f * count / peak).dp)
+                                .background(color.copy(alpha = if (count == peak) 1f else if (count > 0) 0.55f else 0.2f), RoundedCornerShape(6.dp)))
+                            Text((index + 1).toString(), style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+                r.bestMonth?.let { (m, n) ->
+                    val name = SimpleDateFormat("LLLL", appLocale()).format(nowCal().apply { clear(); set(r.year, m, 1) }.time)
+                    Text(tr("Stärkster Monat", "Best month") + " · $name · " + plural(n, "Training", tr("Trainings", "workouts")),
+                        style = MaterialTheme.typography.labelLarge)
+                }
             }
             if (r.sessions == 0) {
                 Text(tr("In diesem Jahr gibt es noch keine Trainings.", "No workouts this year yet."))
                 return@Column
             }
             val tiles = buildList {
-                add(tr("Trainings", "Workouts") to r.sessions.toString())
                 if (r.durationMs > 0) add(tr("Trainingszeit", "Training time") to fmtHoursMinutes(r.durationMs))
                 add(tr("Sätze", "Sets") to fmtKcal(r.sets))
                 if (r.volume > 0) add(tr("Bewegt", "Lifted") to "${fmtW(Math.round(toBig(r.volume) * 10) / 10.0)} $bigUnit")
                 r.kcal?.let { add("🔥 kcal" to "~${fmtKcal(it)}") }
                 add(tr("Rekorde", "Records") to "🏆 ${r.records}")
             }
-            tiles.chunked(3).forEach { row ->
+            tiles.chunked(2).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    row.forEach { (l, v) -> StatBox(l, v, Modifier.weight(1f)) }
-                    repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                    row.forEach { (l, v) ->
+                        Surface(Modifier.weight(1f), shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                            Column(Modifier.padding(12.dp)) {
+                                Text(l, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(v, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
                 }
             }
             HorizontalDivider()
-            WrappedLine("🗓️", tr("Trainingstage", "Training days"), if (r.days == 1) tr("1 Tag", "1 day") else tr("${r.days} Tage", "${r.days} days"))
             r.favorite?.let { (ex, n) -> WrappedLine("❤️", tr("Lieblingsübung", "Favourite exercise"), "${exName(ex)} · " + plural(n, tr("Satz", "set"), tr("Sätze", "sets"))) }
             r.recordJump?.let { (ex, a, b) -> WrappedLine("🚀", tr("Größter Sprung", "Biggest jump"), "${exName(ex)}: ${fmtWU(a)} → ${fmtKg(b)} (+${fmtWU(b - a)})") }
             r.topGroup?.let { WrappedLine("💪", tr("Am meisten trainiert", "Most trained"), it.label) }
-            r.bestMonth?.let { (m, n) ->
-                val name = SimpleDateFormat("LLLL", appLocale()).format(nowCal().apply { clear(); set(r.year, m, 1) }.time)
-                WrappedLine("📅", tr("Stärkster Monat", "Best month"), "$name · " + plural(n, "Training", tr("Trainings", "workouts")))
-            }
             if (r.longestStreak >= 2) WrappedLine("🔥", tr("Längste Serie", "Longest streak"), tr("${r.longestStreak} Wochen in Folge", "${r.longestStreak} weeks in a row"))
             if (r.levelTo > r.levelFrom) WrappedLine("⭐", tr("Level", "Level"), tr("von ${r.levelFrom} auf ${r.levelTo} · ${levelTitle(r.levelTo)}", "from ${r.levelFrom} to ${r.levelTo} · ${levelTitle(r.levelTo)}"))
             if (r.goals.isNotEmpty()) WrappedLine("🎯", tr("Erreichte Ziele", "Goals reached"), r.goals.joinToString(", ") { goalTitle(store, it) })
@@ -156,8 +187,9 @@ fun YearReviewButton(store: GymStore) {
 
 @Composable
 private fun WrappedLine(emoji: String, label: String, value: String) {
-    Row(verticalAlignment = Alignment.Top) {
-        Text(emoji, style = MaterialTheme.typography.titleMedium, modifier = Modifier.width(36.dp))
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(emoji, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center,
+            modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(12.dp)).padding(10.dp))
         Column {
             Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(value, style = MaterialTheme.typography.titleSmall)

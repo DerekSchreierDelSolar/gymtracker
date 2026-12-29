@@ -1,6 +1,10 @@
 package com.example.gymtracker
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -30,7 +34,7 @@ fun CustomExerciseDialog(store: GymStore, onDismiss: () -> Unit) {
     var timed by remember { mutableStateOf(false) }
     val exists = name.isNotBlank() && (store.hasExercise(name) || catalogGroup(name.trim()) != null)
 
-    AlertDialog(
+    AppDialog(
         onDismissRequest = onDismiss,
         title = { Text(tr("Eigene Übung", "Custom exercise")) },
         text = {
@@ -91,7 +95,7 @@ fun CustomExerciseDialog(store: GymStore, onDismiss: () -> Unit) {
             }
         },
         confirmButton = {
-            TextButton(
+            Button(
                 onClick = { if (store.addCustomExercise(name, group, equipment, timed, muscles)) onDismiss() },
                 enabled = name.isNotBlank() && !exists
             ) { Text(tr("Anlegen", "Create")) }
@@ -124,7 +128,7 @@ fun CatalogScreen(
     val customVisible = store.customNames
         .filter { catalogGroup(it) == null && filter.matches(it, store.groupOf(it)) }
         .sortedByName { it }.favoritesFirst(store) { it }
-    val ui = rememberFilterUi(filter)
+    val ui = rememberFilterUi(filter, persistentSearch = true)
     var showCustom by remember { mutableStateOf(false) }
     if (showCustom) CustomExerciseDialog(store, onDismiss = { showCustom = false })
     // Grundübung, deren Ausführungen gerade im Blatt stehen (ExerciseVariants.kt)
@@ -166,7 +170,7 @@ fun CatalogScreen(
                 NoFilterResults(onReset = { onFilter(ExerciseFilter()) }, studio = store)
                 return@Column
             }
-            // Übersicht: eine Zeile pro Kategorie (Anzahl Übungen, davon schon in deiner Liste)
+            // Kategoriekacheln mit Bild und Anzahl der ausgewählten Übungen
             if (overview) {
                 LazyColumn(
                     modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -180,9 +184,9 @@ fun CatalogScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    items(MuscleGroup.entries.filter { g -> visible.any { it.group == g } || customVisible.any { store.groupOf(it) == g } }, key = { it.name }) { g ->
-                        val names = visible.filter { it.group == g }.map { it.name } + customVisible.filter { store.groupOf(it) == g }
-                        CategoryRow(g, names.size, names.count { store.hasExercise(it) }, onClick = { fromCategory = true; onFilter(filter.copy(groups = setOf(g))) })
+                    catalogTiles(store, visible.map { it.name } + customVisible, store::hasExercise) { g ->
+                        fromCategory = true
+                        onFilter(filter.copy(groups = setOf(g)))
                     }
                 }
                 return@Column
@@ -195,6 +199,8 @@ fun CatalogScreen(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 item {
+                    Text(plural(visible.size + customVisible.size, tr("Übung", "exercise"), tr("Übungen", "exercises")),
+                        style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                     Text(
                         tr(
                             "Tippe auf eine Übung, um sie zu deiner Liste hinzuzufügen – nochmal tippen entfernt sie wieder. Fehlt etwas? Oben mit + eine eigene Übung anlegen.",
@@ -219,8 +225,9 @@ fun CatalogScreen(
                         Row(
                             Modifier
                                 .fillMaxWidth()
+                                .catalogSurface(added)
                                 .clickable { if (added) removeAgain(store, name) else store.addExercise(name) } // Kategorie bleibt gespeichert
-                                .padding(vertical = 6.dp),
+                                .padding(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             ExerciseIcon(name, g, Modifier.size(72.dp))
@@ -248,17 +255,18 @@ fun CatalogScreen(
                         val single = pick.single
                         if (single == null) {
                             val n = pick.names.count { store.hasExercise(it) }
-                            VariantGroupRow(store, pick, if (n > 0) tr("✓ $n in deiner Liste", "✓ $n in your list") else null, onClick = { sheetBase = pick.base })
+                            VariantGroupRow(store, pick, if (n > 0) tr("✓ $n in deiner Liste", "✓ $n in your list") else null, onClick = { sheetBase = pick.base }, asCard = true)
                             return@items
                         }
-                        val entry = list.first { it.name == single }
+                        val entry = catalogOf(single) ?: return@items
                         val added = store.hasExercise(entry.name)
                         Row(
                             Modifier
                                 .fillMaxWidth()
+                                .catalogSurface(added)
                                 // antippen = hinzufügen, nochmal antippen (✓) = wieder aus der Liste entfernen
                                 .clickable { if (added) removeAgain(store, entry.name) else store.addExercise(entry.name, entry.group) }
-                                .padding(vertical = 6.dp),
+                                .padding(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             ExerciseIcon(entry.name, g, Modifier.size(72.dp))
@@ -294,5 +302,54 @@ private fun removeAgain(store: GymStore, name: String) {
     val index = store.removeFromList(name)
     Undo.show(tr("„${exName(name)}“ entfernt – bleibt in Workouts und Verlauf", "\"${exName(name)}\" removed – stays in workouts and history")) {
         store.restoreToList(name, index)
+    }
+}
+
+/** Die Treffer bleiben als ganze Zeile antippbar, auch bei mehrzeiligen Namen. */
+@Composable
+internal fun Modifier.catalogSurface(added: Boolean): Modifier {
+    val colors = MaterialTheme.colorScheme
+    val background = if (added) colors.primary.copy(alpha = 0.1f).compositeOver(colors.surfaceContainerHighest)
+        else colors.surfaceContainerHighest
+    return clip(MaterialTheme.shapes.medium).background(background)
+}
+
+/** Gemeinsame Kategorieauswahl für den Katalog und das Bearbeiten eines Workouts. */
+internal fun LazyListScope.catalogTiles(
+    store: GymStore, names: List<String>, chosen: (String) -> Boolean, onGroup: (MuscleGroup) -> Unit
+) {
+    val grouped = names.groupBy { store.groupOf(it) }
+    val rows = MuscleGroup.entries.filter { it in grouped }.chunked(2)
+    items(rows, key = { "categories_" + it.first().name }) { groups ->
+        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            for (g in groups) {
+                val entries = grouped.getValue(g)
+                val added = entries.count(chosen)
+                val image = entries.firstOrNull { ExerciseImages.keyFor(it) != null }
+                val colors = MaterialTheme.colorScheme
+                Card(onClick = { onGroup(g) }, modifier = Modifier.weight(1f).fillMaxHeight(),
+                    colors = CardDefaults.cardColors(containerColor = g.color.copy(alpha = 0.09f)
+                        .compositeOver(colors.surfaceContainerHighest))) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            if (image != null) ExerciseIcon(image, g, Modifier.size(58.dp))
+                            else MuscleIcon(g, Modifier.size(58.dp))
+                            Spacer(Modifier.weight(1f))
+                            if (added > 0) Text("✓ $added", style = MaterialTheme.typography.labelMedium,
+                                color = colors.onPrimaryContainer,
+                                modifier = Modifier.background(colors.primaryContainer, MaterialTheme.shapes.small)
+                                    .padding(horizontal = 7.dp, vertical = 4.dp))
+                            else AppIcon(Ico.CHEVRON, Modifier.size(18.dp), colors.onSurfaceVariant)
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Text(g.label, style = MaterialTheme.typography.titleMedium)
+                        Text(plural(entries.size, tr("Übung", "exercise"), tr("Übungen", "exercises")),
+                            style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    }
+                }
+            }
+            if (groups.size == 1) Spacer(Modifier.weight(1f))
+        }
     }
 }

@@ -25,20 +25,20 @@ export function achievementsCard(list, fresh, id) {
   const all = expanded.has(id);
   if (!headlines.has(id)) headlines.set(id, headline(list));
   return h('div', { class: ['card', 'wins-card', top.big && 'big'] },
-    fresh ? h('small', { class: 'wins-head' }, headlines.get(id)) : null,
-    h('div', { class: 'wins-top' }, h('span', { class: 'wins-top-emoji' }, top.emoji),
-      h('div', { class: 'grow' }, h('b', { class: 'wins-top-title' }, top.title), top.detail ? h('span', null, top.detail) : null)),
-    rest.length ? h('hr') : null,
-    (all ? rest : rest.slice(0, 5)).map(a => h('div', { class: 'wins-row' }, h('span', { class: 'wins-emoji' }, a.emoji),
+    h('div', { class: 'wins-banner' },
+      fresh ? h('small', { class: 'wins-head' }, headlines.get(id)) : null,
+      h('div', { class: 'wins-top' }, h('span', { class: 'wins-top-emoji' }, top.emoji),
+        h('div', { class: 'grow' }, h('b', { class: 'wins-top-title' }, top.title), top.detail ? h('span', null, top.detail) : null))),
+    (all ? rest : rest.slice(0, 5)).map(a => h('div', { class: ['wins-row', a.big && 'big'] }, h('span', { class: 'wins-emoji' }, a.emoji),
       h('div', { class: 'grow' }, h('b', null, a.title), a.detail ? h('small', { class: 'muted' }, a.detail) : null))),
-    rest.length > 5 ? h('button', { class: 'btn text', onclick: () => { if (all) expanded.delete(id); else expanded.add(id); rerender(); } },
+    rest.length > 5 ? h('button', { class: 'btn tonal', 'aria-expanded': String(all), onclick: () => { if (all) expanded.delete(id); else expanded.add(id); rerender(); } },
       all ? tr('Weniger anzeigen', 'Show less') : tr(`+${rest.length - 5} weitere`, `+${rest.length - 5} more`)) : null);
 }
 
 const COLORS = ['#ffc107', '#4caf50', '#2196f3', '#e91e63', '#9c27b0', '#ff5722', '#7c83fd'];
 
 /**
- * Konfetti einmal pro Training (ca. 3 s), reines CSS: eigene Ebene außerhalb von #app (übersteht das Neuzeichnen),
+ * Zwei seitliche Konfettiwellen pro Training (ca. 2,5 s), reines CSS: eigene Ebene außerhalb von #app (übersteht das Neuzeichnen),
  * fängt keine Berührungen ab. Dazu Vibration (Android-Browser; iOS kann es nicht).
  */
 export function celebrateOnce(id) {
@@ -46,15 +46,19 @@ export function celebrateOnce(id) {
   celebrated.add(id);
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
   const layer = h('div', { class: 'confetti', 'aria-hidden': 'true' });
-  for (let i = 0; i < 110; i++) {
+  for (let i = 0; i < 76; i++) {
     const s = h('span');
-    s.style.cssText = `left:${Math.random() * 100}%;background:${COLORS[i % COLORS.length]};` +
+    const side = i % 2 ? -1 : 1;
+    const drift = side * (4 + Math.random() * 28);
+    const rise = 24 + Math.random() * 31;
+    const delay = (i < 44 ? 0 : 0.32) + Math.random() * 0.16;
+    s.style.cssText = `left:${side > 0 ? 0 : 100}%;background:${COLORS[i % COLORS.length]};` +
       `width:${6 + Math.random() * 6}px;height:${10 + Math.random() * 8}px;` +
-      `--sway:${(Math.random() - 0.5) * 120}px;--spin:${(Math.random() - 0.5) * 1440}deg;` +
-      `animation-delay:${Math.random() * 0.6}s;animation-duration:${2.2 + Math.random() * 1}s`;
+      `--drift:${drift}vw;--rise:-${rise}vh;--spin:${(Math.random() - 0.5) * 1440}deg;` +
+      `animation-delay:${delay}s;animation-duration:${1.6 + Math.random() * 0.4}s`;
     layer.append(s);
   }
   document.body.append(layer);
-  setTimeout(() => layer.remove(), 4000);
+  setTimeout(() => layer.remove(), 2600);
   navigator.vibrate?.([40, 70, 40, 70, 40, 90, 160]);
 }

@@ -1,5 +1,7 @@
 package com.example.gymtracker
 
+import androidx.compose.material3.Button
+
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -7,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -71,11 +72,12 @@ fun allGoalsJustDone(store: GymStore, w: Workout, name: String, start: Long): Bo
 /** Dialog „Alle Ziele geschafft 🎉 – Training beenden?“ (Roadmap 80) */
 @Composable
 fun AllGoalsDialog(onFinish: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
+    AppDialog(
+        symbol = Ico.INFO, scrollMessage = true,
         onDismissRequest = onDismiss,
         title = { Text(tr("Alle Ziele geschafft 🎉", "All targets done 🎉")) },
         text = { Text(tr("Du hast alle Ziel-Sätze erledigt. Training jetzt beenden?", "You've completed all target sets. Finish the workout now?")) },
-        confirmButton = { TextButton(onClick = onFinish) { Text(tr("Beenden", "Finish")) } },
+        confirmButton = { Button(onClick = onFinish) { Text(tr("Beenden", "Finish")) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Weitermachen", "Keep going")) } }
     )
 }

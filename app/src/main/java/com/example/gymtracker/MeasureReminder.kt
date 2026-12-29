@@ -73,6 +73,7 @@ object MeasureReminder {
         @Suppress("DEPRECATION")
         val b = if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(context, CHANNEL) else android.app.Notification.Builder(context)
         val n = b.setSmallIcon(R.drawable.ic_notification)
+            .setColor(0xFF4F46E5.toInt())
             .setContentTitle(tr("📏 Zeit für neue Körpermaße", "📏 Time for new body measurements"))
             .setContentText(text)
             .setStyle(android.app.Notification.BigTextStyle().bigText(text))
@@ -116,12 +117,15 @@ fun MeasureReminderSettings(store: GymStore) {
             }
             Switch(checked = on, onCheckedChange = ::enable)
         }
-        if (on) Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = { weeks = (weeks - 1).coerceIn(MeasureReminder.WEEK_RANGE); MeasureReminder.set(context, on, weeks) },
-                enabled = weeks > MeasureReminder.WEEK_RANGE.first) { Text("−") }
-            Text(plural(weeks, tr("Woche", "week"), tr("Wochen", "weeks")), style = MaterialTheme.typography.bodyMedium)
-            TextButton(onClick = { weeks = (weeks + 1).coerceIn(MeasureReminder.WEEK_RANGE); MeasureReminder.set(context, on, weeks) },
-                enabled = weeks < MeasureReminder.WEEK_RANGE.last) { Text("+") }
+        if (on) {
+            fun change(value: Int) {
+                weeks = value.coerceIn(MeasureReminder.WEEK_RANGE)
+                MeasureReminder.set(context, on, weeks)
+            }
+            Spacer(Modifier.height(10.dp))
+            GoalStepper(plural(weeks, tr("Woche", "week"), tr("Wochen", "weeks")),
+                weeks > MeasureReminder.WEEK_RANGE.first, weeks < MeasureReminder.WEEK_RANGE.last,
+                { change(weeks - 1) }, { change(weeks + 1) })
         }
         if (on && MeasureReminder.lastMeasure(store) == null) Text(
             tr("Noch keine Messung – die Erinnerung startet nach deiner ersten (Tab „Körper“).",

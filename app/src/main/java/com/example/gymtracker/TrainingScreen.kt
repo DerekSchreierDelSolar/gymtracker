@@ -55,6 +55,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.text.TextAutoSize
 
 /**
  * Geführtes Training: eine Übung nach der anderen.
@@ -128,7 +130,8 @@ fun TrainingScreen(
         }
     }
     if (explainNotify && Build.VERSION.SDK_INT >= 33) {
-        AlertDialog(
+        AppDialog(
+            symbol = Ico.INFO, scrollMessage = true,
             onDismissRequest = { explainNotify = false },
             title = { Text(tr("Pause als Benachrichtigung", "Rest timer notification")) },
             text = {
@@ -138,7 +141,7 @@ fun TrainingScreen(
                 ))
             },
             confirmButton = {
-                TextButton(onClick = {
+                Button(onClick = {
                     explainNotify = false
                     askNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }) { Text(tr("Weiter", "Continue")) }
@@ -195,7 +198,7 @@ fun TrainingScreen(
                 navigationIcon = { IconAction(Ico.BACK, onClick = onMinimize) },
                 title = {
                     Column {
-                        Text(if (index >= n) workout.name else "${index + 1}/$n · ${workout.name}")
+                        Text(if (index >= n) workout.name else "${index + 1}/$n · ${workout.name}", maxLines = 1, overflow = TextOverflow.Ellipsis)
                         ElapsedText(start, now)
                     }
                 },
@@ -254,14 +257,17 @@ fun TrainingScreen(
             // Fortschrittsbalken (Roadmap 79): erledigte / alle Ziel-Sätze (pro Übung höchstens das Ziel, mit Wdh.-Schema anteilig – 91), ohne Ziele bzw. frei: keiner
             if (goalTotal > 0 && !free) {
                 val p by animateFloatAsState(goalFraction, label = "goal")
-                LinearProgressIndicator(
-                    progress = { p },
-                    modifier = Modifier.fillMaxWidth().height(4.dp),
-                    color = if (goalFraction >= 1f) completionColor(1f) else MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                    gapSize = 0.dp,
-                    drawStopIndicator = {}
-                )
+                val tint = if (goalFraction >= 1f) completionColor(1f) else MaterialTheme.colorScheme.primary
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(tr("Ziel-Sätze", "Target sets"), style = MaterialTheme.typography.labelMedium)
+                    LinearProgressIndicator(
+                        progress = { p }, modifier = Modifier.weight(1f).height(7.dp),
+                        color = tint, trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                        gapSize = 0.dp, drawStopIndicator = {}
+                    )
+                    Text("$goalPercent %", style = MaterialTheme.typography.labelLarge, color = tint)
+                }
             }
             // Fester Kopf: Fortschritt + Sprungleiste zu allen Übungen (✓ = Ziel erreicht)
             Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp)) {
@@ -281,7 +287,8 @@ fun TrainingScreen(
                             selected = i == index,
                             onClick = { onIndex(i) },
                             // Stand auf einen Blick: ✓ = Ziel erreicht, sonst „2/4“ (mit Ziel) bzw. „2“ (optional, angefangen)
-                            label = { Text(trainingChipLabel(exName(e), count, goal, done)) }
+                            shape = RoundedCornerShape(50),
+                            label = { Text(trainingChipLabel(exName(e), count, goal, done), maxLines = 1) }
                         )
                     }
                     if (free) item(key = "add") {
@@ -313,6 +320,11 @@ fun TrainingScreen(
                     name = workout.exercises[page],
                     now = now, restEnd = restEnd, restTotal = restTotal,
                     onSkipRest = { onRest(null, restTotal); RestTimer.cancel(context) },
+                    onAdjustRest = { delta ->
+                        val end = restEnd?.plus(delta)
+                        if (end != null && end > nowMs()) onRest(end, restTotal + delta)
+                        else { onRest(null, restTotal); RestTimer.cancel(context) }
+                    },
                     onAdded = {
                         // Supersatz (Supersets.kt): direkt zur nächsten Übung der Gruppe, Pause erst nach der letzten
                         val ex = workout.exercises[page]
@@ -342,7 +354,8 @@ fun TrainingScreen(
         // Verworfen wird nur ganz ohne Satz – auch reine Aufwärmsätze werden gespeichert (finishTraining)
         val anySet = lastSet != null || workout.exercises.any { store.setsBetween(it, start, Long.MAX_VALUE).isNotEmpty() }
         val clock = lastSet?.let { java.text.SimpleDateFormat("HH:mm", appLocale()).format(java.util.Date(it)) }
-        AlertDialog(
+        AppDialog(
+            symbol = Ico.DUMBBELL,
             onDismissRequest = { confirmEnd = false },
             title = { Text(tr("Training beenden?", "Finish workout?")) },
             text = {
@@ -376,7 +389,7 @@ fun TrainingScreen(
                 if (lastSet != null) Row {
                     TextButton(onClick = { confirmEnd = false; onFinish(null) }) { Text(tr("Jetzt", "Now")) }
                     TextButton(onClick = { confirmEnd = false; onFinish(lastSet) }) { Text(tr("Um $clock", "At $clock")) }
-                } else TextButton(onClick = { confirmEnd = false; onFinish(null) }) { Text(tr("Beenden", "Finish")) }
+                } else Button(onClick = { confirmEnd = false; onFinish(null) }) { Text(tr("Beenden", "Finish")) }
             },
             dismissButton = {
                 // Drei Knöpfe: kürzerer Text, damit alles in eine Zeile passt
@@ -417,6 +430,7 @@ fun TrainingExercisePage(
     restEnd: Long?,
     restTotal: Long,
     onSkipRest: () -> Unit,
+    onAdjustRest: (Long) -> Unit,
     onAdded: () -> Unit,
     /** Für heute durch eine ähnliche Übung ersetzen */
     onSwap: (String) -> Unit = {},
@@ -458,7 +472,10 @@ fun TrainingExercisePage(
                     TrainingPhoto(name, false) { photoOpen = true }
                     Spacer(Modifier.width(10.dp))
                 }
-                Text(exName(name), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Column(Modifier.weight(1f)) {
+                    Text(group.label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                    Text(exName(name), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                }
                 WikiButton(name)
                 // ⇄ = für heute eine andere Übung machen (Workout bleibt unverändert)
                 IconAction(Ico.SWAP, onClick = { showSwap = true }, tint = MaterialTheme.colorScheme.primary)
@@ -472,27 +489,35 @@ fun TrainingExercisePage(
             SafetyLine(store, name)
         }
 
-        // Motivierende Zeile mit dem Rekord (wie in den Übungsdetails)
-        item { RecordLine(store.setsFor(name), cardio, timed) }
-
         // Drei Kreise: Wiederholungs-Ziel · Pause · Sätze dieser Übung
         item {
             val goal = repsGoal(store, name, start, store.repSchemeFor(workout, name), todayWork)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Top) {
-                CircleStat(
-                    progress = 1f,
-                    color = MaterialTheme.colorScheme.primary,
-                    value = goal?.first ?: "–",
-                    label = goal?.second ?: tr("Wdh.-Ziel", "Rep goal")
-                )
-                RestCircle(store, workout, original ?: name, name, now, restEnd, restTotal, onSkipRest)
-                val reached = target > 0 && todayWork >= target
-                CircleStat(
-                    progress = if (target > 0) todayWork.toFloat() / target else if (todayWork > 0) 1f else 0f,
-                    color = if (reached) completionColor(1f) else Color(0xFFE88A93),
-                    value = if (target > 0) "$todayWork/$target" else "$todayWork",
-                    label = if (reached) tr("Ziel erreicht ✓", "Goal reached ✓") else tr("Sätze erledigt", "Sets done")
-                )
+            Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(22.dp))
+                .padding(vertical = 10.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                    CircleStat(
+                        progress = 1f,
+                        color = MaterialTheme.colorScheme.primary,
+                        value = goal?.first ?: "–",
+                        label = goal?.second ?: tr("Wdh.-Ziel", "Rep goal")
+                    )
+                    RestCircle(store, workout, original ?: name, name, now, restEnd, restTotal, onSkipRest)
+                    val reached = target > 0 && todayWork >= target
+                    CircleStat(
+                        progress = if (target > 0) todayWork.toFloat() / target else if (todayWork > 0) 1f else 0f,
+                        color = if (reached) completionColor(1f) else MaterialTheme.colorScheme.primary,
+                        value = if (target > 0) "$todayWork/$target" else "$todayWork",
+                        label = if (reached) tr("Ziel erreicht ✓", "Goal reached ✓") else tr("Sätze erledigt", "Sets done")
+                    )
+                }
+                if (restEnd != null) {
+                    Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilledTonalButton({ onAdjustRest(-15_000L) }, Modifier.weight(1f), contentPadding = PaddingValues(4.dp)) { Text("−15 s") }
+                        OutlinedButton(onSkipRest, Modifier.weight(1.6f), contentPadding = PaddingValues(4.dp)) { Text(tr("Überspringen", "Skip")) }
+                        FilledTonalButton({ onAdjustRest(15_000L) }, Modifier.weight(1f), contentPadding = PaddingValues(4.dp)) { Text("+15 s") }
+                    }
+                }
             }
         }
 
@@ -517,6 +542,7 @@ fun TrainingExercisePage(
             )
         }
         item { NoteButton(store, name) }
+        item { RecordLine(store.setsFor(name), cardio, timed) }
 
         // Heutige Sätze (neuester oben)
         if (today.isNotEmpty()) {
@@ -591,7 +617,7 @@ private fun ElapsedText(start: Long, now: () -> Long) {
 
 /** Pausen-Kreis: Countdown (antippen = überspringen) bzw. Pausenlänge (antippen = ändern). Liest als Einziges die Uhr. */
 @Composable
-private fun RestCircle(
+private fun RowScope.RestCircle(
     store: GymStore, workout: Workout,
     /** Name im gespeicherten Workout (bei Tausch das Original) */
     exercise: String,
@@ -611,7 +637,7 @@ private fun RestCircle(
             progress = (restEnd!! - t).toFloat() / restTotal.coerceAtLeast(1),
             color = Color(0xFFE8703A),
             value = fmtDuration(restEnd - t + 999),
-            label = tr("Pause · tippen = weiter", "Rest · tap to skip"),
+            label = tr("Pause", "Rest"),
             big = true,
             onClick = onSkipRest
         )
@@ -645,7 +671,7 @@ private fun RestCircle(
 }
 
 @Composable
-fun CircleStat(
+private fun RowScope.CircleStat(
     progress: Float,
     color: Color,
     value: String,
@@ -656,25 +682,29 @@ fun CircleStat(
     val track = color.copy(alpha = 0.18f)
     val animated by animateFloatAsState(progress.coerceIn(0f, 1f), label = "circle")
     val size = if (big) 104.dp else 88.dp
-    Column(Modifier.width(110.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             Modifier
-                .size(size)
+                .widthIn(max = size).fillMaxWidth().aspectRatio(1f)
                 .clip(CircleShape)
+                .background(color.copy(alpha = if (big) 0.1f else 0f))
                 .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
             contentAlignment = Alignment.Center
         ) {
             Canvas(Modifier.fillMaxSize().padding(4.dp)) {
-                val stroke = 5.dp.toPx()
+                val stroke = (if (big) 7.dp else 5.dp).toPx()
                 val inset = stroke / 2
-                val arcSize = Size(size.toPx() - 8.dp.toPx() - stroke, size.toPx() - 8.dp.toPx() - stroke)
+                val arcSize = Size(this.size.width - stroke, this.size.height - stroke)
                 drawArc(track, 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
                 if (animated > 0f) drawArc(
                     color, -90f, 360f * animated, false, Offset(inset, inset), arcSize,
                     style = Stroke(stroke, cap = StrokeCap.Round)
                 )
             }
-            Text(value, style = if (big) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(value, Modifier.fillMaxWidth(0.7f), textAlign = TextAlign.Center, maxLines = 1,
+                style = if (big) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = if (big) 22.sp else 16.sp))
         }
         Spacer(Modifier.height(6.dp))
         Text(
@@ -922,7 +952,7 @@ fun SwapSheet(
             if (query.isNotBlank()) {
                 val f = ExerciseFilter(query = query)
                 val hits = all.filter { f.matches(it, store.groupOf(it)) }.sortedByName { exName(it) }.favoritesFirst(store) { it }
-                if (hits.isEmpty()) item { Text(tr("Keine Übung gefunden.", "No exercise found."), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                if (hits.isEmpty()) item { StatusNotice(tr("Keine Übung gefunden.", "No exercise found."), Ico.SEARCH) }
                 items(groupVariants(hits, query), key = { "q_" + it.key }) { PickLine(it) }
             } else {
                 if (similar.isNotEmpty()) {

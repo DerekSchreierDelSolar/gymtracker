@@ -191,7 +191,12 @@ fun HomeScreen(
         ) { page ->
             val modifier = Modifier.fillMaxSize()
             when (page) {
-                0 -> DashboardTab(store, modifier, onStartWorkout, onOpenWorkout, onOpenSession, onGoTo = onTab, onNewWorkout = { showNewWorkout = true }, onNutrition = { onNutritionDay(null); onTab(3) }, onOpenExercise = onOpenExercise, onCustomize = onCustomizeHome)
+                0 -> DashboardTab(store, modifier, onStartWorkout, onOpenWorkout, onOpenSession, onGoTo = onTab, onNewWorkout = { showNewWorkout = true }, onNutrition = { onNutritionDay(null); onTab(3) }, onOpenExercise = onOpenExercise, onCustomize = onCustomizeHome,
+                    onCalendarDay = { day ->
+                        onCalMonth(monthIndex(timeForDay(day)))
+                        onCalDay(day)
+                        onTab(2)
+                    })
                 1 -> WorkoutList(store, modifier, onOpenWorkout, onNew = { showNewWorkout = true }, onStart = onStartWorkout, onFree = onFree)
                 2 -> CalendarTab(store, modifier, calMonth, onCalMonth, calDay, onCalDay, onOpenSession)
                 else -> BodyTab(store, modifier, nutritionDay, onNutritionDay, onAddFood, onSaveAsMeal)
@@ -201,6 +206,7 @@ fun HomeScreen(
 
     if (showNewWorkout) {
         NewWorkoutDialog(
+            onWizard = { showNewWorkout = false; Bot.openWizard(); onBot() },
             onDismiss = { showNewWorkout = false },
             onCreate = { name ->
                 showNewWorkout = false
@@ -221,6 +227,8 @@ fun HomeScreen(
  */
 @Composable
 fun MainNavBar(selected: Int, onSelect: (Int) -> Unit) {
+    val compact = compactLayout()
+    val scale = LocalDensity.current.fontScale
     NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
         listOf(
             Triple(Ico.HOME, tr("Start", "Home"), 0),
@@ -233,7 +241,11 @@ fun MainNavBar(selected: Int, onSelect: (Int) -> Unit) {
                 selected = selected == i,
                 onClick = { onSelect(i) },
                 icon = { AppIcon(icon) },
-                label = { Text(label, maxLines = 1, softWrap = false) },
+                label = {
+                    Text(label, maxLines = 1, softWrap = false,
+                        autoSize = TextAutoSize.StepBased(minFontSize = (if (compact) 10f / scale.coerceIn(1f, 1.5f) else 10f).sp, maxFontSize = 12.sp),
+                        overflow = TextOverflow.Ellipsis)
+                },
                 // Akzentfarbe statt der Standard-Zweitfarbe
                 colors = NavigationBarItemDefaults.colors(
                     indicatorColor = MaterialTheme.colorScheme.primaryContainer,
@@ -253,8 +265,8 @@ fun MainNavBar(selected: Int, onSelect: (Int) -> Unit) {
 fun ProfileSettings(store: GymStore) {
     val p = store.profile
     // Eingabetext lokal halten (auch halb getippte Werte), gespeichert wird nur Gültiges
-    var year by remember { mutableStateOf(p.birthYear?.toString() ?: "") }
-    var height by remember { mutableStateOf(p.heightCm?.toString() ?: "") }
+    var year by rememberSaveable { mutableStateOf(p.birthYear?.toString() ?: "") }
+    var height by rememberSaveable { mutableStateOf(p.heightCm?.toString() ?: "") }
     Text(
         tr("Mit Geschlecht, Geburtsjahr und Größe (plus Körpergewicht) wird der Verbrauch über deinen Grundumsatz genauer geschätzt.",
             "With sex, birth year and height (plus body weight) calories are estimated more precisely from your resting metabolic rate."),
@@ -263,11 +275,8 @@ fun ProfileSettings(store: GymStore) {
     )
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         listOf("m" to tr("Männlich", "Male"), "f" to tr("Weiblich", "Female")).forEach { (key, label) ->
-            FilterChip(
-                selected = p.sex == key,
-                onClick = { store.updateProfile(p.copy(sex = if (p.sex == key) null else key)) }, // erneut tippen = abwählen
-                label = { Text(label) }
-            )
+            SettingsChoice(label, p.sex == key,
+                { store.updateProfile(p.copy(sex = if (p.sex == key) null else key)) }, Modifier.weight(1f))
         }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -279,6 +288,9 @@ fun ProfileSettings(store: GymStore) {
                 store.updateProfile(store.profile.copy(birthYear = y?.takeIf { Profile.validYear(it) }))
             },
             label = { Text(tr("Geburtsjahr", "Birth year")) },
+            shape = MaterialTheme.shapes.medium,
+            supportingText = if (year.isNotEmpty() && !Profile.validYear(year.toIntOrNull()))
+                ({ Text("1900–" + (nowCal().get(java.util.Calendar.YEAR) - 10)) }) else null,
             isError = year.isNotEmpty() && !Profile.validYear(year.toIntOrNull()),
             singleLine = true,
             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
@@ -292,6 +304,8 @@ fun ProfileSettings(store: GymStore) {
                 store.updateProfile(store.profile.copy(heightCm = h?.takeIf { Profile.validHeight(it) }))
             },
             label = { Text(tr("Größe (cm)", "Height (cm)")) },
+            shape = MaterialTheme.shapes.medium,
+            supportingText = if (height.isNotEmpty() && !Profile.validHeight(height.toIntOrNull())) ({ Text("100–250 cm") }) else null,
             isError = height.isNotEmpty() && !Profile.validHeight(height.toIntOrNull()),
             singleLine = true,
             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
@@ -361,7 +375,7 @@ fun ExerciseGrid(
 ) {
     if (store.exercises.isEmpty()) {
         Column(modifier.padding(16.dp)) {
-            Text(tr("Noch keine Übungen. Wähle welche aus dem Katalog aus.", "No exercises yet. Pick some from the catalog."))
+            StatusNotice(tr("Noch keine Übungen. Wähle welche aus dem Katalog aus.", "No exercises yet. Pick some from the catalog."), Ico.DUMBBELL)
             Spacer(Modifier.height(8.dp))
             Button(onClick = onCatalog) { Text(tr("Übungskatalog öffnen", "Open exercise catalog")) }
         }
@@ -471,11 +485,7 @@ fun ExerciseMenuSheet(store: GymStore, name: String, onOpen: () -> Unit, onRemov
                     modifier = Modifier.padding(start = 48.dp)
                 )
             } else if (store.workouts.isEmpty()) {
-                Text(
-                    tr("Noch keine Workouts – leg eins im Tab „Workouts“ an.", "No workouts yet – create one in the \"Workouts\" tab."),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(8.dp)
-                )
+                StatusNotice(tr("Noch keine Workouts – leg eins im Tab „Workouts“ an.", "No workouts yet – create one in the \"Workouts\" tab."), Ico.LIST)
             } else {
                 Text(tr("Zu welchem Workout?", "Which workout?"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = 8.dp, bottom = 4.dp))
                 store.workouts.forEach { w ->

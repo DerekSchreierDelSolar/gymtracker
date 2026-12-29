@@ -5,7 +5,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 import kotlin.math.ceil
 
@@ -50,7 +50,7 @@ fun cycleLine(store: GymStore): String? {
 @Composable
 fun CycleSettings(store: GymStore) {
     val c = store.cycle
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(
@@ -62,11 +62,24 @@ fun CycleSettings(store: GymStore) {
             Switch(checked = c != null, onCheckedChange = { on -> store.changeCycle(if (on) TrainingCycle(startOfWeek(), 4) else null) })
         }
         if (c != null) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { store.changeCycle(c.copy(weeks = c.weeks - 1)) }, enabled = c.weeks > 2) { Text("−", style = MaterialTheme.typography.titleLarge) }
-                Text(tr("${c.weeks} Wochen Aufbau + 1 Deload", "${c.weeks} weeks build + 1 deload"),
-                    style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
-                TextButton(onClick = { store.changeCycle(c.copy(weeks = c.weeks + 1)) }, enabled = c.weeks < 8) { Text("+", style = MaterialTheme.typography.titleLarge) }
+            GoalStepper(tr("${c.weeks} Wochen Aufbau + 1 Deload", "${c.weeks} weeks build + 1 deload"),
+                c.weeks > 2, c.weeks < 8, { store.changeCycle(c.copy(weeks = c.weeks - 1)) },
+                { store.changeCycle(c.copy(weeks = c.weeks + 1)) })
+            val current = cycleWeek(c)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                for (week in 1..c.length) {
+                    val colors = MaterialTheme.colorScheme
+                    Surface(Modifier.weight(1f), shape = RoundedCornerShape(10.dp),
+                        color = when (week) {
+                            current -> colors.primary
+                            c.length -> colors.tertiaryContainer
+                            else -> colors.surfaceContainerHighest
+                        }) {
+                        Box(Modifier.heightIn(min = 40.dp), contentAlignment = Alignment.Center) {
+                            Text(if (week == c.length) "🛌" else week.toString(), style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
+                }
             }
             cycleLine(store)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
         }

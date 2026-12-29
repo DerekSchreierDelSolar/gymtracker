@@ -1,5 +1,7 @@
 package com.example.gymtracker
 
+import androidx.compose.material3.Button
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -8,7 +10,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -122,7 +123,8 @@ fun RatingLine(r: FoodRating?) {
 
 @Composable
 fun RatingInfoDialog(onDismiss: () -> Unit) {
-    AlertDialog(
+    AppDialog(
+        symbol = Ico.INFO,
         onDismissRequest = onDismiss,
         title = { Text(tr("Was bedeuten die Punkte?", "What do the dots mean?")) },
         text = {
@@ -131,6 +133,6 @@ fun RatingInfoDialog(onDismiss: () -> Unit) {
                 "Left dot = satiety (energy density): green below 150 kcal per 100 g – lots of food for few calories (vegetables, fruit, low-fat quark, potatoes), yellow below 400 kcal, grey = energy-dense (nuts, oil, sweets; not forbidden, but small portions fill you up less).\n\nRight dot = protein per 100 kcal: green from 10 g, yellow from 5 g, otherwise grey.\n\nDrinks get no satiety dot (few calories, but they don't fill you up); below 5 kcal per 100 g there are no dots. For templates the sum of the ingredients counts."
             ))
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(tr("OK", "OK")) } }
+        confirmButton = { Button(onClick = onDismiss) { Text(tr("OK", "OK")) } }
     )
 }

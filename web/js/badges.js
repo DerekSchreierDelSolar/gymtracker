@@ -7,7 +7,7 @@ import { allSessions, goalSessions, recordEvents, weekdayOf, streakFrom } from '
 import { pauseWeeks } from './pause.js';
 import { goalProgress } from './goals.js';
 import { h, dialog } from './ui.js';
-import { openDialog, closeDialog } from './nav.js';
+import { openDialog, closeDialog, rerender } from './nav.js';
 
 const B = (id, emoji, name, desc, secret = false) => ({ id, emoji, name, desc, secret });
 export const badges = () => [
@@ -132,23 +132,33 @@ function badgesDialog(earned) {
   const sorted = all.map((b, i) => [b, i])
     .sort((a, c) => rank(a[0]) - rank(c[0]) || (earned.get(c[0].id) ?? 0) - (earned.get(a[0].id) ?? 0) || a[1] - c[1])
     .map(x => x[0]);
-  openDialog(() => dialog(tr(`🏅 Abzeichen · ${earned.size} von ${all.length}`, `🏅 Badges · ${earned.size} of ${all.length}`), [
-    h('p', { class: 'muted small' }, tr('❓ = geheim – wird verraten, wenn du es schaffst', '❓ = secret – revealed once you earn it')),
-    h('div', { class: 'award-grid', 'data-scroll': 'badges' }, sorted.map(b => {
-      const got = earned.get(b.id);
-      const hidden = got == null && b.secret;
-      return h('div', { class: ['award', got == null && 'locked'] },
-        h('span', { class: 'award-emoji' }, hidden ? '❓' : b.emoji),
-        h('b', null, hidden ? tr('Geheim', 'Secret') : b.name),
-        h('small', { class: 'muted' }, hidden ? tr('Überraschung', 'Surprise') : got != null ? `${b.desc} · ${fmtDate(got)}` : b.desc));
-    })),
-  ], [{ label: 'OK', onClick: closeDialog }], closeDialog));
+  let filter = 0;
+  const counts = [all.length, earned.size, all.length - earned.size];
+  openDialog(() => {
+    const visible = sorted.filter(b => !filter || earned.has(b.id) === (filter === 1));
+    return dialog(tr(`🏅 Abzeichen · ${earned.size} von ${all.length}`, `🏅 Badges · ${earned.size} of ${all.length}`), [
+      h('progress', { class: 'xp-bar', max: all.length, value: earned.size }),
+      visible.some(b => b.secret && !earned.has(b.id)) ? h('p', { class: 'muted small' },
+        tr('❓ = geheim – wird verraten, wenn du es schaffst', '❓ = secret – revealed once you earn it')) : null,
+      h('div', { class: 'award-tabs' }, [tr('Alle', 'All'), tr('Erreicht', 'Earned'), tr('Offen', 'Locked')].map((label, i) =>
+        h('button', { 'aria-pressed': String(i === filter), disabled: !counts[i], onclick: () => { filter = i; rerender(); } },
+          h('b', null, String(counts[i])), label))),
+      h('div', { class: 'award-grid' }, visible.map(b => {
+        const got = earned.get(b.id);
+        const hidden = got == null && b.secret;
+        return h('div', { class: ['award', got == null && 'locked'] },
+          h('span', { class: 'award-emoji' }, hidden ? '❓' : b.emoji),
+          h('b', null, hidden ? tr('Geheim', 'Secret') : b.name),
+          h('small', null, hidden ? tr('Überraschung', 'Surprise') : b.desc),
+          got != null ? h('small', null, '✓ ' + fmtDate(got)) : null);
+      })),
+    ], [{ label: 'OK', onClick: closeDialog }], closeDialog);
+  });
 }
 
 /** Zeile unten in der Level-Karte (wie BadgesRow): Anzahl + die neuesten; antippen = Übersicht. */
 export function badgesRow() {
   const earned = earnedBadges();
-  if (!earned.size) return null;
   const all = badges();
   const latest = all.filter(b => earned.has(b.id)).sort((a, b) => earned.get(b.id) - earned.get(a.id)).slice(0, 5);
   return h('button', { class: 'badges-row', onclick: () => badgesDialog(earned) },

@@ -5,7 +5,7 @@ import { store } from './store.js';
 import { tr, fmtKcal, isWork, startOfWeek } from './core.js';
 import { allSessions, goalSessions, recordEvents } from './stats.js';
 import { goalProgress } from './goals.js';
-import { h, dialog } from './ui.js';
+import { h, dialog, ring, icon } from './ui.js';
 import { openDialog, closeDialog } from './nav.js';
 import { badgesRow } from './badges.js';
 
@@ -62,8 +62,19 @@ function explainDialog(xp) {
     [tr('Rekord', 'Record'), XP.RECORD, xp.records], [tr('Woche mit Wochenziel', 'Week with weekly goal'), XP.WEEK_GOAL, xp.weeks],
     [tr('Erreichtes Ziel', 'Goal reached'), XP.GOAL, xp.goals],
   ];
-  openDialog(() => dialog(tr('Wofür gibt es Punkte?', 'How do I earn points?'), [
-    rows.map(([label, per, n]) => h('div', { class: 'row xp-row' }, h('span', { class: 'grow' }, `${label} · +${per}`), h('span', { class: 'muted' }, `${n}× = ${fmtKcal(per * n)}`))),
+  const info = levelOf(xp.total);
+  const next = nextTitleLevel(info.level);
+  openDialog(() => dialog(null, [
+    h('div', { class: 'xp-summary' },
+      h('div', { class: 'row' }, ring(info.fraction, 66, { text: String(info.level), color: 'var(--primary)' }),
+        h('div', { class: 'grow' }, h('b', null, levelTitle(info.level)), h('h2', null, fmtKcal(xp.total) + ' XP'))),
+      h('p', null, tr(`Noch ${info.needed - info.into} Punkte bis Level ${info.level + 1}`, `${info.needed - info.into} points to level ${info.level + 1}`)),
+      next ? h('small', null, tr('🏁 Als Nächstes', '🏁 Up next') + ' · ' + tr(`Level ${next} · ${levelTitle(next)}`, `Level ${next} · ${levelTitle(next)}`)) : null),
+    h('h3', null, tr('Wofür gibt es Punkte?', 'How do I earn points?')),
+    rows.map(([label, per, n]) => h('div', { class: 'xp-row' },
+      h('div', { class: 'row' }, h('div', { class: 'grow' }, h('b', null, label), h('small', { class: 'muted' }, n + ' × ' + per + ' XP')),
+        h('b', { class: 'accent' }, fmtKcal(per * n) + ' XP')),
+      h('progress', { class: 'xp-bar', max: xp.total, value: per * n }))),
     h('hr'),
     h('p', { class: 'muted small' }, tr('Jedes Level braucht 50 Punkte mehr als das vorige. Titel gibt es ab Level 5, 10, 20, 30, 40 und 50.',
       'Each level needs 50 points more than the one before. New titles at levels 5, 10, 20, 30, 40 and 50.')),
@@ -78,10 +89,11 @@ export function levelCard() {
   const badges = badgesRow();
   return h('div', { class: 'card level-card' },
     h('button', { class: 'level-main', onclick: () => explainDialog(xp) },
-      h('div', { class: 'row' }, h('span', { class: 'level-star' }, '⭐'),
+      h('div', { class: 'row' }, h('span', { class: 'level-ring' },
+        ring(info.fraction, 48, { color: 'var(--primary)' }), icon('star', 22)),
         h('div', { class: 'grow' }, h('b', null, tr(`Level ${info.level} · ${levelTitle(info.level)}`, `Level ${info.level} · ${levelTitle(info.level)}`)),
-          h('small', { class: 'muted' }, tr(`Noch ${info.needed - info.into} Punkte bis Level ${info.level + 1}`, `${info.needed - info.into} points to level ${info.level + 1}`))),
-        h('b', { class: 'goal-short' }, `${fmtKcal(xp.total)} XP`)),
-      h('div', { class: 'goal-bar level-bar' }, h('span', { style: `width:${Math.round(info.fraction * 100)}%` }))),
+          h('div', { class: 'row' },
+            h('small', { class: 'muted grow' }, tr(`Noch ${info.needed - info.into} Punkte bis Level ${info.level + 1}`, `${info.needed - info.into} points to level ${info.level + 1}`)),
+            h('b', { class: 'goal-short' }, `${fmtKcal(xp.total)} XP`))))),
     badges ? [h('hr', { class: 'card-divider' }), badges] : null);
 }

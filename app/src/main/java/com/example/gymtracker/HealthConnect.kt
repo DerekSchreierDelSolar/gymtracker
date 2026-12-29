@@ -1,5 +1,7 @@
 package com.example.gymtracker
 
+import com.example.gymtracker.ui.theme.Accent
+
 import android.content.Context
 import android.content.Intent
 import android.health.connect.HealthConnectException
@@ -402,7 +404,7 @@ fun HealthSettings(store: GymStore) {
             manage.launch(HealthSync.manageIntent(context))
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (!HealthSync.available(context)) {
             Text(
                 tr("Abgleich mit anderen Gesundheits-Apps – ab Android 14 verfügbar.",
@@ -453,15 +455,20 @@ fun HealthSettings(store: GymStore) {
                     tr("Körperfett lesen", "Read body fat") to HealthSync.canReadBodyFat(context)
                 )
             }
-            // FlowRow: ganze Einträge umbrechen statt mitten im Text
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                items.forEach { (label, ok) ->
-                    Text(
-                        (if (ok) "✓ " else "– ") + label, style = small,
-                        color = if (ok) muted else MaterialTheme.colorScheme.primary
-                    )
+            HorizontalDivider()
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(tr("Berechtigungen", "Permissions"), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                Text("${items.count { it.second }}/${items.size}", color = MaterialTheme.colorScheme.primary)
+            }
+            items.forEach { (label, ok) ->
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                    Text(if (ok) "✓ " + tr("An", "On") else tr("Aus", "Off"),
+                        style = MaterialTheme.typography.labelLarge, color = if (ok) MaterialTheme.colorScheme.primary else muted)
                 }
             }
+            HorizontalDivider()
+            if (HealthSync.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             Text(
                 if (HealthSync.busy) tr("Gleiche ab …", "Syncing …")
                 else if (HealthSync.lastSync == 0L) tr("Noch nicht abgeglichen", "Not synced yet")
@@ -476,7 +483,7 @@ fun HealthSettings(store: GymStore) {
                 style = small, color = muted
             )
             HealthSync.error?.let {
-                Text(tr("Fehler: ", "Error: ") + it, style = small, color = MaterialTheme.colorScheme.error)
+                StatusNotice(tr("Fehler: ", "Error: ") + it, Ico.INFO, error = true)
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 OutlinedButton(
@@ -503,21 +510,23 @@ class HealthPrivacyActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // Sprache und Design aus den gespeicherten Einstellungen (die App selbst läuft evtl. gerade nicht)
         var theme = "system"
+        var accent = Accent.INDIGO
         runCatching {
             val f = File(filesDir, "gym_data.json")
             val s = if (f.exists()) JSONObject(f.readText()).optJSONObject("settings") else null
             Translations.assets = assets
             s?.optString("language")?.takeIf { it.isNotEmpty() }?.let { appLanguage = it }
+            accent = Accent.from(s?.optString("accent"))
             s?.optString("theme")?.let { theme = it }
         }
         setContent {
-            val dark = when (theme) { "light" -> false; "dark" -> true; else -> isSystemInDarkTheme() }
+            val dark = when (theme) { "light" -> false; "dark", "oled" -> true; else -> isSystemInDarkTheme() }
             DisposableEffect(dark) {
                 val t = android.graphics.Color.TRANSPARENT
                 enableEdgeToEdge(SystemBarStyle.auto(t, t) { dark }, SystemBarStyle.auto(t, t) { dark })
                 onDispose { }
             }
-            GymTrackerTheme(darkTheme = dark, dynamicColor = false) {
+            GymTrackerTheme(darkTheme = dark, dynamicColor = false, accent = accent, oled = theme == "oled") {
                 Surface(Modifier.fillMaxSize()) {
                     Column(
                         Modifier.systemBarsPadding().verticalScroll(rememberScrollState()).padding(24.dp),

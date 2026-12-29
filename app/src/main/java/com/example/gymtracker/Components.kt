@@ -17,11 +17,27 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import java.text.SimpleDateFormat
 import java.util.Date
+
+/** Schmale Fenster und große Systemschrift brauchen mehr Platz pro Beschriftung. */
+@Composable
+fun compactLayout(): Boolean =
+    LocalConfiguration.current.screenWidthDp < 360 * LocalDensity.current.fontScale.coerceAtLeast(1f)
+
+@Composable
+fun screenInset() = if (LocalConfiguration.current.screenWidthDp < 360) 12.dp else 16.dp
 
 /** Überschrift einer Kategorie: farbiger Punkt + Name (Übungsliste und Katalog). */
 @Composable
@@ -152,35 +168,35 @@ fun HistoryBars(values: List<Double>, labels: List<String>, currentLabel: String
     val grid = MaterialTheme.colorScheme.outlineVariant
     // Nur oben abgerundet: die Säule steht auf der Grundlinie
     val barShape = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp)
+    fun week(i: Int) = if (i == values.lastIndex) currentLabel else labels[i]
     Column {
-        Text(
-            (if (selected == values.lastIndex) currentLabel else labels.getOrElse(selected) { "" }) + ": " + format(values[selected]),
-            style = MaterialTheme.typography.labelLarge,
-            modifier = Modifier.align(Alignment.End)
-        )
-        Spacer(Modifier.height(4.dp))
-        // Jede Säule bekommt eine gleich breite Spalte (weight 1f) – die Datumszeile darunter
-        // verwendet dieselben Spalten, dadurch steht jedes Datum genau unter seiner Säule.
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .height(120.dp)
-        ) {
+        Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(week(selected), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(format(values[selected]), style = MaterialTheme.typography.titleLarge, color = strong)
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text(tr("Max.", "Max.") + " · " + labels[values.indexOf(max)], style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(format(max), style = MaterialTheme.typography.titleSmall)
+            }
+        }
+        Row(Modifier.fillMaxWidth().height(116.dp).drawBehind {
+            for (step in 0..2) {
+                val y = size.height * step / 3
+                drawLine(grid.copy(alpha = 0.5f), Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
+            }
+        }) {
             values.forEachIndexed { i, v ->
                 Box(
-                    Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        // ganze Spalte antippbar (auch über kleinen Säulen)
+                    Modifier.weight(1f).fillMaxHeight()
+                        .semantics { contentDescription = week(i) + ": " + format(v) }
                         .clickable { selected = if (selected == i) values.lastIndex else i },
                     contentAlignment = Alignment.BottomCenter
                 ) {
-                    Box(
-                        Modifier
-                            .width(28.dp)
-                            .fillMaxHeight((v / max).toFloat().coerceIn(0.02f, 1f))
-                            .clip(barShape)
-                            .background(if (i == selected) strong else muted)
+                    if (v > 0) Box(
+                        Modifier.fillMaxWidth(0.65f).fillMaxHeight((v / max).toFloat().coerceIn(0.01f, 1f))
+                            .clip(barShape).background(if (i == selected) strong else muted)
                     )
                 }
             }
@@ -189,14 +205,16 @@ fun HistoryBars(values: List<Double>, labels: List<String>, currentLabel: String
         HorizontalDivider(color = grid)
         Spacer(Modifier.height(4.dp))
         Row(Modifier.fillMaxWidth()) {
-            labels.forEach {
+            labels.forEachIndexed { i, label ->
                 Text(
-                    it,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    label, style = MaterialTheme.typography.labelSmall,
+                    color = if (i == selected) strong else MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = if (i == selected) FontWeight.Bold else FontWeight.Normal,
                     textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f).background(
+                        if (i == selected) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent,
+                        MaterialTheme.shapes.extraSmall
+                    ).padding(vertical = 3.dp)
                 )
             }
         }
@@ -221,9 +239,12 @@ fun fmtShortDate(t: Long): String =
 // ---------- Diagramm ----------
 
 @Composable
-fun ProgressChart(values: List<Double>, title: String, unit: String, colors: CardColors = CardDefaults.cardColors()) {
+fun ProgressChart(values: List<Double>, title: String, unit: String, colors: CardColors = CardDefaults.cardColors(),
+                  periodLabel: (Int) -> String) {
+    var selected by remember(title, values) { mutableIntStateOf(values.lastIndex) }
     ChartCard(title, subtitle = "${fmtW(values.min())} – ${fmtW(values.max())} $unit", colors = colors) {
-        LineChart(values, unit)
+        LineChart(values, unit, onTapPoint = { selected = it }, selectedIndex = selected,
+            headline = periodLabel(selected) + " · " + fmtW(values[selected]) + " " + unit)
     }
 }
 
@@ -233,7 +254,7 @@ fun ProgressChart(values: List<Double>, title: String, unit: String, colors: Car
  * onTapPoint: Antippen wählt den nächstgelegenen Punkt (Index); dann reicht auch ein einzelner Punkt.
  */
 @Composable
-fun LineChart(values: List<Double>, unit: String, onTapPoint: ((Int) -> Unit)? = null, headline: String? = null, dots: Boolean = true) {
+fun LineChart(values: List<Double>, unit: String, onTapPoint: ((Int) -> Unit)? = null, headline: String? = null, dots: Boolean = true, selectedIndex: Int = values.lastIndex) {
     if (values.size < (if (onTapPoint != null) 1 else 2)) return
     val color = MaterialTheme.colorScheme.primary
     val grid = MaterialTheme.colorScheme.outlineVariant
@@ -288,11 +309,27 @@ fun LineChart(values: List<Double>, unit: String, onTapPoint: ((Int) -> Unit)? =
                 val points = values.mapIndexed { i, v ->
                     Offset(if (values.size > 1) pad + i * stepX else size.width / 2, (pad + usableH - (v - lo) / (hi - lo) * usableH).toFloat())
                 }
+                if (dots && points.size > 1) {
+                    val baseline = size.height - pad
+                    val area = Path().apply {
+                        moveTo(points.first().x, baseline)
+                        points.forEach { lineTo(it.x, it.y) }
+                        lineTo(points.last().x, baseline)
+                        close()
+                    }
+                    drawPath(area, Brush.verticalGradient(listOf(color.copy(alpha = 0.20f), color.copy(alpha = 0f))))
+                }
                 points.zipWithNext { a, b -> drawLine(color, a, b, 2.dp.toPx(), StrokeCap.Round) }
                 if (dots) points.forEachIndexed { i, pt ->   // dots = false: nur Linie (viele Werte, z. B. Puls)
-                    val r = if (i == points.lastIndex) 5.dp.toPx() else 3.5.dp.toPx()
+                    if (i == selectedIndex) return@forEachIndexed
+                    val r = 3.5.dp.toPx()
                     drawCircle(surface, r + 2.dp.toPx(), pt) // Ring in Hintergrundfarbe trennt Punkt von Linie
                     drawCircle(color, r, pt)
+                }
+                if (dots) points.getOrNull(selectedIndex)?.let { pt ->
+                    drawCircle(surface, 7.dp.toPx(), pt)
+                    drawCircle(color, 5.dp.toPx(), pt)
+                    drawCircle(surface, 2.dp.toPx(), pt)
                 }
             }
         }
@@ -308,14 +345,14 @@ fun LineChart(values: List<Double>, unit: String, onTapPoint: ((Int) -> Unit)? =
 fun SegmentChip(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Surface(
         onClick = onClick,
-        modifier = modifier.height(36.dp),
+        modifier = modifier.heightIn(min = 40.dp),
         shape = RoundedCornerShape(8.dp),
         color = if (selected) MaterialTheme.colorScheme.secondaryContainer else androidx.compose.ui.graphics.Color.Transparent,
         contentColor = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
         border = if (selected) null else androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Text(label, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
+        Box(Modifier.padding(horizontal = 4.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
+            Text(label, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
         }
     }
 }

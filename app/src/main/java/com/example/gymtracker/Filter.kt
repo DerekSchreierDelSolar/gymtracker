@@ -60,15 +60,15 @@ fun <T> Set<T>.toggle(x: T): Set<T> = if (x in this) this - x else this + x
  * Eine kleine Zustands-Klasse statt zwei loser Variablen, damit Kopfzeile (Buttons)
  * und Inhalt (Leisten) denselben Zustand teilen.
  */
-class FilterUiState(searchOpen: Boolean) {
+class FilterUiState(searchOpen: Boolean, val persistentSearch: Boolean = false) {
     var searchOpen by mutableStateOf(searchOpen)
     var filtersOpen by mutableStateOf(false)
 }
 
 /** Läuft schon eine Suche (z. B. nach Rückkehr aus einer Übung), startet die Suchleiste offen. */
 @Composable
-fun rememberFilterUi(filter: ExerciseFilter): FilterUiState =
-    remember { FilterUiState(searchOpen = filter.query.isNotEmpty()) }
+fun rememberFilterUi(filter: ExerciseFilter, persistentSearch: Boolean = false): FilterUiState =
+    remember { FilterUiState(searchOpen = filter.query.isNotEmpty(), persistentSearch = persistentSearch) }
 
 /**
  * Die zwei Buttons für die Kopfzeile: Lupe und Filter-Trichter.
@@ -78,7 +78,7 @@ fun rememberFilterUi(filter: ExerciseFilter): FilterUiState =
 fun FilterActions(ui: FilterUiState, filter: ExerciseFilter, onChange: (ExerciseFilter) -> Unit) {
     val tonal = IconButtonDefaults.filledTonalIconButtonColors()
     val plain = IconButtonDefaults.iconButtonColors()
-    IconButton(
+    if (!ui.persistentSearch) IconButton(
         onClick = {
             // Zuklappen leert die Suche – sonst würde unsichtbar weiter gefiltert
             if (ui.searchOpen) onChange(filter.copy(query = ""))
@@ -113,10 +113,10 @@ fun FilterBar(
     val focus = LocalFocusManager.current
     Column(Modifier.fillMaxWidth()) {
         // AnimatedVisibility klappt den Inhalt beim Ein-/Ausblenden weich auf bzw. zu
-        AnimatedVisibility(visible = ui.searchOpen, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+        AnimatedVisibility(visible = ui.persistentSearch || ui.searchOpen, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
             // Beim Aufklappen direkt ins Feld springen, damit die Tastatur erscheint
             val focusRequester = remember { FocusRequester() }
-            LaunchedEffect(Unit) { if (filter.query.isEmpty()) focusRequester.requestFocus() }
+            LaunchedEffect(Unit) { if (!ui.persistentSearch && filter.query.isEmpty()) focusRequester.requestFocus() }
             // Suchleiste: rundes, gefülltes Textfeld ohne Unterstrich
             TextField(
                 value = filter.query,
@@ -125,7 +125,7 @@ fun FilterBar(
                 leadingIcon = { AppIcon(Ico.SEARCH, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                 trailingIcon = {
                     // ✕ leert die Suche und klappt die Leiste wieder zu
-                    IconAction(Ico.CLOSE, onClick = {
+                    if (!ui.persistentSearch || filter.query.isNotEmpty()) IconAction(Ico.CLOSE, onClick = {
                         onChange(filter.copy(query = ""))
                         ui.searchOpen = false
                         focus.clearFocus()
@@ -196,7 +196,7 @@ fun FilterBar(
 @Composable
 fun NoFilterResults(onReset: () -> Unit, studio: GymStore? = null) {
     Column(Modifier.padding(16.dp)) {
-        Text(tr("Keine Übungen für diesen Filter.", "No exercises match this filter."))
+        StatusNotice(tr("Keine Übungen für diesen Filter.", "No exercises match this filter."), Ico.FILTER)
         TextButton(onClick = onReset) { Text(tr("Filter zurücksetzen", "Reset filter")) }
         // „Mein Studio“ blendet evtl. passende Übungen aus (Machines.kt)
         if (studio?.studioFilterOn == true) TextButton(onClick = { studio.changeStudioOnly(false) }) { Text(tr("Auch Geräte zeigen, die nicht in meinem Studio sind", "Also show machines not in my gym")) }

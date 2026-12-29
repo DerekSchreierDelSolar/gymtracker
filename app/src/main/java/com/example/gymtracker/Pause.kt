@@ -7,12 +7,13 @@ package com.example.gymtracker
 // Gespeichert als JSON `pauses` = [{ from, to? }] (to fehlt = läuft noch), damit es auch rückwirkend gilt.
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import java.util.Calendar
 
@@ -53,17 +54,23 @@ fun PauseRow(store: GymStore) {
 /** Einstellungs-Zeile wie NavRow, rechts ein Schalter (Pause-Modus, Sprüche). */
 @Composable
 fun SwitchRow(emoji: String, title: String, summary: String, checked: Boolean, onToggle: () -> Unit) {
+    val compact = compactLayout()
     Row(
-        Modifier.fillMaxWidth().clickable { onToggle() }.padding(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 0.dp),
+        Modifier.fillMaxWidth().toggleable(checked, role = Role.Switch) { onToggle() }
+            .padding(horizontal = 16.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(emoji, style = MaterialTheme.typography.titleMedium, modifier = Modifier.width(36.dp))
+        SettingsSymbol(emoji)
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
-            Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // Bei langen Zusammensetzungen den Umbruch direkt nach dem Bindestrich erlauben.
+            Text(title.replace("-", "-\u200B"), style = MaterialTheme.typography.titleSmall)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(summary, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (compact) Switch(checked = checked, onCheckedChange = null)
+            }
         }
-        Switch(checked = checked, onCheckedChange = { onToggle() })
+        if (!compact) Switch(checked = checked, onCheckedChange = null)
     }
 }
 

@@ -9,7 +9,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -132,8 +135,7 @@ fun badgesIn(store: GymStore, t: TrainingSession, earned: Map<String, Long> = ea
 @Composable
 fun BadgesRow(store: GymStore) {
     val earned = earnedBadges(store)
-    if (earned.isEmpty()) return
-    var open by remember { mutableStateOf(false) }
+    var open by rememberSaveable { mutableStateOf(false) }
     val all = BADGES
     val latest = all.filter { it.id in earned }.sortedByDescending { earned[it.id] }.take(5)
     Row(
@@ -150,31 +152,57 @@ fun BadgesRow(store: GymStore) {
             Text(tr("${earned.size} von ${all.size} · antippen für alle", "${earned.size} of ${all.size} · tap for all"),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Text(latest.joinToString(" ") { it.emoji }, style = MaterialTheme.typography.titleLarge)
+        Text(latest.joinToString(" ") { it.emoji }, style = MaterialTheme.typography.titleMedium, modifier = Modifier.widthIn(max = 144.dp))
     }
-    if (open) ModalBottomSheet(onDismissRequest = { open = false }) {
-        Column(Modifier.padding(horizontal = 16.dp)) {
-            Text(tr("🏅 Abzeichen · ${earned.size} von ${all.size}", "🏅 Badges · ${earned.size} of ${all.size}"), style = MaterialTheme.typography.titleLarge)
-            Text(tr("❓ = geheim – wird verraten, wenn du es schaffst", "❓ = secret – revealed once you earn it"),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(8.dp))
-            // erreichte zuerst (neueste oben), dann offene, geheime zuletzt
-            val sorted = all.sortedWith(compareBy<Badge>({ if (it.id in earned) 0 else if (!it.secret) 1 else 2 }, { -(earned[it.id] ?: 0L) }))
-            LazyVerticalGrid(GridCells.Fixed(3), Modifier.heightIn(max = 560.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
-                items(sorted, key = { it.id }) { b ->
+    if (open) ModalBottomSheet(onDismissRequest = { open = false },
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        var filter by rememberSaveable { mutableIntStateOf(0) }
+        val colors = MaterialTheme.colorScheme
+        val sorted = all.sortedWith(compareBy<Badge>(
+            { if (it.id in earned) 0 else if (!it.secret) 1 else 2 }, { -(earned[it.id] ?: 0L) }))
+        val visible = sorted.filter { filter == 0 || (it.id in earned) == (filter == 1) }
+        val labels = listOf(tr("Alle", "All"), tr("Erreicht", "Earned"), tr("Offen", "Locked"))
+        val counts = listOf(all.size, earned.size, all.size - earned.size)
+        key(filter) {
+            LazyVerticalGrid(GridCells.Adaptive(144.dp), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    WikiPanel {
+                        Text(tr("🏅 Abzeichen · ${earned.size} von ${all.size}", "🏅 Badges · ${earned.size} of ${all.size}"),
+                            style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        LinearProgressIndicator(progress = { earned.size.toFloat() / all.size }, modifier = Modifier.fillMaxWidth())
+                        if (visible.any { it.secret && it.id !in earned }) Text(
+                            tr("❓ = geheim – wird verraten, wenn du es schaffst", "❓ = secret – revealed once you earn it"),
+                            style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    }
+                }
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        labels.forEachIndexed { index, label ->
+                            Surface(onClick = { filter = index }, enabled = counts[index] > 0,
+                                color = if (index == filter) colors.primary else colors.surfaceContainerHigh,
+                                shape = RoundedCornerShape(14.dp), modifier = Modifier.weight(1f)) {
+                                Column(Modifier.padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(counts[index].toString(), style = MaterialTheme.typography.titleMedium)
+                                    Text(label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
+                                }
+                            }
+                        }
+                    }
+                }
+                items(visible, key = { it.id }) { b ->
                     val got = earned[b.id]
                     val hidden = got == null && b.secret
-                    Column(
-                        Modifier.padding(6.dp).alpha(if (got != null) 1f else 0.45f),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(if (hidden) "❓" else b.emoji, style = MaterialTheme.typography.headlineMedium)
-                        Text(if (hidden) tr("Geheim", "Secret") else b.name, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
-                        Text(
-                            if (hidden) tr("Überraschung", "Surprise") else if (got != null) b.desc + " · " + fmtDate(got) else b.desc,
-                            style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                    Surface(shape = RoundedCornerShape(18.dp), color = if (got != null) colors.primaryContainer else colors.surfaceContainerHigh) {
+                        Column(Modifier.fillMaxWidth().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text(if (hidden) "❓" else b.emoji, style = MaterialTheme.typography.headlineMedium)
+                            Text(if (hidden) tr("Geheim", "Secret") else b.name, style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                            Text(if (hidden) tr("Überraschung", "Surprise") else b.desc,
+                                style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+                            if (got != null) Text("✓ " + fmtDate(got), style = MaterialTheme.typography.labelMedium)
+                        }
                     }
                 }
             }

@@ -24,6 +24,7 @@ private val LightColorScheme = lightColorScheme(
     onPrimary = Color.White,
     primaryContainer = Indigo100,
     onPrimaryContainer = Indigo900,
+    error = Color(0xFFB51E30),
     secondary = Teal500,
     onSecondary = Color.White,
     tertiary = Amber500,
@@ -49,6 +50,7 @@ private val DarkColorScheme = darkColorScheme(
     onPrimary = Indigo900,
     primaryContainer = Indigo800,
     onPrimaryContainer = Indigo100,
+    error = Color(0xFFFFABB0),
     secondary = Teal300,
     onSecondary = Color.Black,
     tertiary = Amber400,
@@ -83,6 +85,8 @@ fun GymTrackerTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     // Dynamic color is available on Android 12+
     dynamicColor: Boolean = true,
+    accent: Accent = Accent.INDIGO,
+    oled: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colorScheme = when {
@@ -95,8 +99,24 @@ fun GymTrackerTheme(
         else -> LightColorScheme
     }
 
+    val tinted = if (dynamicColor) colorScheme else colorScheme.copy(
+        primary = if (darkTheme) accent.dark else accent.light,
+        inversePrimary = if (darkTheme) accent.light else accent.dark,
+        inverseSurface = if (darkTheme) DarkText else LightText,
+        inverseOnSurface = if (darkTheme) DarkBackground else LightCard,
+        onPrimary = if (darkTheme) accent.ink else Color.White,
+        primaryContainer = if (darkTheme) accent.deep else accent.pale,
+        onPrimaryContainer = if (darkTheme) accent.pale else accent.ink,
+        secondaryContainer = if (darkTheme) accent.deep else accent.pale,
+        onSecondaryContainer = if (darkTheme) accent.pale else accent.ink,
+        surfaceTint = if (darkTheme) accent.dark else accent.light
+    )
     MaterialTheme(
-        colorScheme = colorScheme,
+        colorScheme = if (!oled) tinted else tinted.copy(
+            background = Color.Black, surface = Color.Black, surfaceContainerLowest = Color.Black,
+            surfaceContainerLow = Color(0xFF090909), surfaceContainer = Color(0xFF090909),
+            surfaceContainerHigh = Color(0xFF202020), surfaceContainerHighest = Color(0xFF141414)
+        ),
         typography = Typography,
         shapes = AppShapes,
         content = content

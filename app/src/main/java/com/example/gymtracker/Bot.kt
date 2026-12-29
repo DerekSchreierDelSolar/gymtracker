@@ -22,7 +22,10 @@ data class BotMessage(
     /** Angelegtes Workout → Knopf „Workout öffnen“ */
     val workoutId: Long? = null,
     /** Wissensartikel → Knopf „Artikel öffnen“ (Roadmap 43) */
-    val article: String? = null
+    val article: String? = null,
+    val supplement: String? = null,
+    val muscle: String? = null,
+    val welcome: Boolean = false
 )
 
 enum class BotWidget { MUSCLES, EQUIPMENT }
@@ -201,10 +204,8 @@ object Bot {
     /** Begrüßung; `recent` = Name der zuletzt trainierten Übung → passender erster Vorschlag. */
     fun greeting(recent: String? = null) = BotMessage(
         false,
-        tr(
-            "Hallo! 👋 Ich kenne alle Übungen, Muskeln und Supplements aus dem Wiki und die Funktionen der App. Frag mich z. B. nach der Ausführung einer Übung, nach Übungen für einen Muskel, nach einem Supplement oder wie etwas in der App funktioniert – oder sag „Erstelle mir ein Workout“.",
-            "Hi! 👋 I know every exercise, muscle and supplement in the wiki and the app's features. Ask me how to do an exercise, which exercises train a muscle, about a supplement, or how something in the app works – or say \"Create a workout for me\"."
-        ),
+        tr("Frag mich zu Übungen, Muskeln, Supplements oder zur App. Ich kann dir auch ein Workout zusammenstellen.", "Ask me about exercises, muscles, supplements or the app. I can also build a workout for you."),
+        welcome = true,
         // „Erstelle mir ein Workout“ zuerst, dann die zuletzt trainierte Übung, dann Zufall
         suggestions = suggestions.let { s -> s.take(1) + listOfNotNull(recent?.let { tr("Wie mache ich $it?", "How do I do $it?") }) + s.drop(1).take(if (recent != null) 3 else 4) }
     )
@@ -286,6 +287,10 @@ object Bot {
         val out = LinkedHashMap<String, Float>()
         for (h in accepted.sortedBy { it.start }) for ((m, s) in h.muscles) if (m in MUSCLES) out[m] = maxOf(out[m] ?: 0f, s)
         return out
+    }
+
+    fun openWizard() {
+        if (history.lastOrNull()?.widget == null) startWizard()
     }
 
     private fun startWizard(preset: Map<String, Float> = emptyMap()) {
@@ -595,7 +600,7 @@ object Bot {
         }
         sb.append("\n\n").append(tr("Mehr im Wiki unter „Supplements“. Keine Beratung – bei Erkrankungen oder Medikamenten ärztlich abklären.",
             "More in the wiki under \"Supplements\". Not advice – ask a doctor if you have conditions or take medication."))
-        return BotMessage(false, sb.toString())
+        return BotMessage(false, sb.toString(), supplement = id)
     }
 
     /**
@@ -628,7 +633,7 @@ object Bot {
             "More in the wiki under \"Muscles\". Not a diagnosis – see a doctor for severe or persistent problems."))
         val main = mainExercisesFor(id)
         return BotMessage(false, sb.toString(),
-            groups = listOfNotNull((tr("🔴 Übungen dafür", "🔴 Exercises for it") to main.take(15)).takeIf { main.isNotEmpty() }))
+            muscle = id, groups = listOfNotNull((tr("🔴 Übungen dafür", "🔴 Exercises for it") to main.take(15)).takeIf { main.isNotEmpty() }))
     }
 
     /** Übungen, bei denen eine Region bzw. ein Muskel Hauptarbeit leistet (und unterstützend mitarbeitet) */
@@ -639,7 +644,7 @@ object Bot {
             val l = levelsOf(base)
             return if (isRegion) l[key] ?: 0f else l.filterKeys { muscleOfRegion(it) == key }.values.maxOrNull() ?: 0f
         }
-        val bases = Wiki.entries.keys.filter { b -> CATALOG.any { it.base == b && !it.group.isCardio && !it.group.isStretch } }
+        val bases = Wiki.entries.keys.filter { b -> wikiVariants[b]?.any { !it.group.isCardio && !it.group.isStretch } == true }
         // Bei einer Region zählen zuerst Übungen mit eigenen Regionswerten für diesen Muskel; Übungen, die nur
         // „ganzer Muskel“ kennen (z. B. Burpees → Brust), kommen dann unter „arbeitet mit“
         val muscle = muscleOfRegion(key)
@@ -654,6 +659,7 @@ object Bot {
         return BotMessage(
             false,
             tr("Übungen für $label – antippen öffnet das Wiki:", "Exercises for $label – tap to open the wiki:"),
+            muscle = muscle.takeIf { it in MuscleWiki.entries },
             groups = listOfNotNull(
                 (tr("🔴 Hauptarbeit", "🔴 Main work") to main.take(15)).takeIf { main.isNotEmpty() },
                 (tr("🟠 Arbeitet mit", "🟠 Assists") to moderate.take(10)).takeIf { moderate.isNotEmpty() }

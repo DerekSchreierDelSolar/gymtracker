@@ -191,6 +191,7 @@ export function weightTrend() {
 }
 
 /** „−2.800“ mit Vorzeichen (Minus = Defizit) */
+const tone = diff => Math.abs(diff) < 0.5 ? '' : diff < 0 ? 'deficit' : 'surplus';
 export const fmtSignedKcal = v => (v > 0.5 ? '+' : v < -0.5 ? '−' : '') + fmtKcal(Math.abs(v));
 /** „−0,4 kg“ – erst runden, dann das Vorzeichen (sonst „−0 kg“) */
 export function fmtSignedKg(kg) {
@@ -203,7 +204,7 @@ export function balanceLine() {
   const done = recentBalances().filter(b => b.counts);
   if (!done.length) return null;
   const sum = done.reduce((a, b) => a + b.diff, 0);
-  return h('small', { class: sum < 0 ? 'deficit' : 'surplus' },
+  return h('small', { class: tone(sum) },
     tr(`⚖️ Letzte 7 Tage: ${fmtSignedKcal(sum)} kcal ≈ ${fmtSignedKg(sum / KCAL_PER_KG)}`, `⚖️ Last 7 days: ${fmtSignedKcal(sum)} kcal ≈ ${fmtSignedKg(sum / KCAL_PER_KG)}`));
 }
 
@@ -226,19 +227,23 @@ export function balanceCard() {
   const sum = done.reduce((a, b) => a + b.diff, 0);
   const daysText = plural(done.length, tr('Tag', 'day'), tr('Tage', 'days'));
   const kgR = Math.round((trend?.trend ?? 0) * 10) / 10;
+  const peak = Math.max(1, ...done.map(b => Math.abs(b.diff)));
   return h('div', { class: 'card pad-m balance-card' },
     h('div', { class: 'row' }, h('h3', { class: 'grow' }, tr('⚖️ Bilanz & Trend', '⚖️ Balance & trend')),
       iconBtn('info', infoDialog, { label: tr('Erklärung', 'Explanation'), cls: 'info-btn accent' })),
-    done.length ? [
+    done.length ? h('div', { class: 'balance-total' },
       h('small', { class: 'muted' }, tr(`Letzte 7 Tage (${daysText} erfasst)`, `Last 7 days (${daysText} logged)`)),
-      h('div', { class: 'balance-sum' }, h('b', { class: sum < 0 ? 'deficit' : 'surplus' }, `${fmtSignedKcal(sum)} kcal`),
+      h('div', { class: 'balance-sum' }, h('b', { class: tone(sum) }, `${fmtSignedKcal(sum)} kcal`),
         h('span', null, '≈ ' + fmtSignedKg(sum / KCAL_PER_KG))),
-    ] : null,
+    ) : null,
+    balances.length ? muted(tr('Gegessen / Verbrauch (kcal)', 'Eaten / burned (kcal)'), 'small') : null,
     balances.map(b => h('div', { class: 'balance-row' },
       h('span', { class: 'balance-day' }, b.today ? tr('Heute', 'Today') : weekdayShort(weekdayOf(timeForDay(b.day))) + ' ' + fmtShortDate(timeForDay(b.day))),
       h('small', { class: 'muted grow' }, `${fmtKcal(b.eaten)} / ${fmtKcal(b.burned)}`),
-      h('b', { class: b.today || b.partial ? 'muted' : b.diff < 0 ? 'deficit' : 'surplus' },
-        b.today ? tr('läuft', 'ongoing') : b.partial ? tr('unvollständig?', 'incomplete?') : fmtSignedKcal(b.diff)))),
+      h('b', { class: b.counts ? tone(b.diff) : 'muted' },
+        b.today ? tr('läuft', 'ongoing') : b.partial ? tr('unvollständig?', 'incomplete?') : fmtSignedKcal(b.diff)),
+      b.counts ? h('div', { class: 'balance-track', 'aria-hidden': 'true' },
+        h('span', { class: tone(b.diff), style: (b.diff < 0 ? 'right' : 'left') + ':50%;width:' + Math.abs(b.diff) / peak * 50 + '%' })) : null)),
     balances.some(b => b.partial) ? muted(tr('„unvollständig?“ = weniger als die Hälfte des Verbrauchs eingetragen – zählt nicht mit.',
       '“incomplete?” = less than half of the expenditure logged – not counted.'), 'small') : null,
     balances.length ? null : muted(tr('Trag dein Essen ein – dann siehst du hier, ob du im Defizit bist.', 'Log your food – then you\'ll see here whether you\'re in a deficit.'), 'small'),

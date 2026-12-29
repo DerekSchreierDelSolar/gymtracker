@@ -1,6 +1,8 @@
 package com.example.gymtracker
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -209,8 +211,13 @@ fun fmtSignedKg(kg: Double): String {
     return (if (r == 0.0) "±" else if (kg > 0) "+" else "−") + fmtKg(r)
 }
 
-private val DEFICIT_COLOR = Color(0xFF43A047)
-private val SURPLUS_COLOR = Color(0xFFE53935)
+
+@Composable
+private fun balanceTint(diff: Double) = when {
+    abs(diff) < 0.5 -> MaterialTheme.colorScheme.onSurface
+    diff < 0 -> MaterialTheme.colorScheme.secondary
+    else -> MaterialTheme.colorScheme.error
+}
 
 /** Karte „⚖️ Bilanz & Trend“ im Tab Körper (unter der Ernährung); nichts anzeigen, wenn es noch nichts zu zeigen gibt */
 @Composable
@@ -230,33 +237,47 @@ fun BalanceCard(store: GymStore) {
             }
             if (done.isNotEmpty()) {
                 val daysText = plural(done.size, tr("Tag", "day"), tr("Tage", "days"))
-                Text(tr("Letzte 7 Tage ($daysText erfasst)", "Last 7 days ($daysText logged)"),
-                    style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text("${fmtSignedKcal(sum)} kcal", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
-                        color = if (sum < 0) DEFICIT_COLOR else SURPLUS_COLOR)
-                    Spacer(Modifier.width(10.dp))
-                    Text("≈ " + fmtSignedKg(sum / KCAL_PER_KG), style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.padding(bottom = 2.dp))
+                Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(16.dp))
+                    .padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(tr("Letzte 7 Tage ($daysText erfasst)", "Last 7 days ($daysText logged)"),
+                        style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(fmtSignedKcal(sum) + " kcal", style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold, color = balanceTint(sum))
+                    Text("≈ " + fmtSignedKg(sum / KCAL_PER_KG), style = MaterialTheme.typography.bodyMedium)
                 }
             }
-            // Tage einzeln: gegessen / Verbrauch → Differenz (heute = läuft noch)
+            if (balances.isNotEmpty()) Text(tr("Gegessen / Verbrauch (kcal)", "Eaten / burned (kcal)"),
+                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val peak = done.maxOfOrNull { abs(it.diff) }?.coerceAtLeast(1.0) ?: 1.0
             balances.forEach { b ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (b.today) tr("Heute", "Today") else weekdayShort(weekdayOf(timeForDay(b.day))) + " " + fmtShortDate(timeForDay(b.day)),
-                        style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(96.dp))
-                    Text("${fmtKcal(b.eaten)} / ${fmtKcal(b.burned)}", style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-                    Text(when {
-                        b.today -> tr("läuft", "ongoing")
-                        b.partial -> tr("unvollständig?", "incomplete?")
-                        else -> fmtSignedKcal(b.diff)
-                    }, style = MaterialTheme.typography.labelLarge,
-                        color = when {
-                            b.today || b.partial -> MaterialTheme.colorScheme.onSurfaceVariant
-                            b.diff < 0 -> DEFICIT_COLOR
-                            else -> SURPLUS_COLOR
-                        }, textAlign = TextAlign.End)
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(if (b.today) tr("Heute", "Today") else weekdayShort(weekdayOf(timeForDay(b.day))) + " " + fmtShortDate(timeForDay(b.day)),
+                            style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(0.9f))
+                        Text(fmtKcal(b.eaten) + " / " + fmtKcal(b.burned), style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1.15f))
+                        Text(when {
+                            b.today -> tr("läuft", "ongoing")
+                            b.partial -> tr("unvollständig?", "incomplete?")
+                            else -> fmtSignedKcal(b.diff)
+                        }, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f),
+                            color = if (b.counts) balanceTint(b.diff) else MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.End)
+                    }
+                    if (b.counts) {
+                        val shape = RoundedCornerShape(50)
+                        Box(Modifier.fillMaxWidth().height(7.dp).background(MaterialTheme.colorScheme.surfaceContainer, shape)) {
+                            Row(Modifier.fillMaxSize()) {
+                                listOf(true, false).forEach { left ->
+                                    Box(Modifier.weight(1f), contentAlignment = if (left) Alignment.CenterEnd else Alignment.CenterStart) {
+                                        if ((b.diff < 0) == left) Box(Modifier.fillMaxHeight()
+                                            .fillMaxWidth((abs(b.diff) / peak).toFloat()).background(balanceTint(b.diff), shape))
+                                    }
+                                }
+                            }
+                            Box(Modifier.align(Alignment.Center).width(2.dp).fillMaxHeight().background(MaterialTheme.colorScheme.outline))
+                        }
+                    }
                 }
             }
             if (balances.any { it.partial }) Text(
@@ -293,7 +314,8 @@ fun BalanceCard(store: GymStore) {
             }
         }
     }
-    if (info) AlertDialog(
+    if (info) AppDialog(
+        symbol = Ico.INFO,
         onDismissRequest = { info = false },
         title = { Text(tr("Wie wird gerechnet?", "How is this calculated?")) },
         text = {
@@ -305,7 +327,7 @@ fun BalanceCard(store: GymStore) {
                 "Daily expenditure ≈ basal metabolic rate × 1.4 (daily life) + calories from your workouts that day (without the basal rate you burn during the workout anyway). The metabolic rate comes from your profile (settings) and weight, roughly 22 kcal per kg without a profile. Only days with logged food count – and only if it is at least half of the expenditure (otherwise something is probably missing). Today is still ongoing and counts from tomorrow. 7,700 kcal ≈ 1 kg of body fat.\n\nThe weight trend smooths your weight (water, salt and digestion make it vary by 1–2 kg a day). The pace comes from your weigh-ins of the last 3 weeks. All of this is an estimate – the trend over weeks is what matters."
             ))
         },
-        confirmButton = { TextButton(onClick = { info = false }) { Text("OK") } }
+        confirmButton = { Button(onClick = { info = false }) { Text("OK") } }
     )
 }
 

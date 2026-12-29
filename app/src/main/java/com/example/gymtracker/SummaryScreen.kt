@@ -12,6 +12,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.shape.RoundedCornerShape
 
 /** Übersicht nach dem Training (auch später aus „Letzte Trainings“ aufrufbar). */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -40,32 +44,29 @@ fun SummaryScreen(store: GymStore, t: TrainingSession, celebrate: Boolean = fals
         ) {
             // Erfolge (Achievements.kt) – das Erste, was man nach dem Training sieht
             item { AchievementsCard(wins, fresh = celebrate) }
-            // Meerschweinchen-Spruch (Quotes.kt)
-            // Sprüche abschaltbar (Einstellungen → Darstellung, Roadmap 64)
-            if (store.quotesOn) item { QuoteBubble(remember(t.id, stats.sets) { quoteFor(store, t, wins, stats) }) }
-
             item {
-                Text(t.workoutName, style = MaterialTheme.typography.headlineSmall)
-                Text(
-                    fmtDateTime(t.start),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    PercentRing(stats.completion, Modifier.size(44.dp))
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        when {
-                            t.id < 0 || t.workoutId == FREE_WORKOUT_ID -> tr("Freies Training – zählt als 100 %", "Free workout – counts as 100 %")
-                            stats.total == 0 -> tr("Ohne Ziel-Sätze – zählt als 100 %", "No target sets – counts as 100 %")
-                            else -> tr(
-                                "${stats.done} von ${stats.total} Ziel-Sätzen erledigt",
-                                "${stats.done} of ${stats.total} target sets done"
-                            )
-                        },
-                        style = MaterialTheme.typography.titleSmall
-                    )
+                val colors = MaterialTheme.colorScheme
+                Row(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(
+                    colors.primaryContainer, colors.surfaceContainerHigh)), RoundedCornerShape(22.dp)).padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    CompletionRing(stats.completion, Modifier.size(76.dp)) {
+                        Text(stats.percent.toString() + "%", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(fmtDateTime(t.start), style = MaterialTheme.typography.bodySmall)
+                        Text(t.workoutName, style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            when {
+                                t.id < 0 || t.workoutId == FREE_WORKOUT_ID -> tr("Freies Training – zählt als 100 %", "Free workout – counts as 100 %")
+                                stats.total == 0 -> tr("Ohne Ziel-Sätze – zählt als 100 %", "No target sets – counts as 100 %")
+                                else -> tr(
+                                    "${stats.done} von ${stats.total} Ziel-Sätzen erledigt",
+                                    "${stats.done} of ${stats.total} target sets done"
+                                )
+                            },
+                            style = MaterialTheme.typography.titleSmall
+                        )
+                    }
                 }
             }
 
@@ -88,7 +89,7 @@ fun SummaryScreen(store: GymStore, t: TrainingSession, celebrate: Boolean = fals
                     stats.avgRest?.let { add(Triple(tr("Ø Pause", "Avg rest"), fmtDuration(it), Explain.avgRest())) }
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    tiles.chunked(3).forEach { row ->
+                    tiles.chunked(if (tiles.size == 3 || tiles.size == 6) 3 else 2).forEach { row ->
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             row.forEach { (label, value, explain) -> StatBox(label, value, Modifier.weight(1f), explain) }
                         }
@@ -109,6 +110,10 @@ fun SummaryScreen(store: GymStore, t: TrainingSession, celebrate: Boolean = fals
                     }
                 }
             }
+
+            // Meerschweinchen-Spruch (Quotes.kt)
+            // Sprüche abschaltbar (Einstellungen → Darstellung, Roadmap 64)
+            if (store.quotesOn) item { QuoteBubble(remember(t.id, stats.sets) { quoteFor(store, t, wins, stats) }) }
 
             // Puls (aus Health Connect, z. B. von einer Smartwatch)
             t.hr?.let { hr -> item { HeartRateCard(store, t, hr, stats.kcalFromHr) } }
@@ -163,7 +168,8 @@ fun StatBox(label: String, value: String, modifier: Modifier = Modifier, explain
                 .padding(vertical = 12.dp, horizontal = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1,
+                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = 21.sp))
             Text(
                 label,
                 style = MaterialTheme.typography.bodySmall,

@@ -80,6 +80,8 @@ Mahlzeit-Vorlagen aus Zutaten, Barcode-Scan nur in Android (Bibliothek dafür au
 Weiterhin separat geplant (siehe CLAUDE.md): KI-Coach, weitere Health-Connect-Ideen, Play-Store-Veröffentlichung.
 
 ## Backlog (noch nicht eingeplant)
+[Zum ausführlichen Backlog aus der Projektprüfung](#projektprüfung-dezember-2026) mit den Punkten 100–122.
+
 22. **Übungskacheln selbst anordnen** (besprochen 23.11.2026; Tab „Übungen“, bisher Kategorie-Überschriften + alphabetisch, `ExerciseGrid` in HomeScreen.kt / home.js).
     `store.exercises` hat schon eine gespeicherte Reihenfolge → für eigene Anordnung kein neues Feld nötig. Ideen, vom kleinsten Aufwand an:
     - *Sortier-Umschalter* (Chips A–Z · Zuletzt trainiert · Am häufigsten · Eigene), Wahl in `settings` im JSON (gilt auch im Web).
@@ -387,3 +389,215 @@ Unsere lokale MET/Keytel-Berechnung ist transparenter.)
      - ✅ Stufe 1: Suche nach Gerätenamen („Technogym Low Row“ → Rudern sitzend (Maschine)), Technogym + Hammer Strength. machines.json, Machines.kt / machines.js.
      - ✅ Stufe 2 (28.12.2026): „Mein Studio“ – Hersteller in den Einstellungen wählen, Gerätename unter der Übung, Chip-Filter in Katalog, Workout bearbeiten, freiem Training und Übungstausch. Einzelne Geräte abwählen: offen.
      - Stufe 3 (offen, optional): Gerät am Satz merken, Rekorde/„Wie letztes Mal“ je Gerät. Weitere Hersteller (z. B. Matrix, gym80, Life Fitness) nach Bedarf.
+     - Auch den Satzvergleich aus 109 nach Gerät trennen. Ältere Sätze ohne Geräteangabe bleiben als „Gerät unbekannt“ erhalten. Persönliche Einstellungen und Fotos siehe 124–125.
+
+## Projektprüfung Dezember 2026
+
+Alle Punkte sind offen. Die Versionen sind Vorschläge für die Reihenfolge. Die Abnahmekriterien beschreiben, wie sich die Umsetzung prüfen lässt.
+P0 schützt vorhandene Daten, P1 verbessert häufige Abläufe, P2 ist optional. Schwellenwerte und Bedienung sind Entwürfe.
+Für neue Anzeigen gelten die sechs App-Sprachen, die vorhandenen Einheiten und die Bot-Hilfe. Tests verwenden erfundene Daten.
+
+| Vorschlag | Schwerpunkt | Punkte |
+|---|---|---|
+| 1.32 | Datenverlust verhindern, Wiederherstellung und Tests | 100–108, zuerst 100–102 mit Tests aus 107 |
+| 1.33 | Vergleich im Training, Gewicht und Zeitplanung | 109–112 |
+| 1.34 | Muskelbelastung, Trainingsplan und längerfristiger Fortschritt | 113–115 |
+| Danach | Bedienung und Auswertungen, einzeln umsetzbar | 116–120 |
+| 1.35 als Option | Fotos und Android-Widget erneut bewerten | 121–122, bisherige Entscheidungen bleiben bestehen |
+
+### Daten zuverlässig speichern und wiederherstellen
+
+100. **P0 · Gleichzeitige Änderungen in mehreren Web-Tabs erkennen.**
+     In zwei Instanzen von `web/js/store.js` reproduziert. A und B laden denselben Stand. A erfasst 91 cm Taille, B danach 105 cm Brust. Beim erneuten Laden bleibt nur die Brustmessung.
+     - Änderungen über das Browser-Ereignis `storage` erkennen. Beim Zurückkehren den gespeicherten Stand prüfen. Ein erneutes Rendern in `app.js` allein aktualisiert die Daten nicht.
+     - Vor dem Schreiben mit dem zuletzt geladenen Stand vergleichen. Prüfung und Schreiben nach Möglichkeit über Web Locks koordinieren. Bei Konflikten lokale Eingaben erhalten und Neuladen oder Export des eigenen Stands anbieten. Für Browser ohne Sperren den verbleibenden Sonderfall gleichzeitiger Schreibvorgänge prüfen.
+     - **Abnahme** – Zwei offene Tabs, ein länger inaktiver Tab und ein laufendes Training testen. Eine veraltete Ansicht darf die neuere Messung nicht still überschreiben. Nach Konfliktauflösung und Neustart beide Messungen prüfen.
+
+101. **P0 · Import nur nach erfolgreichem Speichern bestätigen.**
+     Im Web mit vollem Speicher reproduziert. `#save()` meldet einen Fehler, `importJson()` kehrt normal zurück und `screens/home.js` meldet Erfolg. Android hat in `GymStore.save()` und `SettingsScreen.kt` denselben Kontrollfluss.
+     - Schreibfehler an den Aufrufer weitergeben. Vor dem Ersetzen den bisherigen Stand sichern und den Erfolg der Sicherung prüfen. Falls der Platz fehlt, abbrechen und Export anbieten. Die gerade angelegte Rückfallkopie beim erneuten Schreibversuch schützen.
+     - Import zunächst separat vorbereiten. Erst nach dauerhaftem Schreiben den aktiven Stand austauschen. Auf Android bei fehlgeschlagenem Umbenennen die Originaldatei unangetastet lassen. Auch beim Zurücksetzen prüfen, ob die versprochene Sicherung angelegt wurde.
+     - **Abnahme** – Fehler beim Anlegen der Kopie und beim Schreiben der Hauptdatei getrennt simulieren. Genau eine verständliche Fehlermeldung. Vor und nach Neustart bleibt der alte Stand sichtbar. Nach Freigabe von Speicher gelingt derselbe Import.
+
+102. **P0 · Vorschau und Import mit denselben Regeln prüfen.**
+     Reproduziert mit einem Satz ohne `time`. Die Web-Vorschau zählt einen Satz, der Import verwirft ihn. Android verlangt das Feld beim Einlesen.
+     - Pro Plattform eine gemeinsame Prüffunktion für Vorschau und Übernahme. Pflichtfelder, Typen, gültige Zahlen, doppelte IDs und Verweise prüfen. Historische Kopien gelöschter Lebensmittel bleiben gültig. Fehlende optionale Felder alter Sicherungen mit den bisherigen Standardwerten ergänzen.
+     - Fehler mit Liste, Position und Grund zeigen, etwa „Satz 3 – Zeitpunkt fehlt“. Bei drohendem Datenverlust Ersetzen blockieren. Vorschau um Gewicht, Körpermaße, Lebensmittel, Vorlagen und Tagebucheinträge ergänzen. Unbekannte optionale Werte sichtbar melden.
+     - **Abnahme** – Leere gültige Sicherung, alte Sicherung, defektes JSON und gemischte gültige/ungültige Sätze prüfen. Angezeigte und tatsächlich importierte Anzahlen stimmen überein. Abbruch verändert weder Daten noch Einstellungen.
+
+103. **P1 · Frühere Sicherungen direkt in der App wiederherstellen.**
+     - Unter Einstellungen → Daten verfügbare Stände vor Import und Zurücksetzen sowie automatische Sicherungen mit Datum, Herkunft und Umfang auflisten. Unlesbare Dateien separat zur Rettung exportierbar machen.
+     - Bei Ladefehlern keinen teilweise geladenen Stand automatisch über das Original speichern. Wiederherstellung durchläuft 101 und 102. Vorher den aktuellen lesbaren Stand sichern.
+     - **Abnahme** – Versehentlichen Import und Reset jeweils nach Neustart rückgängig machen. Fehlende Ordnerberechtigung, beschädigte Kopie und leere Liste verständlich behandeln. Keine Wiederherstellungsschleife beim nächsten Start.
+
+104. **P1 · Automatische Sicherungen für die Web-Version.**
+     - Lokale Tageskopien in IndexedDB prüfen, beim ersten erfolgreichen Speichern pro Tag anlegen und die letzten sieben erfolgreichen Tage behalten. Erst nach erfolgreichem Schreiben ältere Kopien entfernen. Letzten Erfolg und Fehler anzeigen.
+     - Erklären, dass gelöschte Browserdaten auch lokale Kopien entfernen können. Zusätzlich den JSON-Export anbieten. Automatisches Schreiben in einen gewählten Ordner nur bei passender Browser-Unterstützung und erteilter Berechtigung vorsehen.
+     - **Abnahme** – Offline, Speicher voll, entzogene Berechtigung und iPhone-Web-App prüfen. Bei fehlender Unterstützung bleibt manueller Export erreichbar. Eine Kopie über 103 wieder einlesen.
+
+105. **P1 · JSON-Format versionieren.**
+     - Gemeinsames Feld `schemaVersion` für Android und Web festlegen. Dateien ohne Feld als bisherigen Stand lesen. Änderungen schrittweise migrieren und unabhängig von der App-Versionsnummer dokumentieren.
+     - Neuere unbekannte Formate vor dem Ersetzen ablehnen und auf ein Update hinweisen. Umbenannte Übungen, eigene Metadaten, Ziele, Einheiten und Ernährungsdaten bei der Migration erhalten.
+     - **Abnahme** – Alte Datei auf Android laden, ins Web übertragen und wieder zurück. Inhalt nach Normalisierung vergleichen. Zweites Einlesen darf nichts verdoppeln. Zukünftige Version lässt den aktuellen Bestand unberührt.
+
+106. **P1 · Speicherzeiten messen und Android-Oberfläche entlasten.**
+     - In `GymStore.save()` JSON-Erzeugung und Dateischreiben getrennt messen. Mit kleinen und mehrjährigen Testbeständen Satz speichern, RIR ergänzen und Eintrag korrigieren. Im Web die synchrone Speicherung als Vergleich messen.
+     - Bei messbaren Verzögerungen einen unveränderlichen Stand erfassen und Schreibvorgänge geordnet im Hintergrund abarbeiten. Gleichzeitige Zugriffe auf veränderliche Compose-Listen vermeiden. Import, Export und Auto-Backup müssen den neuesten bestätigten Stand berücksichtigen.
+     - **Abnahme** – Messwerte vor und nach der Änderung festhalten. Schnelle Satzfolge, sofortiger App-Wechsel, Schreibfehler und Neustart testen. Ein älterer Schreibvorgang darf keinen neueren Stand ersetzen.
+
+107. **P1 · Gemeinsame automatisierte Tests für Kotlin und JavaScript.**
+     - Für 100–102 zuerst je einen reproduzierbaren Fehlerfall festhalten. Gemeinsame JSON-Beispiele mit festen Zeitpunkten und erwarteten Ergebnissen ablegen. Vorhandenes JUnit, Android-Gerätetests für Android-APIs und `node:test` verwenden. Keine zusätzlichen Bibliotheken.
+     - Trainingsfälle für Progression mit RIR, Pyramide, Deload, Supersatzwechsel, Aufwärmsätze, letztes Satzziel und Abbruch des Countdowns. Kalenderfälle für Joker, Pause, Monats- und Jahreswechsel sowie beide Zeitumstellungen.
+     - Ernährung mit Teilportionen, Mengenänderung und gelöschter Vorlage prüfen. kg/lbs, Rundung, Import/Export und Wiederherstellung einschließen. Plattformunterschiede ausdrücklich dokumentieren.
+     - **Abnahme** – Je ein dokumentierter Testaufruf pro Umgebung. Fehler nennen Fall und abweichenden Wert. Tests laufen ohne persönliche App-Daten. Automatische Prüfung bei Änderungen getrennt vom taggebundenen Pages-Release einrichten.
+
+108. **P2 · Store schrittweise aufteilen.**
+     - Nach Absicherung durch 107 zuerst Dateizugriff, Migration und Sicherungen aus `GymStore.kt` lösen, danach Training, Ernährung und Körperwerte. Mögliche Dateien sind `DataPersistence.kt`, `DataMigration.kt`, `BackupManager.kt`, `TrainingActions.kt`, `NutritionActions.kt` und `BodyActions.kt`.
+     - Öffentliche Aufrufe wie `store.addSet()` beibehalten. Kotlin-Erweiterungsfunktionen eignen sich für Logik mit öffentlichem Zugriff. Private Schreibrechte beim Store belassen. Im Web dieselben fachlichen Grenzen bei `store.js` verwenden.
+     - **Abnahme** – Pro Schritt nur einen Bereich verschieben. Vorher und nachher dieselben Testfälle, dieselben exportierten Inhalte und dieselbe Aktualisierung der Anzeige prüfen.
+
+### Training, Gewicht und Zeitplanung
+
+109. **P1 · Laufendes Training Satz für Satz vergleichen.**
+     - Unter der Eingabe eine einklappbare Tabelle „Letztes Mal | Heute“ mit Datum der Referenz. Letzte abgeschlossene Einheit mit derselben Übung und Ausführung verwenden. Freies Training über die bestehende Sitzungszuordnung berücksichtigen. Zwei Einheiten am selben Tag getrennt halten.
+     - Nur Arbeitssätze in Reihenfolge vergleichen. Offene Sätze als Strich zeigen. Volumenänderung nur über beidseitig vorhandene Satzpositionen berechnen. Bei Körpergewicht ohne Zusatzlast Wiederholungen, bei Zeit und Cardio die jeweilige Dauer vergleichen. Bei Basis null keine Prozentzahl.
+     - **Abnahme** – Vorher 80 kg × 10/9/8, heute 80 kg × 12/10. Nach zwei Sätzen stehen 1.760 kg gegenüber 1.520 kg, also +15,8 %. Der dritte Satz bleibt offen. Bearbeiten, Löschen, Übungstausch und fehlenden Verlauf prüfen.
+
+110. **P1 · Sieben-Tage-Mittel im Gewichtsdiagramm ergänzen.**
+     - Punkt 26 bietet bereits einen exponentiell geglätteten Trend in `Balance.kt` und `balance.js`. Zusätzlich „Ø 7 Tage“ als wählbare Linie neben den Messpunkten anbieten. Bestehende Zielprognose und Verbrauchsschätzung unverändert lassen.
+     - Pro Kalendertag zunächst den Mittelwert seiner Messungen bilden, dann die vorhandenen Tageswerte im Fenster aus sechs Vortagen und dem gewählten Tag mitteln. Ab drei Messtagen anzeigen. Anzahl der Messtage beim Antippen nennen.
+     - **Abnahme** – 80 und 82 kg am ersten Tag, 80 und 79 kg an zwei weiteren Tagen ergeben 80 kg. Lücken zählen nicht als null. Nachträge, Löschen, Zeitumstellung und lbs-Anzeige prüfen.
+
+111. **P1 · Gewicht und Kalorienbilanz für denselben Zeitraum zeigen.**
+     - Im Tab Körper die Trendkurve und Ø gegessen, Ø verbraucht sowie Ø Bilanz für dieselben Kalendergrenzen zusammenführen. Definition eines vollständig erfassten Tages aus `dayBalance` wiederverwenden. Anzahl erfasster Tage und Messtage getrennt nennen.
+     - Bei fehlenden Angaben nur verfügbare Werte zeigen. Schätzwerte kennzeichnen. Antippen eines Tages öffnet dessen Ernährungstagebuch. Zeitraumwahl mit 118 abstimmen.
+     - **Abnahme** – Bei vier vollständigen und drei unvollständigen Tagen nur die vier vollständigen Tage für alle drei Durchschnitte verwenden. Ohne Gewicht bleibt die Bilanz verfügbar und umgekehrt. Nachträge aktualisieren beide Ansichten.
+
+112. **P2 · Vorhandene Dauerprognose um verbleibende Zeit erweitern.**
+     - Punkt 32 schätzt die Gesamtdauer bereits aus dem Verlauf oder dem Plan. In der laufenden Einheit optional „Noch ca. 25 Min. · fertig gegen 18:40“ anzeigen. Herkunft der Schätzung über die vorhandene Erklärung zugänglich machen.
+     - Offene Sätze, laufende Pause, Supersätze ohne Zwischenpause und reduzierte Deload-Ziele berücksichtigen. Bei Übungen ohne Satzziel die bestehende Schätzung nutzen. Ohne verwertbaren Plan nur die verstrichene Zeit zeigen.
+     - **Abnahme** – Neues Workout ohne Verlauf, ausgelassene Übung, zusätzlicher Satz und deutlich überzogene Pause testen. Keine negative Restzeit. Alle Ziele erfüllt beendet das Training nicht eigenständig.
+
+### Trainingsanalyse
+
+113. **P1 · Muskelbelastung im Verlauf anzeigen.**
+     - Optionale Startseitenkarte je Muskelgruppe mit letzter Belastung, Arbeitssätzen der letzten sieben Tage und Verlauf. Antippen zeigt beteiligte Übungen und Einheiten. Bei fehlender Vorgeschichte „Noch keine Daten“ anzeigen.
+     - Erste Fassung mit direkt trainierten Muskelgruppen und nachvollziehbaren Satzzahlen. RIR nur für erfasste Sätze ausweisen. Später indirekte Beteiligung und zeitliche Gewichtung getrennt prüfen. Keine Prozentangabe zur körperlichen Erholung aus Trainingsdaten ableiten.
+     - **Abnahme** – Drei Arbeitssätze und zwei Aufwärmsätze ergeben drei. Freies Training, eigene Übungen, Pausenwochen und gelöschte Sätze prüfen. Eine lange Pause darf keine Warnung auslösen.
+
+114. **P1 · Verteilung der Arbeitssätze im Trainingsplan analysieren.**
+     - **Vorschau beim Bearbeiten.** Bei Änderungen an Übungen, Ziel-Sätzen, Pausen oder Wochentagen direkt zeigen, wie sich Dauer je Einheit und Sätze je Muskelgruppe pro Woche ändern. Beide Varianten anhand der Planwerte aus 32 schätzen, damit alte Trainingszeiten die Änderung nicht verdecken. Beispiel bei zwei Trainingstagen pro Woche – ein zusätzlicher Satz Bankdrücken ergibt zwei weitere Brustsätze pro Woche.
+     - Im Workout-Überblick zwischen einzelner Einheit und Planwoche wechseln. Ziel-Sätze je primärer Muskelgruppe mit der Anzahl geplanter Wochentage multiplizieren. Übungen ohne Ziel als offen und Workouts ohne Wochentag separat aufführen.
+     - Geplante und tatsächlich absolvierte Sätze getrennt anzeigen. Balken öffnen die zugehörigen Übungen. Sekundäre Muskeln separat erläutern, damit die Summe nachvollziehbar bleibt. Punkt 38 behandelt dagegen die Verteilung innerhalb einer Übung.
+     - **Abnahme** – Drei Sätze Bankdrücken montags und donnerstags ergeben sechs geplante Brustsätze. Ein Supersatz zählt jede Übung einmal pro Durchgang. Wiederholungsbereiche verändern die Satzanzahl nicht.
+
+115. **P2 · Mögliche Plateaus im Übungsfortschritt erkennen.**
+     - Im Fortschrittsreiter die letzten sechs vergleichbaren Trainingstage über mindestens vier Wochen betrachten. Für Kraftübungen bestes geschätztes 1RM und Wiederholungen bei gleichem Gewicht vergleichen. Bei Übungen ohne Zusatzgewicht Wiederholungen, bei Zeitübungen Dauer verwenden.
+     - Als erste Regel die besten Werte der ersten und letzten drei Tage vergleichen. Nur bei ausbleibender Verbesserung beider verfügbaren Kennzahlen einen neutralen Hinweis mit Zeitraum und Werten zeigen. Bei längerer Pause die Beobachtung neu beginnen. Deload nur ausschließen, wenn historisch eindeutig erkennbar.
+     - **Abnahme** – Sechs gleichbleibende Einheiten lösen den Hinweis aus. Eine zusätzliche Wiederholung bei gleichem Gewicht zählt als Fortschritt. Bei fünf Tagen, wechselnder Ausführung oder unterbrochener Serie kein Hinweis. Trainingsziele bleiben unverändert.
+
+### Bedienung und Auswertungen
+
+116. **P2 · Kompakte Ansicht im laufenden Training.**
+     - Direkt im Training umschaltbar. Große Eingabefelder, Speichern, letzter Satz, Ziel, Timer und Übungswechsel im Vordergrund. Verlauf und weitere Details aufklappbar. RIR, Supersatzwechsel, Countdown-Abbruch und Beenden erreichbar halten.
+     - **Abnahme** – Mit geöffneter Tastatur, großer Schrift und schmalem Display prüfen. Wechsel zur vollständigen Ansicht erhält Eingabe, Satztyp, aktuelle Übung und laufende Pause. Ein Satz wird genau einmal gespeichert.
+
+117. **P2 · Startseitenvorlagen für unterschiedliche Ziele.**
+     - In „Startseite anpassen“ aus 41 und 70 drei Vorschauen anbieten. Muskelaufbau priorisiert Schnellstart, Ziele und Belastung. Abnehmen priorisiert Ernährung und Gewichtsverlauf. Allgemeine Fitness priorisiert Wochenziel und Rückblick.
+     - Nur verfügbare Karten verwenden. Reihenfolge und Sichtbarkeit über `homeCards` und `homeHidden` speichern. Änderungen vor Übernahme zeigen und Rückgängig anbieten. Manuelles Anordnen bleibt möglich.
+     - **Abnahme** – Abbrechen erhält die eigene Anordnung. Übernehmen und Rückgängig stellen auch ausgeblendete Karten korrekt wieder her. Kein Einfluss auf Trainingsplan oder Ernährungsziele.
+
+118. **P2 · Einheitliche Zeitraumwahl in Statistiken.**
+     - Für Übungsfortschritt, Gewicht, Körpermaße und Bilanz dieselben Filter 7, 30, 90, 365 Tage und „Alle“ anbieten. Rollierende Zeiträume einschließlich heute anhand lokaler Kalendertage berechnen. Abgeschlossene Kalenderwochen und Monate im Rückblick behalten.
+     - Diagramm, Summen und Vergleichswerte gemeinsam aktualisieren. Für die erste sichtbare Trendberechnung nötige ältere Messungen einbeziehen. Auswahl beim Öffnen eines Details und Zurückkehren erhalten.
+     - **Abnahme** – Bei sieben Tagen zählt heute plus sechs Vortage. Grenzwerte um Mitternacht, Schaltjahr, Sommerzeit, leere Zeiträume und einzelne Messpunkte prüfen.
+
+119. **P2 · Chronik persönlicher Erfolge.**
+     - Aus der Level- oder Abzeichenkarte eine nach Datum absteigende Liste öffnen. Nach Rekorden, erreichten Zielen, Abzeichen und Meilensteinen filtern. Übung, Ergebnis und Datum anzeigen. Antippen führt zur zugehörigen Einheit oder Übung.
+     - Vorhandene Ereignisse aus 2, 4, 6 und 7 wiederverwenden. Gleiche Ereignisse zusammenführen. Historische Ansicht löst weder Konfetti noch neue XP aus. Grenzen der rückwirkenden Berechnung bei gelöschten Zielen erklären.
+     - **Abnahme** – Zwei Rekorde am selben Tag bleiben unterscheidbar. Nach Korrektur eines Satzes stimmen Chronik, Rekordwert und Trainingszusammenfassung überein. Leere Liste und mehrjährige Historie prüfen.
+
+120. **P1 · Bedienung auf echten Bildschirmgrößen prüfen.**
+     - Vor der Umsetzung von 116–119 den aktuellen Stand dokumentieren. Android-Emulator, schmaler mobiler Browser und iPhone-Web-App soweit verfügbar. Mit leeren und umfangreichen Testdaten, heller und dunkler Darstellung, großer Schrift und langen Übersetzungen prüfen.
+     - Drei Abläufe durchspielen und Engstellen mit Bildschirm, Sprache und reproduzierbaren Schritten erfassen. Workout starten und Satz korrigieren, Mahlzeit nachtragen, Statistik öffnen und zum Ausgangspunkt zurückkehren.
+     - **Abnahme** – Pro Ablauf festhalten, ob wichtige Aktionen sichtbar bleiben, die Tastatur Eingaben verdeckt oder Zurück Eingaben verliert. Gefundene Fehler einzeln priorisieren. Nicht geprüfte Geräte ausdrücklich kennzeichnen.
+
+### Zur erneuten Entscheidung
+
+121. **P2 · Fortschrittsfotos und Messungen gemeinsam prüfen (20 und 66).**
+     - Punkt 20 wurde gestrichen. Vor Umsetzung zwischen einer kleinen Erweiterung von 66 mit Foto je Messung und einer eigenständigen Galerie entscheiden. Vom teilbaren Ergebnisbild aus 61 getrennt halten.
+     - Entwurf für den Tab Körper mit Datum, optionaler Perspektive, zwei vergleichbaren Aufnahmen nebeneinander und optionalem Schieberegler. Android über Systemauswahl und privaten App-Speicher, Web über Dateiauswahl und IndexedDB. Keine automatische Übertragung. Standort-Metadaten vor Speicherung entfernen.
+     - Vorab festlegen, wie Fotos separat gesichert, wiederhergestellt und gelöscht werden. Normales JSON bleibt ohne Bilddaten. Vor Reset, Import und Gerätewechsel die Auswirkungen erklären.
+     - **Abnahme bei Umsetzung** – Bild auswählen, offline vergleichen, separat sichern, wiederherstellen und löschen. Fehlendes Bild darf die Messung nicht beschädigen. Speicherknappheit und abgebrochene Auswahl prüfen.
+
+122. **P2 · Android-Homescreen-Widget erneut bewerten (18).**
+     - Punkt 18 wurde gestrichen. Bei erneuter Freigabe mit einem kleinen Widget für Wochenziel und nächstes Workout beginnen. Größere Variante optional mit Serie, Level oder Ernährung. Sichtbare persönliche Werte einzeln wählbar machen.
+     - Klassische Android-`RemoteViews` ohne neue Bibliothek verwenden. Antippen öffnet den passenden Schnellstart oder das laufende Training. Aktualisierung nach App-Änderungen und Tageswechsel prüfen. Kein dauerhaft laufender Hintergrunddienst.
+     - **Abnahme bei Umsetzung** – Ohne Workout, mit Pause, laufendem Training, nach Neustart und Wochenwechsel testen. Mehrfaches Antippen startet keine zweite Einheit. Kleine Widget-Größe und lange Workout-Namen prüfen.
+
+## Weitere Ideen vom 28.12.2026
+
+Für Android und Web. Die Prioritäten sind Vorschläge. Neue Felder im JSON bleiben optional.
+
+### Mein Studio und laufendes Training
+
+124. **P1 · Persönliche Geräteeinstellungen merken.**
+     - Bei „Mein Studio“ und im Training Sitzhöhe, Lehne und Griffposition je Gerät bearbeiten. Vor dem ersten Satz eine kompakte Zeile wie „Sitz 4 · Lehne 2 · Griff innen“ zeigen. Freitext erlaubt auch Markierungen wie „B“.
+     - In `Machines.kt` und `machines.js` eine stabile Geräte-ID mit 123 abstimmen. `machineSettings` nach dieser ID speichern. Bei mehreren passenden Geräten erst auswählen. Bestehende Übungsnotizen bleiben erhalten.
+     - **Abnahme** – Zwei Brustpressen behalten nach Neustart und Import ihre eigenen Einstellungen. Beim Gerätetausch wechselt die Anzeige mit.
+
+125. **P2 · Eigenes Foto am Studiogerät hinterlegen.**
+     - In 124 ein lokales Foto auswählen, ersetzen oder entfernen. Im Training per Vorschaubild öffnen. Das allgemeine Übungsbild bleibt verfügbar.
+     - Speicherung, Entfernung von Standortdaten und separate Fotosicherung mit 121 abstimmen. Fehlt das Foto nach einem Gerätewechsel, bleiben die Einstellungen nutzbar.
+
+126. **P1 · „Gerät besetzt“ im laufenden Training.**
+     - In `TrainingScreen.kt` und `training.js` zur nächsten offenen Übung springen und die zurückgestellte Übung für diese Einheit merken. Supersatz als Gruppe verschieben. Gespeicherte Sätze und Reihenfolge im Workout bleiben erhalten.
+     - Beim automatischen Wechsel zurückgestellte Übungen zunächst überspringen. Sobald nur noch diese offen sind oder beim Beenden daran erinnern. Direktes Zurückkehren und bewusstes Beenden erlauben.
+     - **Abnahme** – Auch nach Wiederaufnahme sind offene Übungen sichtbar. Sind alle Geräte besetzt, erscheint die Auswahl ohne weitere automatische Wechsel.
+
+### Trainingsauswertung
+
+127. **P2 · Aktuelle Leistung mit der persönlichen Bestform vergleichen.**
+     - Im Fortschrittsreiter den besten Wert der letzten 30 Tage dem bisherigen Rekord derselben Ausführung gegenüberstellen. Kennzahl wie bei 115 wählen und Gerät gemäß 123 berücksichtigen.
+     - Beispiel bei geschätztem 1RM von 90 kg und Rekord von 100 kg – „90 % deiner Bestleistung“. Datum beider Werte zeigen. Ohne aktuellen Wert oder bei Rekord null entfällt die Prozentangabe.
+
+128. **P2 · Erfüllte Satz- und Wiederholungsziele im Wochenverlauf.**
+     - Je Woche zeigen, wie viele geplante Arbeitssätze absolviert wurden und bei wie vielen das Wiederholungsziel erreicht wurde. Regeln aus 91 für Bereiche und Pyramiden übernehmen. Aufwärm- und Extrasätze ausklammern.
+     - Die tatsächlich gültigen Vorgaben inklusive Deload und Tausch je Einheit festhalten. Ältere Einheiten ohne verlässliche Vorgaben auslassen. Spätere Planänderungen dürfen frühere Quoten nicht verändern.
+     - **Abnahme** – Bei drei geplanten Sätzen mit je zehn Wiederholungen und zwei absolvierten Sätzen mit zehn und acht Wiederholungen zeigt die App „2 von 3 Sätzen · Wdh.-Ziel bei 1 von 2 erreicht“.
+
+129. **P2 · Zeitaufwand je Übung auswerten.**
+     - In der Zusammenfassung und im Verlauf die Zeit je Übung einschließlich Pausen schätzen. In `Stats.kt` und `stats.js` prüfen, welche Zeitspannen sich aus Satzzeitpunkten und den Pausenregeln aus 34 ableiten lassen.
+     - Übungswechsel und lange Unterbrechungen separat ausweisen. Supersätze gemeinsam zählen. Bei nur einem Satz ohne bekannte Dauer „keine Zeitangabe“ zeigen. Die Summe darf die Trainingsdauer nicht überschreiten.
+
+### Ernährung und Wochenrückblick
+
+130. **P1 · Passende Mahlzeiten für das verbleibende Tagesbudget.**
+     - In der Mahlzeitenauswahl lokale Vorlagen mit `mealTotals` für den gewählten Tag berechnen. Passende Portionen innerhalb des kcal-Budgets zuerst nach Deckung des offenen Eiweißziels sortieren. Menge, kcal und Eiweiß vor dem Eintragen zeigen.
+     - Ohne Eiweißziel nur nach kcal filtern. Ohne kcal-Ziel entfällt der Budgetfilter. Gibt es keinen Treffer, bleibt die normale Auswahl verfügbar. Erst nach Bestätigung eintragen.
+     - **Abnahme** – Bei 480 kcal und 35 g restlichem Eiweiß passt eine Portion mit 450 kcal und 42 g. Eine ganze Portion mit 500 kcal erscheint höchstens in angepasster Menge.
+
+131. **P2 · Eiweißziel je Woche auswerten.**
+     - Im Rückblick zu 27 die Zahl der Tage mit erreichtem Eiweißziel und die Datenabdeckung nennen, etwa „Ziel an 5 von 6 erfassten Tagen erreicht · 1 Tag offen“. Fehlende Tage neutral behandeln.
+     - **Offen** – Historische Tagesziele speichern oder die Auswertung ausdrücklich auf das heutige Ziel beziehen. Ohne Ziel die bisherige Durchschnittsanzeige beibehalten.
+
+132. **P2 · Lebensmittel nach Eiweiß je 100 kcal vergleichen.**
+     - Die Bewertung aus 96 in der Lebensmittelliste um eine sortierbare Zahlenansicht ergänzen. Für ausgewählte Lebensmittel zusätzlich kcal und Eiweiß je 100 g nebeneinander zeigen. Die Untergrenze aus `FoodRating.kt` übernehmen, fehlende Vergleichswerte ans Ende stellen.
+
+133. **P2 · Einkaufsliste aus Mahlzeitenvorlagen erstellen.**
+     - Mehrere Vorlagen samt Mengen auswählen und Zutaten nach Lebensmittel-ID zusammenrechnen. Nach Kategorie gruppieren und Abhaken erlauben. Die Liste verändert weder Vorlagen noch Tagebuch.
+     - **Abnahme** – Zwei Portionen mit je 100 g Reis und eine mit 50 g ergeben 250 g. Gleichnamige Produkte mit verschiedenen IDs bleiben getrennt.
+
+134. **P1 · Gekochte Rezepte in Gramm portionieren.**
+     - Im Vorlageneditor optional das fertige Gesamtgewicht (`Meal.cookedGrams`) erfassen. Beim Eintragen zwischen Bruchteilen und Gramm wählen. Die Nährwerte stammen weiter aus den Zutaten. Für Gramm gilt `factor = Portionsgewicht / fertiges Gesamtgewicht`.
+     - **Abnahme** – Bei 1.200 g fertigem Gericht entsprechen 300 g einem Viertel der Nährwerte. Auch ungerade Mengen ohne Rundung auf Sechzehntel berechnen. Änderungen der Vorlage lassen alte Einträge unverändert.
+
+135. **P2 · Kompakter Wochenbericht über Training, Ernährung und Gewicht.**
+     - Den bestehenden Wochenrückblick in `Review.kt` und `review.js` um eine gemeinsame Kurzansicht ergänzen. Einheiten und Rekorde, Kalorienbilanz aus 27, Eiweißziel aus 131 und Gewichtstrend aus 110–111 für dieselbe abgeschlossene Woche zusammenfassen.
+     - Details über die jeweiligen Zeilen öffnen. Auch Wochen ohne Training unterstützen. Fehlende Messungen und unvollständige Ernährungstage kenntlich machen.
+
+### Navigation
+
+136. **P2 · App-weite Suche.**
+     - Von der Startseite aus lokal in Übungen einschließlich Gerätenamen, Workouts, Lebensmitteln und Wissensartikeln suchen. Vorhandene Suchfunktionen wiederverwenden und Treffer nach Bereich gruppieren.
+     - **Abnahme** – Ein Treffer öffnet das passende Detail ohne Trainingsstart oder Tagebucheintrag. Zurück stellt Suchtext und Listenposition wieder her. Auch übersetzte Namen und eigene Übungen prüfen.

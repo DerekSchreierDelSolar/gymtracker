@@ -87,30 +87,17 @@ fun knowledgeSearch(query: String): List<Article> {
 fun LazyListScope.knowledgeWikiItems(query: String, onOpen: (String) -> Unit) {
     val list = knowledgeSearch(query)
     if (list.isEmpty()) item {
-        Text(
-            tr("Kein Artikel gefunden.", "No article found."),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 16.dp)
-        )
+        StatusNotice(tr("Kein Artikel gefunden.", "No article found."), Ico.SEARCH)
     }
     for (group in KNOWLEDGE_GROUPS) {
         val articles = list.filter { it.group == group }
         if (articles.isEmpty()) continue
         item(key = "k-h$group") {
-            Text(knowledgeGroupLabel(group), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
+            WikiGroup(knowledgeGroupLabel(group), articles.size)
         }
         items(articles, key = { "k-" + it.id }) { a ->
-            Row(
-                Modifier.fillMaxWidth().clickable { onOpen(a.id) }.padding(vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(a.emoji, style = MaterialTheme.typography.titleLarge, modifier = Modifier.width(40.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(a.title.text)
-                    Text(a.summary.text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                AppIcon(Ico.CHEVRON, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            WikiRow(a.title.text, a.summary.text, { onOpen(a.id) },
+                leading = { Text(a.emoji, style = MaterialTheme.typography.titleLarge) })
         }
     }
 }
@@ -120,31 +107,24 @@ fun LazyListScope.knowledgeWikiItems(query: String, onOpen: (String) -> Unit) {
 @Composable
 fun KnowledgeSheet(id: String, onDismiss: () -> Unit) {
     val a = Knowledge.byId(id) ?: return
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text("${a.emoji} ${a.title.text}", style = MaterialTheme.typography.titleLarge)
             Text(knowledgeGroupLabel(a.group), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
-                Column(Modifier.padding(12.dp)) {
-                    Text(tr("Kurz gesagt", "In short"), style = MaterialTheme.typography.labelLarge)
-                    Text(a.summary.text, style = MaterialTheme.typography.bodyLarge)
-                }
+            WikiPanel {
+                Text(tr("Kurz gesagt", "In short"), style = MaterialTheme.typography.labelLarge)
+                Text(a.summary.text, style = MaterialTheme.typography.bodyLarge)
             }
             a.text.forEach { Text(it.text, style = MaterialTheme.typography.bodyMedium) }
             if (a.steps.isNotEmpty()) {
-                Text(tr("So setzt du es um", "How to apply it"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
-                a.steps.forEach { s ->
-                    Row {
-                        Text("✓", color = MaterialTheme.colorScheme.primary, modifier = Modifier.width(24.dp))
-                        Text(s.text, style = MaterialTheme.typography.bodyMedium)
-                    }
-                }
+                WikiHeading(tr("So setzt du es um", "How to apply it"))
+                a.steps.forEach { s -> WikiLine("✓", s.text) }
             }
             a.app?.let {
-                Text(tr("In der App", "In the app"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+                WikiHeading(tr("In der App", "In the app"))
                 Text("📱 " + it.text, style = MaterialTheme.typography.bodyMedium)
             }
             Text(

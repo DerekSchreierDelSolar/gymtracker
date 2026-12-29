@@ -11,8 +11,8 @@ import { baseName } from './wiki.js';
 import { CATALOG } from './data.js';
 import { goalSessions } from './stats.js';
 import { exerciseIconHtml } from './pictograms.js';
-import { h, dialog, textField, muted, undoToast } from './ui.js';
-import { openDialog, closeDialog, rerender } from './nav.js';
+import { h, icon, dialog, textField, muted, undoToast } from './ui.js';
+import { nav, update, openDialog, closeDialog, rerender } from './nav.js';
 import { nextMilestones, milestoneRows } from './milestones.js';
 
 const TYPES = () => [
@@ -127,6 +127,9 @@ export function goalsCard() {
   const items = store.goals.map(g => [g, goalProgress(g)]).sort((a, b) => (a[1].reachedAt ? 1 : 0) - (b[1].reachedAt ? 1 : 0));
   // Meilensteine (milestones.js) – mit eigenen Zielen nur die 2 nächsten (wie GoalsCard)
   const miles = nextMilestones(items.length ? 2 : 3);
+  const expanded = nav.goalsExpanded;
+  const more = items.length + miles.length - 2;
+  const visibleMiles = expanded ? miles : miles.slice(0, Math.max(0, 2 - items.length));
   return h('div', { class: 'card goals-card' },
     h('div', { class: 'row' }, h('b', { class: 'grow goals-title' }, tr('🎯 Meine Ziele', '🎯 My goals')),
       h('button', { class: 'btn text', onclick: () => goalDialog(null) }, tr('+ Ziel', '+ Goal'))),
@@ -134,8 +137,11 @@ export function goalsCard() {
       ? muted(tr(`Noch kein eigenes Ziel – z. B. ${exBench()} Bankdrücken oder ${exLose()} abnehmen.`, `No goal of your own yet – e.g. ${exBench()} bench press or lose ${exLose()}.`), 'goals-empty small')
       : muted(tr(`Setz dir ein langfristiges Ziel – z. B. ${exBench()} Bankdrücken, 30 min laufen oder ${exLose()} abnehmen. Hier siehst du dann, wie nah du dran bist.`,
         `Set yourself a long-term goal – e.g. ${exBench()} bench press, run 30 min or lose ${exLose()}. You'll see here how close you are.`), 'goals-empty'),
-    items.map(([g, p]) => goalRow(g, p, () => goalDialog(g))),
-    miles.length ? [h('small', { class: 'muted goals-sub' }, tr('🏁 Als Nächstes', '🏁 Up next')), milestoneRows(miles)] : null);
+    (expanded ? items : items.slice(0, 2)).map(([g, p]) => goalRow(g, p, () => goalDialog(g))),
+    visibleMiles.length ? [h('small', { class: 'muted goals-sub' }, tr('🏁 Als Nächstes', '🏁 Up next')), milestoneRows(visibleMiles)] : null,
+    more > 0 ? h('button', { id: 'goals-toggle', class: 'btn text wide', 'aria-expanded': String(expanded),
+      onclick: () => update({ goalsExpanded: !expanded }) },
+      expanded ? tr('Weniger anzeigen', 'Show less') : tr(`+${more} weitere`, `+${more} more`)) : null);
 }
 
 /** Ein Ziel mit Balken (Startseite, Summary) – wie GoalRow. onClick = null: nicht antippbar. */
@@ -202,7 +208,7 @@ export function goalDialog(goal) {
     else { st.type = null; rerender(); }
   }
 
-  const stepper = (label, canDown, canUp, onDown, onUp) => h('div', { class: 'stepper big' },
+  const stepper = (label, canDown, canUp, onDown, onUp) => h('div', { class: 'stepper big goal-stepper' },
     h('button', { class: 'step', disabled: !canDown, onclick: () => { onDown(); rerender(); } }, '−'),
     h('b', { class: 'step-value' }, label),
     h('button', { class: 'step', disabled: !canUp, onclick: () => { onUp(); rerender(); } }, '+'));
@@ -211,9 +217,9 @@ export function goalDialog(goal) {
     const t = st.type;
     // Schritt 1: Art des Ziels
     if (!t) return TYPES().map(([key, emoji, label, hint]) => h('button', { class: 'goal-type', onclick: () => pickType(key) },
-      h('span', { class: 'goal-type-emoji' }, emoji), h('span', { class: 'grow' }, h('b', null, label), h('small', { class: 'muted' }, hint))));
+      h('span', { class: 'goal-type-emoji' }, emoji), h('span', { class: 'grow' }, h('b', null, label), h('small', { class: 'muted' }, hint)), icon('chevron', 18)));
     const [, emoji, label] = typeInfo(t);
-    const head = h('b', { class: 'small-title' }, `${emoji} ${label}`);
+    const head = h('b', { class: 'goal-editor-head' }, `${emoji} ${label}`);
     // Schritt 2a: Übung wählen. Suchtreffer nach Grundübung zusammengefasst (variants.js); die Ausführungen klappen hier
     // in der Liste auf (st.base) statt im Blatt, weil der Ziel-Dialog schon offen ist (Android: VariantSheet)
     const pickRow = (n, label) => h('button', { class: 'pick-row', onclick: () => { st.exercise = n; st.text = ''; st.base = null; rerender(); } },

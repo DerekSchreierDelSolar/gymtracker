@@ -47,7 +47,7 @@ class MainActivity : ComponentActivity() {
             // Gewähltes Design; "system" folgt der Einstellung des Handys
             val dark = when (store.themeMode) {
                 "light" -> false
-                "dark" -> true
+                "dark", "oled" -> true
                 else -> isSystemInDarkTheme()
             }
             // Status- und Navigationsleiste passend einfärben (helle Symbole auf dunklem
@@ -62,7 +62,7 @@ class MainActivity : ComponentActivity() {
             }
             // Theme aus ui/theme/Theme.kt (vom Projekt-Template). dynamicColor = false:
             // feste App-Farben statt Farben aus dem Hintergrundbild (Android 12+).
-            GymTrackerTheme(darkTheme = dark, dynamicColor = false) {
+            GymTrackerTheme(darkTheme = dark, dynamicColor = false, accent = store.accent, oled = store.themeMode == "oled") {
                 // Box: „Rückgängig“-Leiste liegt über allen Bildschirmen
                 Box(Modifier.fillMaxSize()) {
                     GymApp(store)
@@ -432,7 +432,8 @@ fun GymApp(store: GymStore) {
     }
 
     if (startBlocked) {
-        AlertDialog(
+        AppDialog(
+            symbol = Ico.INFO, scrollMessage = true,
             onDismissRequest = { startBlocked = false },
             title = { Text(tr("Training läuft bereits", "Workout in progress")) },
             text = {
@@ -443,7 +444,7 @@ fun GymApp(store: GymStore) {
                 ))
             },
             confirmButton = {
-                TextButton(onClick = { startBlocked = false; trainingOpen = true }) { Text(tr("Zum Training", "Go to workout")) }
+                Button(onClick = { startBlocked = false; trainingOpen = true }) { Text(tr("Zum Training", "Go to workout")) }
             },
             dismissButton = { TextButton(onClick = { startBlocked = false }) { Text(tr("Abbrechen", "Cancel")) } }
         )

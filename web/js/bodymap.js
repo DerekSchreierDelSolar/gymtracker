@@ -4,7 +4,7 @@
 import { nowMs } from './core.js';
 import { MUSCLES, REGION_NAMES, BODY, BODY_SHAPES } from './body-data.js';
 import { tr, isEnglish, CustomMeta, dayKey, fmtW, plural, isWork, isStretch, groupLabel } from './core.js';
-import { h, chip, dialog, horizontalBars } from './ui.js';
+import { h, chip, dialog, horizontalBars, icon, statusNotice } from './ui.js';
 import { wikiFor, openMuscle } from './wiki.js';
 import { MUSCLE_INFO } from './muscle-data.js';
 import { openDialog, closeDialog, rerender } from './nav.js';
@@ -388,6 +388,7 @@ export function periodFilter(p, sets) {
 let groupsOpen = false;
 
 /** Startseite: Karte „Trainierte Muskeln“ mit Zeitraum-Umschalter, Werte in Prozent. */
+let focusedMuscle = null;
 export function muscleHeatCard(sets, period, onPeriod) {
   // Sätze pro Muskelgruppe (früher eigene Karte), gleicher Zeitraum, ohne Aufwärmsätze
   const perGroup = new Map();
@@ -398,11 +399,15 @@ export function muscleHeatCard(sets, period, onPeriod) {
   const groupItems = [...perGroup.entries()].map(([g, n]) => [groupLabel(g), n]).sort((a, b) => b[1] - a[1]);
   return heatCard({
     title: tr('Trainierte Muskeln', 'Trained muscles'),
+    interactive: true,
     score: regionScore(periodFilter(period, sets)),
     showSets: false,
     empty: tr('Keine Trainingseinheiten in diesem Zeitraum.', 'No workouts in this period.'),
     // 4 gleich breite Knöpfe über die volle Breite, kurze Beschriftung (wie MuscleHeatCard in BodyMap.kt)
-    header: h('div', { class: 'segments' }, STAT_PERIODS.map(p => chip(p === 'LAST' ? tr('Zuletzt', 'Latest') : periodLabel(p), p === period, () => onPeriod(p)))),
+    header: h('div', { class: 'segments' }, STAT_PERIODS.map(p => chip(p === 'LAST' ? tr('Zuletzt', 'Latest') : periodLabel(p), p === period, () => {
+      if (p !== period) focusedMuscle = null;
+      onPeriod(p);
+    }))),
     footer: groupItems.length ? [h('hr', { class: 'card-divider' }),
       h('button', { class: 'btn text show-all', onclick: () => { groupsOpen = !groupsOpen; rerender(); } },
         tr('Sätze pro Muskelgruppe', 'Sets per muscle group') + (groupsOpen ? ' ▴' : ' ▾')),
@@ -422,7 +427,7 @@ const expandedHeat = new Set();
  * Karte mit Heatmap. score = Sätze je Region (regionScore): die Figur färbt Regionen, die Liste fasst je Muskel zusammen.
  * showSets = Summe der Sätze je Muskel (Trainingsübersicht), sonst Prozent.
  */
-export function heatCard({ title, score: regions, showSets, empty, header = null, footer = null }) {
+export function heatCard({ title, score: regions, showSets, empty, header = null, footer = null, interactive = false }) {
   const regionLoad = relativeLoad(regions);
   const score = muscleScoreOf(regions);
   const load = relativeLoad(score);
@@ -432,18 +437,37 @@ export function heatCard({ title, score: regions, showSets, empty, header = null
   const toggle = () => { showAll ? expandedHeat.delete(title) : expandedHeat.add(title); rerender(); };
   const dot = c => h('i', { style: `background:${c}` });
   const total = Object.values(score).reduce((a, v) => a + v, 0);
+  const selected = interactive && load[focusedMuscle] ? focusedMuscle : null;
+  const select = id => {
+    focusedMuscle = id !== selected && load[id] ? id : null;
+    rerender();
+  };
+  const colorOf = k => regionLoad[k] && (!selected || muscleOfRegion(k) === selected) ? heatColor(regionLoad[k]) : null;
+  const ranking = () => [
+    selected
+      ? h('button', { class: 'btn text heat-reset', onclick: () => select(null) },
+        muscleLabel(selected) + ' · ' + Math.round(load[selected] * 100) + ' %', icon('close', 16))
+      : h('small', { class: 'muted heat-hint' }, tr('Stärkster Muskel = 100 % · Muskel antippen', 'Top muscle = 100% · tap a muscle')),
+    h('div', { class: 'heat-ranking' }, shown.map(([id]) => h('button', {
+      id: 'heat-' + id, 'aria-pressed': String(id === selected), onclick: () => select(id),
+    }, h('span', null, muscleLabel(id)), h('span', { class: 'heat-track' }, h('i', {
+      style: 'width:' + load[id] * 100 + '%;background:' + (heatColor(load[id]) ?? 'var(--outline)'),
+    })), h('span', null, Math.round(load[id] * 100) + ' %')))),
+  ];
   return h('div', { class: 'card pad-m heat-card' },
     h('h3', null, title),
     header,
-    h('div', { class: 'muscle-map' }, bodyFigure(k => (regionLoad[k] ? heatColor(regionLoad[k]) : null))),
-    h('div', { class: 'heat-legend' }, HEAT_LEVELS.map(([, c, label]) => h('span', null, dot(c), label))),
+    interactive && !entries.length ? null : [
+      h('div', { class: ['muscle-map', interactive && 'heat-preview'] }, interactive ? tappableFigure(colorOf, select) : bodyFigure(colorOf)),
+      h('div', { class: 'heat-legend' }, HEAT_LEVELS.map(([, c, label]) => h('span', null, dot(c), label))),
+    ],
     entries.length
       ? [showSets
           // Trainingsübersicht: Anteil jedes Muskels an der Summe (zusammen 100 %) + Sätze
           ? [h('small', { class: 'muted' }, tr('Anteil am Training · Sätze', 'Share of workout · sets')),
             horizontalBars(shown.map(([id, v]) => [muscleLabel(id), v]), v => `${Math.round((v / total) * 100)}\u00A0% · ${fmtSets(v)}`)]
           // sonst Prozent relativ zum stärksten Muskel
-          : h('div', { class: 'heat-list' }, shown.map(([id]) => h('span', null, dot(heatColor(load[id])),
+          : interactive ? ranking() : h('div', { class: 'heat-list' }, shown.map(([id]) => h('span', null, dot(heatColor(load[id])),
             `${muscleLabel(id)} ${Math.round(load[id] * 100)}\u00A0%`))),
         entries.length > MUSCLE_LIST_SHORT
           ? h('button', { class: 'btn text show-all', onclick: toggle },
@@ -451,7 +475,7 @@ export function heatCard({ title, score: regions, showSets, empty, header = null
           : null,
         showSets ? h('b', null, tr('Summe: ', 'Total: ') + `${fmtSets(total)} ` + tr('Muskel-Sätze', 'muscle sets') + ' · ' +
           plural(entries.length, tr('Muskel', 'muscle'), tr('Muskeln', 'muscles')) + tr(' (Hilfsmuskel zählt ½)', ' (secondary counts ½)')) : null]
-      : h('p', { class: 'muted' }, empty),
+      : statusNotice(empty, 'body'),
     footer);
 }
 
